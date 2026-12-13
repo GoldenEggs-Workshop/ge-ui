@@ -1,0 +1,8 @@
+/* Self-hosted Material Symbols Rounded subset (16 icons) for playground */
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: block;
+  src: url('./assets/fonts/material-symbols-subset.woff2') format('woff2');
+}
