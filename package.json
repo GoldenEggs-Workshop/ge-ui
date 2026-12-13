@@ -1,10 +1,32 @@
 {
   "name": "@goldeneggs/ui",
-  "version": "0.1.0",
-  "description": "Lightweight Material Design 3 UI components, design tokens, utilities, and self-hosted icon subset scripts for Vue 3.",
+  "version": "0.2.0",
+  "description": "Lightweight Material Design 3 monochrome UI library, design tokens, client utilities, and self-hosted icon subset scripts for Vue 3.",
   "license": "MIT",
   "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "types": "./types/index.d.ts",
+  "sideEffects": [
+    "./styles/*.css"
+  ],
+  "files": [
+    "index.js",
+    "styles/",
+    "components/",
+    "utils/",
+    "scripts/",
+    "types/",
+    "README.md",
+    "LICENSE"
+  ],
   "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./index.js"
+    },
+    "./styles": "./styles/index.css",
+    "./styles/index.css": "./styles/index.css",
     "./styles/tokens.css": "./styles/tokens.css",
     "./styles/base.css": "./styles/base.css",
     "./components/M3Select.vue": "./components/M3Select.vue",
@@ -37,12 +59,16 @@
     "ge-icons-check": "./scripts/check-icons.mjs"
   },
   "scripts": {
+    "dev": "vite",
+    "build:playground": "vite build",
     "test": "node --test tests/*.test.js"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.10",
+    "vite": "^8.3.5",
     "vue": "^3.5.44"
   },
   "engines": {

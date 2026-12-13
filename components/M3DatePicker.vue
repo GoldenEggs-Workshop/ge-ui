@@ -16,6 +16,8 @@ const props = defineProps({
   min: { type: String, default: '' },
   max: { type: String, default: '' },
   placeholder: { type: String, default: '选择日期' },
+  todayText: { type: String, default: '今天' },
+  clearText: { type: String, default: '清除' },
   clearable: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   inline: { type: Boolean, default: false },
@@ -262,9 +264,9 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="m3d-foot">
-        <button v-if="clearable && modelValue" type="button" class="m3-btn text xs" @click="clearValue">清除</button>
+        <button v-if="clearable && modelValue" type="button" class="m3-btn text xs" @click="clearValue">{{ clearText }}</button>
         <span v-else />
-        <button type="button" class="m3-btn tonal xs" :disabled="!canPickToday" @click="pick(todayYmd)">今天</button>
+        <button type="button" class="m3-btn tonal xs" :disabled="!canPickToday" @click="pick(todayYmd)">{{ todayText }}</button>
       </div>
     </div>
   </Teleport>

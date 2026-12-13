@@ -9,6 +9,7 @@ const props = defineProps({
   title: { type: String, default: '切换平台' },
   subtitle: { type: String, default: '' },
   footnote: { type: String, default: '' },
+  currentBadge: { type: String, default: '当前' },
   openInNewTab: { type: Boolean, default: false },
 })
 
@@ -67,15 +68,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           @click="onPick(item)"
         >
           <span class="ps-icon" :style="item.color ? { '--c': item.color } : undefined">
-            <BrandLogo v-if="item.logo" :variant="item.logo" :size="26" />
-            <span v-else-if="item.icon" class="ms ps-glyph">{{ item.icon }}</span>
+            <slot name="icon" :item="item" :active="item.key === current">
+              <BrandLogo v-if="item.logo" :variant="item.logo" :size="26" />
+              <span v-else-if="item.icon" class="ms ps-glyph">{{ item.icon }}</span>
+            </slot>
           </span>
           <span class="ps-meta">
-            <span class="ps-name-row">
-              <span class="ps-name">{{ item.name }}</span>
-              <span v-if="item.key === current" class="ps-pill">当前</span>
-            </span>
-            <span v-if="item.desc" class="ps-desc">{{ item.desc }}</span>
+            <slot name="meta" :item="item" :active="item.key === current">
+              <span class="ps-name-row">
+                <span class="ps-name">{{ item.name }}</span>
+                <span v-if="item.key === current" class="ps-pill">{{ currentBadge }}</span>
+              </span>
+              <span v-if="item.desc" class="ps-desc">{{ item.desc }}</span>
+            </slot>
           </span>
           <span class="ms ps-arrow" :class="{ external: item.key !== current }" aria-hidden="true">
             {{ item.key === current ? 'check' : 'arrow_outward' }}

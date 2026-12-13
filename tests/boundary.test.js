@@ -36,3 +36,15 @@ test('public UI package contains zero internal domains, secrets, or native brows
     }
   }
 })
+
+test('package.json declares explicit files allowlist, types, and root barrel exports', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+  assert.ok(Array.isArray(pkg.files) && pkg.files.includes('index.js') && pkg.files.includes('types/'))
+  assert.ok(!pkg.files.some((f) => f.includes('playground') || f.includes('tests')))
+  assert.equal(pkg.exports['.'].import, './index.js')
+  assert.equal(pkg.exports['.'].types, './types/index.d.ts')
+  assert.equal(pkg.exports['./styles'], './styles/index.css')
+  assert.ok(fs.existsSync(path.join(ROOT, 'index.js')))
+  assert.ok(fs.existsSync(path.join(ROOT, 'types', 'index.d.ts')))
+  assert.ok(fs.existsSync(path.join(ROOT, 'styles', 'index.css')))
+})

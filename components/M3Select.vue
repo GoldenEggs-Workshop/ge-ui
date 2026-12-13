@@ -15,6 +15,8 @@ const props = defineProps({
   modelValue: { type: [String, Number, Boolean], default: '' },
   options: { type: Array, default: () => [] },
   placeholder: { type: String, default: '请选择' },
+  searchPlaceholder: { type: String, default: '搜索选项…' },
+  emptyText: { type: String, default: '无匹配项' },
   disabled: { type: Boolean, default: false },
   size: { type: String, default: 'md' }, // 'md' | 'sm' | 'xs'
   inline: { type: Boolean, default: false },
@@ -253,7 +255,7 @@ onBeforeUnmount(() => {
           v-model="query"
           type="text"
           class="m3s-search-input"
-          placeholder="搜索选项…"
+          :placeholder="searchPlaceholder"
           @keydown.stop="onKeyDown"
         />
       </div>
@@ -277,7 +279,7 @@ onBeforeUnmount(() => {
           </span>
           <span v-if="opt.value === modelValue" class="ms m3s-chk" aria-hidden="true">check</span>
         </button>
-        <div v-if="!filtered.length" class="m3s-empty">无匹配项</div>
+        <div v-if="!filtered.length" class="m3s-empty">{{ emptyText }}</div>
       </div>
     </div>
   </Teleport>
