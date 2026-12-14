@@ -3,6 +3,15 @@
   "version": "0.2.1",
   "description": "Lightweight Material Design 3 monochrome UI library, design tokens, client utilities, and self-hosted icon subset scripts for Vue 3.",
   "license": "MIT",
+  "homepage": "https://github.com/GoldenEggs-Workshop/ge-ui#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GoldenEggs-Workshop/ge-ui.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
   "type": "module",
   "main": "./index.js",
   "module": "./index.js",
