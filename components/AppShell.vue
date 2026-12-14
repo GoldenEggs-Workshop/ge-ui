@@ -219,7 +219,18 @@ defineExpose({ stageEl: contentEl, contentEl })
             <span class="ms ge-mobile-caret" aria-hidden="true">unfold_more</span>
           </button>
           <slot name="topbar-left">
-            <span v-if="title" class="ge-tb-title">{{ title }}</span>
+            <button
+              v-if="showBrandSwitcher"
+              type="button"
+              class="ge-tb-app"
+              title="切换平台"
+              @click="emit('switch-platform')"
+            >
+              {{ appName }}
+            </button>
+            <span v-else class="ge-tb-app is-static">{{ appName }}</span>
+            <span v-if="title && title !== appName" class="ge-tb-sep" aria-hidden="true">/</span>
+            <span v-if="title && title !== appName" class="ge-tb-title">{{ title }}</span>
           </slot>
         </div>
 
@@ -630,6 +641,34 @@ defineExpose({ stageEl: contentEl, contentEl })
   width: 20px;
   height: 20px;
 }
+.ge-tb-app {
+  border: none;
+  background: transparent;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border-radius: var(--ss-radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ge-tb-app:hover {
+  background: var(--ss-hover);
+  color: var(--md-sys-color-on-surface);
+}
+.ge-tb-app.is-static {
+  cursor: default;
+  pointer-events: none;
+}
+.ge-tb-sep {
+  color: var(--md-sys-color-on-surface-faint);
+  font-size: 14px;
+  user-select: none;
+  flex: none;
+}
 .ge-tb-title {
   font-size: 15px;
   font-weight: 600;
@@ -747,6 +786,10 @@ defineExpose({ stageEl: contentEl, contentEl })
   }
   .ge-mobile-brand {
     display: inline-flex;
+  }
+  .ge-tb-app,
+  .ge-tb-sep {
+    display: none;
   }
   .ge-user-chip {
     padding: 3px;

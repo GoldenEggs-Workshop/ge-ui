@@ -272,6 +272,7 @@ export const NotificationMenu: DefineComponent<{
   tabs?: NotificationTabItem[]
   activeTab?: string
   hasUnread?: boolean
+  readonly?: boolean
   busy?: boolean
   title?: string
   triggerLabel?: string

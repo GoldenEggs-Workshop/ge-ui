@@ -7,6 +7,7 @@ defineProps({
   tabs: { type: Array, default: () => [] },
   activeTab: { type: String, default: '' },
   hasUnread: { type: Boolean, default: false },
+  readonly: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
   title: { type: String, default: '通知中心' },
   triggerLabel: { type: String, default: '通知' },
@@ -93,7 +94,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
             <span v-if="unread > 0" class="ge-notif-total mono-num">{{ unread }} 条未读</span>
           </div>
           <button
-            v-if="hasUnread"
+            v-if="!readonly && hasUnread"
             type="button"
             class="m3-btn text sm"
             :disabled="busy"
@@ -148,7 +149,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
               <span v-if="item.timeLabel" class="ge-notif-item-time mono-num">{{ item.timeLabel }}</span>
             </button>
             <button
-              v-if="item.unread"
+              v-if="!readonly && item.unread"
               type="button"
               class="ge-notif-read-btn"
               :disabled="busy"
