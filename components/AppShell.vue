@@ -531,6 +531,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   padding: 6px 2px;
   border-radius: var(--ss-radius-md);
 }
+.ge-shell.is-collapsed .ge-nav-item:hover,
 .ge-shell.is-collapsed .ge-nav-item.active {
   background: transparent;
 }
@@ -543,7 +544,8 @@ defineExpose({ stageEl: contentEl, contentEl })
 .ge-shell.is-collapsed .ge-nav-item:hover .ge-nav-ico-wrap {
   background: var(--ss-hover);
 }
-.ge-shell.is-collapsed .ge-nav-item.active .ge-nav-ico-wrap {
+.ge-shell.is-collapsed .ge-nav-item.active .ge-nav-ico-wrap,
+.ge-shell.is-collapsed .ge-nav-item.active:hover .ge-nav-ico-wrap {
   background: var(--md-sys-color-surface-container-high);
 }
 .ge-shell.is-collapsed .ge-nav-label {
