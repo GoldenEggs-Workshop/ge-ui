@@ -9,7 +9,7 @@ export { default as SideSheet } from './components/SideSheet.vue'
 export { default as BrandLogo } from './components/BrandLogo.vue'
 export { default as PlatformSwitcherDialog } from './components/PlatformSwitcherDialog.vue'
 
-export { confirmDialog, confirmState, settleConfirm } from './utils/confirm.js'
+export { confirmDialog, promptDialog, confirmState, settleConfirm } from './utils/confirm.js'
 export { toast, toasts, dismissToast, dismiss } from './utils/toast.js'
 export { backdropClose } from './utils/backdropClose.js'
 export {

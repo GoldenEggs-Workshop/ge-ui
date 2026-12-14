@@ -119,7 +119,7 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 | `M3Select` | Top-Layer 自定义下拉（键盘导航，>10 项自动开启搜索） | `modelValue`, `options`（字符串或 `{ value, label, sub, disabled }`）, `size` (`md\|sm\|xs`), `inline`, `searchable`, `placeholder`, `searchPlaceholder`, `emptyText`, `disabled` | `update:modelValue`, `change` |
 | `M3DatePicker` | Top-Layer 月历选择器（`YYYY-MM-DD`） | `modelValue`, `min`, `max`, `clearable`, `size` (`md\|sm`), `inline`, `placeholder`, `todayText`, `clearText`, `disabled` | `update:modelValue`, `change` |
 | `M3TimePicker` | Top-Layer 时分选择器（`HH:MM`，带常用预设） | `modelValue`, `size` (`md\|sm\|xs`), `placeholder`, `disabled` | `update:modelValue`, `change` |
-| `ConfirmDialog` | 全局 Promise 确认弹窗（替代 `window.confirm`） | 无（由 `confirmDialog()` 驱动） | — |
+| `ConfirmDialog` | 全局 Promise 确认/输入弹窗（替代 `window.confirm` 与 `window.prompt`） | 无（由 `confirmDialog()` / `promptDialog()` 驱动） | — |
 | `ToastStack` | 全局轻提示队列（支持 `info` / `success` / `error` 与动作按钮） | 无（由 `toast()` 驱动） | — |
 | `SideSheet` | 右侧滑出抽屉（内置防拖选误关闭、Esc 关闭、背景锁滚动） | `title`, `width`（默认 `440px`） | `@close`；Slots：`default`、`#title`、`#foot` |
 | `BrandLogo` | 轻量几何 SVG 图标 | `size`（默认 `28`）, `variant`（`grid\|pad\|egg`）, `label` | — |
@@ -132,6 +132,7 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 | 模块 / 导出 | 说明 |
 |---|---|
 | `confirmDialog(opts)` | 弹出确认框并返回 `Promise<boolean>`；支持 `{ title, message, confirmText, cancelText, danger }` |
+| `promptDialog(opts, defaultValue?)` | 弹出文本输入确认框并返回 `Promise<string \| null>`；支持 `{ title, message, defaultValue, placeholder, multiline, required, maxLength }` |
 | `toast(msg, typeOrOpts, duration)` / `dismissToast(id)` | 展示轻提示；支持 `toast('已保存', 'success')` 或 `toast('已删除', { type: 'info', action: { label: '撤销', run } })` |
 | `backdropClose`（`v-backdrop-close`） | 防止选中文字拖到遮罩时误关弹窗的 Vue 指令 |
 | `setCacheScope` / `setCachePrefix` / `getCached` / `setCached` / `removeCached` / `clearViewCache` | 按用户隔离的 Memory + `sessionStorage` SWR 缓存，切 Tab 零闪烁，登出自动清空 |

@@ -26,13 +26,27 @@ export interface ConfirmOptions {
   danger?: boolean
 }
 
+export interface PromptOptions extends ConfirmOptions {
+  defaultValue?: string
+  placeholder?: string
+  multiline?: boolean
+  required?: boolean
+  maxLength?: number
+}
+
 export interface ConfirmState {
   open: boolean
+  mode: 'confirm' | 'prompt'
   title: string
   message: string
   confirmText: string
   cancelText: string
   danger: boolean
+  inputValue: string
+  placeholder: string
+  multiline: boolean
+  required: boolean
+  maxLength: number
 }
 
 export type ToastType = 'info' | 'success' | 'error'
@@ -132,6 +146,7 @@ export const PlatformSwitcherDialog: DefineComponent<{
 
 export declare const confirmState: ConfirmState
 export declare function confirmDialog(options: string | ConfirmOptions): Promise<boolean>
+export declare function promptDialog(options: string | PromptOptions, defaultValue?: string): Promise<string | null>
 export declare function settleConfirm(accepted: boolean): void
 
 export declare const toasts: ToastItem[]

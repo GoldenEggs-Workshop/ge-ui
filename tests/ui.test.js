@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { confirmDialog, confirmState, settleConfirm } from '../utils/confirm.js'
+import { confirmDialog, promptDialog, confirmState, settleConfirm } from '../utils/confirm.js'
 import { dismissToast, toast, toasts } from '../utils/toast.js'
 import { clearViewCache, getCached, removeCached, setCachePrefix, setCacheScope, setCached } from '../utils/viewCache.js'
 import { collectIconNames } from '../scripts/icon-utils.mjs'
@@ -22,6 +22,27 @@ test('confirmDialog resolves true/false and cancels prior pending prompt', async
   settleConfirm(true)
   assert.equal(await second, true)
   assert.equal(confirmState.open, false)
+})
+
+test('promptDialog resolves text or null and enforces required flag', async () => {
+  const p1 = promptDialog({ title: '退回原因', message: '请说明问题', defaultValue: '初始值', required: true })
+  assert.equal(confirmState.open, true)
+  assert.equal(confirmState.mode, 'prompt')
+  assert.equal(confirmState.inputValue, '初始值')
+
+  // Required prompt ignores empty submission
+  confirmState.inputValue = '   '
+  settleConfirm(true)
+  assert.equal(confirmState.open, true)
+
+  confirmState.inputValue = '邀请已过期'
+  settleConfirm(true)
+  assert.equal(await p1, '邀请已过期')
+  assert.equal(confirmState.open, false)
+
+  const p2 = promptDialog('补充原因', '默认')
+  settleConfirm(false)
+  assert.equal(await p2, null)
 })
 
 test('toast queues messages, supports options/action, and dismisses cleanly', () => {

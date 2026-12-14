@@ -1,11 +1,16 @@
 <script setup>
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
 import { confirmState, settleConfirm } from '../utils/confirm.js'
 
 const vBackdropClose = backdropClose
 const dialog = ref(null)
 const cancelBtn = ref(null)
+const inputEl = ref(null)
+
+const confirmDisabled = computed(
+  () => confirmState.mode === 'prompt' && confirmState.required && !String(confirmState.inputValue || '').trim(),
+)
 
 watch(
   () => confirmState.open,
@@ -13,12 +18,24 @@ watch(
     if (open) {
       await nextTick()
       if (dialog.value && !dialog.value.open) dialog.value.showModal()
-      cancelBtn.value?.focus()
+      if (confirmState.mode === 'prompt' && inputEl.value) {
+        inputEl.value.focus()
+        if (typeof inputEl.value.select === 'function') inputEl.value.select()
+      } else {
+        cancelBtn.value?.focus()
+      }
     } else if (dialog.value?.open) {
       dialog.value.close()
     }
   },
 )
+
+function onInputKeydown(e) {
+  if (e.key === 'Enter' && !confirmState.multiline && !e.isComposing) {
+    e.preventDefault()
+    if (!confirmDisabled.value) settleConfirm(true)
+  }
+}
 </script>
 
 <template>
@@ -37,7 +54,28 @@ watch(
         <span class="ms">close</span>
       </button>
     </div>
-    <p id="ge-confirm-desc" class="dlg-body">{{ confirmState.message }}</p>
+    <p v-if="confirmState.message" id="ge-confirm-desc" class="dlg-body">{{ confirmState.message }}</p>
+    <div v-if="confirmState.mode === 'prompt'" class="dlg-field">
+      <textarea
+        v-if="confirmState.multiline"
+        ref="inputEl"
+        v-model="confirmState.inputValue"
+        class="m3-textarea dlg-input"
+        rows="3"
+        :maxlength="confirmState.maxLength"
+        :placeholder="confirmState.placeholder"
+      />
+      <input
+        v-else
+        ref="inputEl"
+        v-model="confirmState.inputValue"
+        type="text"
+        class="m3-input dlg-input"
+        :maxlength="confirmState.maxLength"
+        :placeholder="confirmState.placeholder"
+        @keydown="onInputKeydown"
+      />
+    </div>
     <div class="dlg-foot">
       <button ref="cancelBtn" type="button" class="m3-btn outlined" @click="settleConfirm(false)">
         {{ confirmState.cancelText }}
@@ -46,6 +84,7 @@ watch(
         type="button"
         class="m3-btn"
         :class="confirmState.danger ? 'danger' : 'filled'"
+        :disabled="confirmDisabled"
         @click="settleConfirm(true)"
       >
         {{ confirmState.confirmText }}
@@ -79,11 +118,19 @@ watch(
   font-weight: 600;
 }
 .dlg-body {
-  margin: 12px 0 20px;
+  margin: 12px 0 18px;
   font-size: 13.5px;
   line-height: 1.65;
   color: var(--md-sys-color-on-surface-variant);
   overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.dlg-field {
+  margin: 0 0 18px;
+}
+.dlg-input {
+  width: 100%;
+  box-sizing: border-box;
 }
 .dlg-foot {
   display: flex;
