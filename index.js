@@ -19,6 +19,9 @@ export { default as StatusBadge } from './components/StatusBadge.vue'
 export { default as NotificationMenu } from './components/NotificationMenu.vue'
 export { default as UserMenu } from './components/UserMenu.vue'
 export { default as AnnotateControls } from './components/AnnotateControls.vue'
+export { default as CommandPalette } from './components/CommandPalette.vue'
+
+export { filterCommandItems, groupCommandItems } from './utils/commandPalette.js'
 
 export { useTheme, applyTheme } from './utils/theme.js'
 export { readSharedPref, writeSharedPref } from './utils/prefs.js'

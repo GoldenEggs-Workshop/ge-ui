@@ -10,6 +10,7 @@ let ws = null
 let seq = 0
 let tries = 0
 let beat = null
+let retryTimer = null
 let waiting = false
 let everOpen = false
 const subs = new Map()
@@ -108,12 +109,16 @@ function connect() {
 }
 
 function retry() {
-  setTimeout(connect, BACKOFF[Math.min(tries++, BACKOFF.length - 1)])
+  if (!conf) return
+  clearTimeout(retryTimer)
+  retryTimer = setTimeout(connect, BACKOFF[Math.min(tries++, BACKOFF.length - 1)])
 }
 
 export function stopRealtime() {
   conf = null
   clearInterval(beat)
+  clearTimeout(retryTimer)
+  retryTimer = null
   if (ws) {
     ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null
     ws.close()

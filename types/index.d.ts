@@ -332,6 +332,29 @@ export const AnnotateControls: DefineComponent<{
   doneTitle?: string
 }>
 
+export interface CommandItem {
+  id: string
+  label: string
+  subtitle?: string
+  group?: string
+  icon?: string
+  keywords?: string
+  badge?: string
+  external?: boolean
+  action?: () => void
+}
+
+export const CommandPalette: DefineComponent<{
+  open?: boolean
+  items?: CommandItem[]
+  placeholder?: string
+  emptyText?: string
+  shortcut?: boolean
+}>
+
+export declare function filterCommandItems(items: CommandItem[], query: string, options?: { limit?: number }): CommandItem[]
+export declare function groupCommandItems(items: CommandItem[]): Array<{ name: string; items: CommandItem[] }>
+
 export declare function readSharedPref(storageKey: string, cookieName?: string): string
 export declare function writeSharedPref(
   storageKey: string,
