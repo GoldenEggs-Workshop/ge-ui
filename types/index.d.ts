@@ -16,6 +16,8 @@ export interface PlatformItem {
   icon?: string
   logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
   external?: boolean
+  disabled?: boolean
+  statusLabel?: string
 }
 
 export interface ShellNavItem {
@@ -173,6 +175,7 @@ export const PlatformSwitcherDialog: DefineComponent<{
   footnote?: string
   currentBadge?: string
   openInNewTab?: boolean
+  accountItem?: PlatformItem | null
 }>
 
 export interface NotificationTabItem {
@@ -230,6 +233,17 @@ export const LoginScreen: DefineComponent<{
   actionHref?: string
   actionIcon?: string
   error?: string
+}>
+
+export const AccessDeniedScreen: DefineComponent<{
+  logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
+  title?: string
+  message?: string
+  user?: ShellUser | null
+  platforms?: PlatformItem[]
+  accountUrl?: string
+  accountLabel?: string
+  showLogout?: boolean
 }>
 
 export const M3Dialog: DefineComponent<{

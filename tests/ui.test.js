@@ -228,3 +228,21 @@ test('AppShell defaults to collapsed sidebar', () => {
   const src = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   assert.match(src, /defaultCollapsed:\s*\{\s*type:\s*Boolean,\s*default:\s*true\s*\}/)
 })
+
+test('AccessDeniedScreen and PlatformSwitcherDialog expose permission-aware props and icons', () => {
+  const deny = fs.readFileSync(new URL('../components/AccessDeniedScreen.vue', import.meta.url), 'utf8')
+  const switcher = fs.readFileSync(new URL('../components/PlatformSwitcherDialog.vue', import.meta.url), 'utf8')
+  assert.match(deny, /accountUrl/)
+  assert.match(switcher, /accountItem/)
+  assert.match(switcher, /item\.disabled/)
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ge-ui-v05-'))
+  try {
+    fs.mkdirSync(path.join(tmp, 'src'), { recursive: true })
+    fs.writeFileSync(path.join(tmp, 'src', 'App.vue'), '<template><span class="ms">dashboard</span></template>')
+    const icons = collectIconNames({ root: tmp })
+    assert.ok(icons.includes('lock'))
+    assert.ok(icons.includes('manage_accounts'))
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})

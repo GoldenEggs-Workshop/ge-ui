@@ -11,14 +11,16 @@ const props = defineProps({
   footnote: { type: String, default: '' },
   currentBadge: { type: String, default: '当前' },
   openInNewTab: { type: Boolean, default: false },
+  accountItem: { type: Object, default: null },
 })
 
 const emit = defineEmits(['close', 'select'])
 const vBackdropClose = backdropClose
 
 function onPick(item) {
+  if (!item || item.disabled) return
   emit('select', item)
-  if (!item || item.key === props.current || !item.url) {
+  if (item.key === props.current || !item.url) {
     emit('close')
     return
   }
@@ -64,7 +66,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           :key="item.key"
           type="button"
           class="ps-card"
-          :class="{ active: item.key === current }"
+          :class="{ active: item.key === current, disabled: Boolean(item.disabled) }"
+          :disabled="Boolean(item.disabled)"
           @click="onPick(item)"
         >
           <span class="ps-icon" :style="item.color ? { '--c': item.color } : undefined">
@@ -78,12 +81,36 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <span class="ps-name-row">
                 <span class="ps-name">{{ item.name }}</span>
                 <span v-if="item.key === current" class="ps-pill">{{ currentBadge }}</span>
+                <span v-else-if="item.statusLabel" class="ps-pill muted">{{ item.statusLabel }}</span>
               </span>
               <span v-if="item.desc" class="ps-desc">{{ item.desc }}</span>
             </slot>
           </span>
-          <span class="ms ps-arrow" :class="{ external: item.key !== current }" aria-hidden="true">
-            {{ item.key === current ? 'check' : 'arrow_outward' }}
+          <span class="ms ps-arrow" :class="{ external: item.key !== current && !item.disabled }" aria-hidden="true">
+            {{ item.disabled ? 'lock' : item.key === current ? 'check' : 'arrow_outward' }}
+          </span>
+        </button>
+      </div>
+
+      <div v-if="accountItem && accountItem.url" class="ps-account-wrap">
+        <button
+          type="button"
+          class="ps-card ps-account-card"
+          :class="{ active: accountItem.key && accountItem.key === current }"
+          @click="onPick(accountItem)"
+        >
+          <span class="ps-icon ps-account-ico">
+            <span class="ms ps-glyph">{{ accountItem.icon || 'manage_accounts' }}</span>
+          </span>
+          <span class="ps-meta">
+            <span class="ps-name-row">
+              <span class="ps-name">{{ accountItem.name || '账号中心' }}</span>
+              <span v-if="accountItem.key && accountItem.key === current" class="ps-pill">{{ currentBadge }}</span>
+            </span>
+            <span v-if="accountItem.desc" class="ps-desc">{{ accountItem.desc }}</span>
+          </span>
+          <span class="ms ps-arrow external" aria-hidden="true">
+            {{ accountItem.key && accountItem.key === current ? 'check' : 'arrow_outward' }}
           </span>
         </button>
       </div>
@@ -198,6 +225,33 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .ps-card.active {
   border-color: var(--ss-line-strong, rgba(0, 0, 0, 0.15));
   background: var(--md-sys-color-surface-container, var(--surface-high, #f4f4f5));
+}
+.ps-card.disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+.ps-card.disabled:hover {
+  border-color: var(--ss-line, rgba(0, 0, 0, 0.08));
+  background: var(--md-sys-color-surface-container-lowest, var(--bg, #ffffff));
+}
+.ps-card.disabled:active {
+  transform: none;
+}
+.ps-account-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ss-line, rgba(0, 0, 0, 0.08));
+}
+.ps-account-card {
+  padding: 10px 14px;
+}
+.ps-account-ico {
+  width: 36px;
+  height: 36px;
+}
+.ps-pill.muted {
+  background: var(--md-sys-color-surface-container-high, #e4e4e7);
+  color: var(--md-sys-color-on-surface-variant, #6b6b70);
 }
 .ps-icon {
   width: 42px;
