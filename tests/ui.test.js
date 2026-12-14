@@ -254,6 +254,6 @@ test('AppShell uses UserMenu dropdown instead of direct one-click logout', () =>
   assert.match(shell, /<UserMenu\b/)
   assert.match(shell, /accountUrl/)
   assert.match(menu, /role="menu"/)
-  assert.match(menu, /return_to/)
+  assert.match(menu, /accountExternal/)
   assert.match(menu, /manage_accounts/)
 })

@@ -33,15 +33,15 @@ function resolveTargetUrl(item, defaultReturnTo = false) {
   }
 }
 
-function onPick(item, defaultReturnTo = false) {
+function onPick(item, defaultExternal = null) {
   if (!item || item.disabled) return
   emit('select', item)
   if (item.key === props.current || !item.url) {
     emit('close')
     return
   }
-  const targetUrl = resolveTargetUrl(item, defaultReturnTo)
-  const external = item.external ?? props.openInNewTab
+  const external = item.external ?? (defaultExternal !== null ? defaultExternal : props.openInNewTab)
+  const targetUrl = resolveTargetUrl(item, false)
   if (external) {
     window.open(targetUrl, '_blank', 'noopener,noreferrer')
   } else {

@@ -5,7 +5,8 @@ const props = defineProps({
   user: { type: Object, required: true },
   accountUrl: { type: String, default: '' },
   accountLabel: { type: String, default: '账号与设置' },
-  appendReturnTo: { type: Boolean, default: true },
+  accountExternal: { type: Boolean, default: true },
+  appendReturnTo: { type: Boolean, default: false },
   items: { type: Array, default: () => [] },
   showLogout: { type: Boolean, default: true },
   logoutLabel: { type: String, default: '退出登录' },
@@ -124,13 +125,15 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
           <a
             v-if="resolvedAccountHref"
             :href="resolvedAccountHref"
+            :target="accountExternal ? '_blank' : undefined"
+            :rel="accountExternal ? 'noopener noreferrer' : undefined"
             class="ge-um-item"
             role="menuitem"
             @click="setOpen(false)"
           >
             <span class="ms sm ge-um-ico" aria-hidden="true">manage_accounts</span>
             <span class="ge-um-lbl">{{ accountLabel }}</span>
-            <span class="ms sm ge-um-ext" aria-hidden="true">arrow_outward</span>
+            <span v-if="accountExternal" class="ms sm ge-um-ext" aria-hidden="true">arrow_outward</span>
           </a>
 
           <component

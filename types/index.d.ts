@@ -313,6 +313,7 @@ export const UserMenu: DefineComponent<{
   user: ShellUser
   accountUrl?: string
   accountLabel?: string
+  accountExternal?: boolean
   appendReturnTo?: boolean
   items?: UserMenuItem[]
   showLogout?: boolean
