@@ -257,3 +257,11 @@ test('AppShell uses UserMenu dropdown instead of direct one-click logout', () =>
   assert.match(menu, /accountExternal/)
   assert.match(menu, /manage_accounts/)
 })
+
+test('AppShell collapsed rail uses single-layer full-tile hover matching hit area and .ms enforces 1em containment', () => {
+  const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
+  const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item:hover\s+\.ge-nav-ico-wrap/)
+  assert.match(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item:hover\s*\{\s*background:\s*var\(--ss-hover\)/)
+  assert.match(base, /\.ms\s*\{[\s\S]*width:\s*1em;[\s\S]*height:\s*1em;[\s\S]*overflow:\s*hidden;/)
+})

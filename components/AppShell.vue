@@ -422,11 +422,11 @@ defineExpose({ stageEl: contentEl, contentEl })
   transform: scale(0.98);
 }
 .ge-shell.is-collapsed .ge-primary-cta {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto;
+  width: 100%;
+  height: 40px;
+  margin: 0;
   padding: 0;
-  border-radius: var(--ss-radius-lg);
+  border-radius: var(--ss-radius-md);
   display: flex;
 }
 .ge-cta-label {
@@ -523,30 +523,34 @@ defineExpose({ stageEl: contentEl, contentEl })
 }
 
 /* Collapsed rail layout */
+.ge-shell.is-collapsed .ge-side-nav {
+  gap: 4px;
+}
 .ge-shell.is-collapsed .ge-nav-item {
+  width: 100%;
   height: auto;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 2px;
+  gap: 4px;
+  padding: 7px 4px;
   border-radius: var(--ss-radius-md);
 }
-.ge-shell.is-collapsed .ge-nav-item:hover,
-.ge-shell.is-collapsed .ge-nav-item.active {
-  background: transparent;
+.ge-shell.is-collapsed .ge-nav-item:hover {
+  background: var(--ss-hover);
+  color: var(--md-sys-color-on-surface);
+}
+.ge-shell.is-collapsed .ge-nav-item.active,
+.ge-shell.is-collapsed .ge-nav-item.active:hover {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
 }
 .ge-shell.is-collapsed .ge-nav-ico-wrap {
-  width: 48px;
-  height: 28px;
-  border-radius: var(--ss-radius-pill);
-  transition: background-color 0.15s ease;
-}
-.ge-shell.is-collapsed .ge-nav-item:hover .ge-nav-ico-wrap {
-  background: var(--ss-hover);
-}
-.ge-shell.is-collapsed .ge-nav-item.active .ge-nav-ico-wrap,
-.ge-shell.is-collapsed .ge-nav-item.active:hover .ge-nav-ico-wrap {
-  background: var(--md-sys-color-surface-container-high);
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  background: transparent;
 }
 .ge-shell.is-collapsed .ge-nav-label {
   flex: none;
@@ -566,7 +570,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   gap: 4px;
 }
 .ge-shell.is-collapsed .ge-side-foot {
-  align-items: center;
+  align-items: stretch;
 }
 .ge-collapse-btn {
   width: 100%;
@@ -591,10 +595,11 @@ defineExpose({ stageEl: contentEl, contentEl })
   color: var(--md-sys-color-on-surface);
 }
 .ge-shell.is-collapsed .ge-collapse-btn {
-  width: 36px;
+  width: 100%;
+  height: 38px;
   padding: 0;
   justify-content: center;
-  border-radius: var(--ss-radius-pill);
+  border-radius: var(--ss-radius-md);
 }
 .ge-collapse-btn .ms {
   font-size: 20px;
