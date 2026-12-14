@@ -323,8 +323,12 @@ onBeforeUnmount(() => {
 }
 .m3s-search .ms { font-size: 16px; color: var(--md-sys-color-on-surface-variant); }
 .m3s-search-input {
-  width: 100%; border: 0; outline: 0; background: transparent;
+  width: 100%; border: 0; outline: 0; box-shadow: none; background: transparent;
   color: inherit; font: inherit; font-size: 13px;
+}
+.m3s-search-input:focus,
+.m3s-search-input:focus-visible {
+  border: 0; outline: 0; box-shadow: none;
 }
 .m3s-list { max-height: 268px; overflow-y: auto; display: grid; gap: 2px; }
 .m3s-opt {
@@ -332,9 +336,10 @@ onBeforeUnmount(() => {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left; font-size: 13px;
 }
-.m3s-opt:hover:not(:disabled),
-.m3s-opt.active:not(:disabled) { background: var(--md-sys-color-surface-container-high); }
-.m3s-opt.selected {
+.m3s-opt:hover:not(:disabled):not(.selected),
+.m3s-opt.active:not(:disabled):not(.selected) { background: var(--md-sys-color-surface-container-high); }
+.m3s-opt.selected,
+.m3s-opt.selected:hover:not(:disabled) {
   background: var(--md-sys-color-primary-container, var(--md-sys-color-surface-container-high));
   color: var(--md-sys-color-on-primary-container, var(--md-sys-color-primary));
   font-weight: 600;

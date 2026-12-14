@@ -492,11 +492,12 @@ defineExpose({ stageEl: contentEl, contentEl })
   overflow: hidden;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-.ge-nav-item:hover {
+.ge-nav-item:hover:not(.active) {
   background: var(--ss-hover);
   color: var(--md-sys-color-on-surface);
 }
-.ge-nav-item.active {
+.ge-nav-item.active,
+.ge-nav-item.active:hover {
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
   font-weight: 600;

@@ -246,8 +246,9 @@ onBeforeUnmount(() => {
   border: 1px solid var(--ss-line); background: transparent; color: var(--md-sys-color-on-surface-variant);
   border-radius: 99px; padding: 2px 8px; font-size: 11.5px; font-variant-numeric: tabular-nums; cursor: pointer;
 }
-.m3t-chip:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
+.m3t-chip:hover:not(.active) { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
 .m3t-chip.active { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
+.m3t-chip.active:hover { background: var(--md-sys-color-primary-hover); color: var(--md-sys-color-on-primary); }
 .m3t-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .m3t-col-hd { text-align: center; font-size: 11.5px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 4px; }
 .m3t-list { max-height: 184px; overflow-y: auto; display: grid; gap: 2px; }
@@ -255,8 +256,9 @@ onBeforeUnmount(() => {
   border: 0; background: transparent; color: inherit; cursor: pointer;
   padding: 5px 0; border-radius: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums;
 }
-.m3t-cell:hover { background: var(--md-sys-color-surface-container-high); }
-.m3t-cell.active {
+.m3t-cell:hover:not(.active) { background: var(--md-sys-color-surface-container-high); }
+.m3t-cell.active,
+.m3t-cell.active:hover {
   background: var(--md-sys-color-primary-container, var(--md-sys-color-surface-container-high));
   color: var(--md-sys-color-on-primary-container, var(--md-sys-color-primary));
   font-weight: 600;

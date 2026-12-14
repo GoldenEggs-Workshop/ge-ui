@@ -147,11 +147,12 @@ textarea {
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
-.m3-icon-btn:hover {
+.m3-icon-btn:hover:not(.active) {
   background: var(--ss-hover);
   color: var(--md-sys-color-on-surface);
 }
-.m3-icon-btn.active {
+.m3-icon-btn.active,
+.m3-icon-btn.active:hover {
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
 }
@@ -174,6 +175,9 @@ textarea {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
+.m3-kpi-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .m3-kpi-card {
   position: relative;
   display: flex;
@@ -190,11 +194,12 @@ textarea {
 .m3-kpi-card.clickable {
   cursor: pointer;
 }
-.m3-kpi-card.clickable:hover:not(:disabled) {
+.m3-kpi-card.clickable:hover:not(:disabled):not(.active) {
   border-color: var(--ss-line-strong);
   background: var(--md-sys-color-surface-container-low);
 }
-.m3-kpi-card.clickable.active {
+.m3-kpi-card.clickable.active,
+.m3-kpi-card.clickable.active:hover:not(:disabled) {
   border-color: var(--md-sys-color-primary);
   background: var(--md-sys-color-surface-container-low);
 }
@@ -224,6 +229,14 @@ textarea {
 @media (max-width: 900px) {
   .m3-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .m3-kpi-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .m3-kpi-grid.cols-3 {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -321,7 +334,7 @@ textarea {
   flex-shrink: 0;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
-.m3-chip:hover {
+.m3-chip:hover:not(.active):not(.selected) {
   background: var(--ss-hover);
   color: var(--md-sys-color-on-surface);
 }
@@ -330,6 +343,12 @@ textarea {
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
   border-color: var(--md-sys-color-primary);
+}
+.m3-chip.active:hover,
+.m3-chip.selected:hover {
+  background: var(--md-sys-color-primary-hover);
+  color: var(--md-sys-color-on-primary);
+  border-color: var(--md-sys-color-primary-hover);
 }
 
 /* M3 Badges, Progress & Underline Tabs */

@@ -97,7 +97,7 @@ function toggle(item) {
   padding: 0 10px;
   font-size: 12.5px;
 }
-.ge-chip:hover:not(:disabled) {
+.ge-chip:hover:not(:disabled):not(.active) {
   background: var(--ss-hover);
   color: var(--md-sys-color-on-surface);
 }
@@ -110,6 +110,11 @@ function toggle(item) {
   border-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
   font-weight: 600;
+}
+.ge-chip.active:hover:not(:disabled) {
+  background: var(--md-sys-color-primary-hover);
+  border-color: var(--md-sys-color-primary-hover);
+  color: var(--md-sys-color-on-primary);
 }
 .ge-chip-dot {
   width: 7px;

@@ -102,7 +102,7 @@ function select(item, event) {
   padding: 5px 10px;
   font-size: 12.5px;
 }
-.ge-seg-btn:hover:not(:disabled):not(.disabled) {
+.ge-seg-btn:hover:not(:disabled):not(.disabled):not(.active):not([aria-current='page']) {
   color: var(--md-sys-color-on-surface);
   background: var(--ss-hover);
 }
@@ -112,7 +112,9 @@ function select(item, event) {
   cursor: not-allowed;
 }
 .ge-seg-btn.active,
-.ge-seg-btn[aria-current='page'] {
+.ge-seg-btn[aria-current='page'],
+.ge-seg-btn.active:hover,
+.ge-seg-btn[aria-current='page']:hover {
   color: var(--md-sys-color-on-surface);
   background: var(--ss-raised);
   font-weight: 600;

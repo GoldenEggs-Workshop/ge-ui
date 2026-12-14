@@ -315,9 +315,10 @@ onBeforeUnmount(() => {
   display: grid; place-items: center;
 }
 .m3d-day.other { color: var(--md-sys-color-on-surface-variant); opacity: 0.55; }
-.m3d-day:hover:not(:disabled) { background: var(--md-sys-color-surface-container-high); }
+.m3d-day:hover:not(:disabled):not(.selected) { background: var(--md-sys-color-surface-container-high); }
 .m3d-day.today { box-shadow: inset 0 0 0 1px var(--md-sys-color-primary); color: var(--md-sys-color-primary); font-weight: 600; }
-.m3d-day.selected {
+.m3d-day.selected,
+.m3d-day.selected:hover:not(:disabled) {
   background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
   box-shadow: none; font-weight: 600; opacity: 1;
 }

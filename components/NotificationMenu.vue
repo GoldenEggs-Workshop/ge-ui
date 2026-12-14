@@ -274,11 +274,12 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
-.ge-notif-tab:hover {
+.ge-notif-tab:hover:not(.active) {
   color: var(--md-sys-color-on-surface);
   background: var(--ss-hover);
 }
-.ge-notif-tab.active {
+.ge-notif-tab.active,
+.ge-notif-tab.active:hover {
   background: var(--ss-raised);
   color: var(--md-sys-color-on-surface);
   border-color: var(--ss-line-strong);

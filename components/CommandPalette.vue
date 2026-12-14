@@ -209,10 +209,17 @@ defineExpose({ open: openPalette, close: closePalette })
   min-width: 0;
   border: none;
   outline: none;
+  box-shadow: none;
   background: transparent;
   color: var(--md-sys-color-on-surface);
   font-size: 14.5px;
   line-height: 1.4;
+}
+.ge-cmd-input:focus,
+.ge-cmd-input:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 .ge-cmd-input::placeholder {
   color: var(--md-sys-color-on-surface-variant);

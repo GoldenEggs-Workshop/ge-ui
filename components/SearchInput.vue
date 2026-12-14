@@ -96,10 +96,17 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
   height: 100%;
   border: none;
   outline: none;
+  box-shadow: none;
   background: transparent;
   color: inherit;
   font-size: 13px;
   padding: 0;
+}
+.ge-search-in:focus,
+.ge-search-in:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 .ge-search-in::placeholder {
   color: var(--md-sys-color-on-surface-faint);

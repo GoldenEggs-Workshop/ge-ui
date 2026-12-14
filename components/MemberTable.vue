@@ -587,7 +587,7 @@ function onRowClick(item) {
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
-.ge-pg-btn:hover:not(:disabled) {
+.ge-pg-btn:hover:not(:disabled):not(.active) {
   background: var(--ss-hover);
   color: var(--md-sys-color-on-surface);
 }
@@ -596,6 +596,11 @@ function onRowClick(item) {
   border-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
   font-weight: 600;
+}
+.ge-pg-btn.active:hover:not(:disabled) {
+  background: var(--md-sys-color-primary-hover);
+  border-color: var(--md-sys-color-primary-hover);
+  color: var(--md-sys-color-on-primary);
 }
 .ge-pg-btn:disabled {
   opacity: 0.4;

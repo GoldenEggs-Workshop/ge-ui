@@ -380,3 +380,18 @@ test('exports M3Switch, MemberTable, and SegmentedTabs prevents full-width flex 
   assert.match(mt, /name="bulk-actions"/)
   assert.match(mt, /hasLeftFilters/)
 })
+
+test('embedded inputs suppress inner focus ring and active controls prevent hover washout', () => {
+  const search = fs.readFileSync(new URL('../components/SearchInput.vue', import.meta.url), 'utf8')
+  const cmd = fs.readFileSync(new URL('../components/CommandPalette.vue', import.meta.url), 'utf8')
+  const chips = fs.readFileSync(new URL('../components/FilterChips.vue', import.meta.url), 'utf8')
+  const seg = fs.readFileSync(new URL('../components/SegmentedTabs.vue', import.meta.url), 'utf8')
+  const dp = fs.readFileSync(new URL('../components/M3DatePicker.vue', import.meta.url), 'utf8')
+  const mt = fs.readFileSync(new URL('../components/MemberTable.vue', import.meta.url), 'utf8')
+  assert.match(search, /\.ge-search-in:focus-visible\s*\{[^}]*box-shadow:\s*none/)
+  assert.match(cmd, /\.ge-cmd-input:focus-visible\s*\{[^}]*box-shadow:\s*none/)
+  assert.match(chips, /\.ge-chip:hover:not\(:disabled\):not\(\.active\)/)
+  assert.match(seg, /\.ge-seg-btn:hover:not\(:disabled\):not\(\.disabled\):not\(\.active\)/)
+  assert.match(dp, /\.m3d-day:hover:not\(:disabled\):not\(\.selected\)/)
+  assert.match(mt, /\.ge-pg-btn:hover:not\(:disabled\):not\(\.active\)/)
+})
