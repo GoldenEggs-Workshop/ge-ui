@@ -64,8 +64,8 @@
     "./scripts/check-icons.mjs": "./scripts/check-icons.mjs"
   },
   "bin": {
-    "ge-icons-build": "./scripts/build-iconfont.mjs",
-    "ge-icons-check": "./scripts/check-icons.mjs"
+    "ge-icons-build": "scripts/build-iconfont.mjs",
+    "ge-icons-check": "scripts/check-icons.mjs"
   },
   "scripts": {
     "dev": "vite",
