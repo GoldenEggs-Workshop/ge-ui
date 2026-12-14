@@ -575,6 +575,9 @@ export const MemberTable: DefineComponent<{
   compact?: boolean
   rowClickable?: boolean
   rowClass?: ((item: any) => string | Record<string, boolean> | null) | null
+  selectable?: boolean
+  selectedKeys?: Array<string | number>
+  rowSelectable?: ((item: any) => boolean) | null
 }>
 
 export declare function paginateItems<T = any>(

@@ -376,4 +376,7 @@ test('exports M3Switch, MemberTable, and SegmentedTabs prevents full-width flex 
   assert.match(seg, /width:\s*fit-content;/)
   assert.match(sw, /role="switch"/)
   assert.match(mt, /paginateItems/)
+  assert.match(mt, /selectable:\s*\{\s*type:\s*Boolean/)
+  assert.match(mt, /name="bulk-actions"/)
+  assert.match(mt, /hasLeftFilters/)
 })

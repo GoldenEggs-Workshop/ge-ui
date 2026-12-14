@@ -30,12 +30,16 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   rowClickable: { type: Boolean, default: false },
   rowClass: { type: Function, default: null },
+  selectable: { type: Boolean, default: false },
+  selectedKeys: { type: Array, default: undefined },
+  rowSelectable: { type: Function, default: null },
 })
 
-const emit = defineEmits(['update:search', 'refresh', 'row-click'])
+const emit = defineEmits(['update:search', 'update:selectedKeys', 'refresh', 'row-click'])
 const slots = useSlots()
 
 const localSearch = ref('')
+const localSelected = ref([])
 const currentPage = ref(1)
 const currentSize = ref(Math.max(1, Number(props.pageSize) || 20))
 
@@ -55,9 +59,26 @@ const query = computed({
   },
 })
 
-function keyOf(item, index) {
+const selectedList = computed({
+  get: () => (props.selectedKeys !== undefined ? props.selectedKeys : localSelected.value),
+  set: (val) => {
+    const next = Array.isArray(val) ? val : []
+    if (props.selectedKeys !== undefined) emit('update:selectedKeys', next)
+    else localSelected.value = next
+  },
+})
+
+const selectedSet = computed(() => new Set(selectedList.value))
+
+function keyOf(item, index = 0) {
   if (typeof props.rowKey === 'function') return props.rowKey(item, index)
   return item?.[props.rowKey] ?? item?.open_id ?? item?.id ?? index
+}
+
+function canSelectRow(item) {
+  if (!props.selectable) return false
+  if (typeof props.rowSelectable === 'function') return Boolean(props.rowSelectable(item))
+  return true
 }
 
 function defaultMatches(item, q) {
@@ -99,6 +120,21 @@ const sizeSelectOptions = computed(() =>
   props.pageSizeOptions.map((n) => ({ value: Number(n), label: `${n} 条/页` })),
 )
 
+// Prune stale selections when underlying items change
+watch(
+  () => props.items,
+  (list) => {
+    if (!props.selectable || !selectedList.value.length) return
+    const valid = new Set()
+    for (let i = 0; i < (list || []).length; i += 1) {
+      const item = list[i]
+      if (canSelectRow(item)) valid.add(keyOf(item, i))
+    }
+    const next = selectedList.value.filter((k) => valid.has(k))
+    if (next.length !== selectedList.value.length) selectedList.value = next
+  },
+)
+
 watch(
   () => [filteredItems.value.length, currentSize.value, query.value],
   () => {
@@ -107,8 +143,54 @@ watch(
   },
 )
 
+const pageSelectableKeys = computed(() => {
+  if (!props.selectable) return []
+  return paged.value.slice
+    .map((item, idx) => ({ item, key: keyOf(item, idx) }))
+    .filter(({ item }) => canSelectRow(item))
+    .map(({ key }) => key)
+})
+
+const allPageSelected = computed(
+  () => pageSelectableKeys.value.length > 0 && pageSelectableKeys.value.every((k) => selectedSet.value.has(k)),
+)
+
+const somePageSelected = computed(
+  () => pageSelectableKeys.value.some((k) => selectedSet.value.has(k)) && !allPageSelected.value,
+)
+
+const selectedItems = computed(() => {
+  if (!props.selectable || !selectedSet.value.size) return []
+  return (props.items || []).filter((item, idx) => selectedSet.value.has(keyOf(item, idx)))
+})
+
+function toggleSelectAllPage() {
+  if (!pageSelectableKeys.value.length) return
+  const next = new Set(selectedList.value)
+  if (allPageSelected.value) {
+    for (const k of pageSelectableKeys.value) next.delete(k)
+  } else {
+    for (const k of pageSelectableKeys.value) next.add(k)
+  }
+  selectedList.value = [...next]
+}
+
+function toggleSelectRow(item, idx) {
+  if (!canSelectRow(item)) return
+  const k = keyOf(item, idx)
+  const next = new Set(selectedList.value)
+  if (next.has(k)) next.delete(k)
+  else next.add(k)
+  selectedList.value = [...next]
+}
+
+function clearSelection() {
+  selectedList.value = []
+}
+
+const hasLeftFilters = computed(() => Boolean(slots.filters))
 const showToolbar = computed(
-  () => props.searchable || props.refreshable || Boolean(slots.filters) || Boolean(slots['toolbar-right']),
+  () => props.searchable || props.refreshable || hasLeftFilters.value || Boolean(slots['toolbar-right']),
 )
 
 const showPagerFooter = computed(
@@ -139,9 +221,10 @@ function onRowClick(item) {
 <template>
   <div class="ge-mt" :class="{ 'is-compact': compact }">
     <FilterBar v-if="showToolbar" :compact="compact">
-      <slot name="filters" />
-      <template #right>
-        <slot name="toolbar-right" />
+      <template v-if="hasLeftFilters">
+        <slot name="filters" />
+      </template>
+      <template v-else>
         <SearchInput
           v-if="searchable"
           v-model="query"
@@ -149,6 +232,20 @@ function onRowClick(item) {
           :placeholder="searchPlaceholder"
           aria-label="搜索成员"
         />
+        <slot name="toolbar-right" />
+      </template>
+
+      <template #right>
+        <template v-if="hasLeftFilters">
+          <slot name="toolbar-right" />
+          <SearchInput
+            v-if="searchable"
+            v-model="query"
+            :width="searchWidth"
+            :placeholder="searchPlaceholder"
+            aria-label="搜索成员"
+          />
+        </template>
         <button
           v-if="refreshable"
           type="button"
@@ -162,6 +259,16 @@ function onRowClick(item) {
         </button>
       </template>
     </FilterBar>
+
+    <div v-if="selectable && selectedItems.length > 0" class="ge-mt-bulk" role="region" aria-label="批量操作">
+      <div class="ge-mt-bulk-info">
+        <span class="ge-mt-bulk-cnt mono-num">已选 {{ selectedItems.length }} 人</span>
+        <button type="button" class="m3-btn text sm" @click="clearSelection">取消选择</button>
+      </div>
+      <div class="ge-mt-bulk-acts">
+        <slot name="bulk-actions" :selected="selectedItems" :keys="selectedList" :clear="clearSelection" />
+      </div>
+    </div>
 
     <div v-if="loading && !items.length" class="ge-mt-skel" aria-busy="true">
       <span v-for="i in 5" :key="i" class="m3-skel ge-mt-skel-row" />
@@ -179,6 +286,17 @@ function onRowClick(item) {
       <table class="m3-table ge-mt-table">
         <thead>
           <tr>
+            <th v-if="selectable" class="ge-mt-chk-col">
+              <input
+                type="checkbox"
+                class="ge-mt-chk"
+                :checked="allPageSelected"
+                :indeterminate.prop="somePageSelected"
+                :disabled="!pageSelectableKeys.length"
+                aria-label="全选当前页"
+                @change="toggleSelectAllPage"
+              />
+            </th>
             <th v-if="showMemberColumn">{{ memberLabel }}</th>
             <th
               v-for="col in columns"
@@ -195,11 +313,25 @@ function onRowClick(item) {
             v-for="(item, idx) in paged.slice"
             :key="keyOf(item, idx)"
             :class="[
-              { 'is-clickable': rowClickable, 'is-dimmed': Boolean(item?.dimmed) },
+              {
+                'is-clickable': rowClickable,
+                'is-dimmed': Boolean(item?.dimmed),
+                'is-selected': selectable && selectedSet.has(keyOf(item, idx)),
+              },
               rowClass ? rowClass(item) : null,
             ]"
             @click="onRowClick(item)"
           >
+            <td v-if="selectable" class="ge-mt-chk-col" @click.stop>
+              <input
+                type="checkbox"
+                class="ge-mt-chk"
+                :checked="selectedSet.has(keyOf(item, idx))"
+                :disabled="!canSelectRow(item)"
+                :aria-label="`选择 ${item?.name || item?.open_id || item?.id || '该成员'}`"
+                @change="toggleSelectRow(item, idx)"
+              />
+            </td>
             <td v-if="showMemberColumn" class="ge-mt-member-td">
               <div class="ge-mt-user">
                 <img
@@ -289,6 +421,50 @@ function onRowClick(item) {
   flex-direction: column;
   gap: 10px;
 }
+.ge-mt-bulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-radius: var(--ss-radius-lg);
+  border: 1px solid var(--ss-line-strong);
+  background: var(--md-sys-color-surface-container-low);
+}
+.ge-mt-bulk-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ge-mt-bulk-cnt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+.ge-mt-bulk-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ge-mt-chk-col {
+  width: 40px;
+  padding-right: 0 !important;
+  text-align: center;
+}
+.ge-mt-chk {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--md-sys-color-primary);
+  cursor: pointer;
+}
+.ge-mt-chk:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .ge-mt-skel {
   display: flex;
   flex-direction: column;
@@ -311,6 +487,9 @@ function onRowClick(item) {
 }
 .ge-mt-table tr.is-dimmed {
   opacity: 0.54;
+}
+.ge-mt-table tr.is-selected {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent);
 }
 .ge-mt-table tr.is-clickable {
   cursor: pointer;
