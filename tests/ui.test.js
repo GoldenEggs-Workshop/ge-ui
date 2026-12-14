@@ -242,7 +242,18 @@ test('AccessDeniedScreen and PlatformSwitcherDialog expose permission-aware prop
     const icons = collectIconNames({ root: tmp })
     assert.ok(icons.includes('lock'))
     assert.ok(icons.includes('manage_accounts'))
+    assert.ok(icons.includes('expand_more'))
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
+})
+
+test('AppShell uses UserMenu dropdown instead of direct one-click logout', () => {
+  const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
+  const menu = fs.readFileSync(new URL('../components/UserMenu.vue', import.meta.url), 'utf8')
+  assert.match(shell, /<UserMenu\b/)
+  assert.match(shell, /accountUrl/)
+  assert.match(menu, /role="menu"/)
+  assert.match(menu, /return_to/)
+  assert.match(menu, /manage_accounts/)
 })

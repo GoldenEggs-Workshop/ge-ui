@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import BrandLogo from './BrandLogo.vue'
+import UserMenu from './UserMenu.vue'
 import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
 
 const props = defineProps({
@@ -13,6 +14,9 @@ const props = defineProps({
   activeKey: { type: String, default: '' },
   primaryAction: { type: Object, default: null },
   user: { type: Object, default: null },
+  accountUrl: { type: String, default: '' },
+  accountLabel: { type: String, default: '账号与设置' },
+  userMenuItems: { type: Array, default: () => [] },
   theme: { type: String, default: 'light' },
   showThemeToggle: { type: Boolean, default: true },
   showBrandSwitcher: { type: Boolean, default: true },
@@ -34,6 +38,7 @@ const emit = defineEmits([
   'toggle-theme',
   'logout',
   'user-click',
+  'user-menu-select',
   'update:collapsed',
 ])
 
@@ -248,21 +253,16 @@ defineExpose({ stageEl: contentEl, contentEl })
             <span class="ms" aria-hidden="true">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
           </button>
 
-          <button
-            v-if="user && showLogout"
-            type="button"
-            class="ge-user-chip"
-            title="退出登录"
-            @click="emit('logout')"
-          >
-            <img v-if="user.avatar" :src="user.avatar" referrerpolicy="no-referrer" alt="" class="ge-user-ava" />
-            <span v-else class="ge-user-ava ph">{{ userInitial }}</span>
-            <span class="ge-user-meta">
-              <span class="ge-user-name">{{ user.name }}</span>
-              <span v-if="user.roleLabel" class="ge-user-role">{{ user.roleLabel }}</span>
-            </span>
-            <span class="ms ge-user-out" aria-hidden="true">logout</span>
-          </button>
+          <UserMenu
+            v-if="user && (showLogout || accountUrl || userMenuItems.length)"
+            :user="user"
+            :account-url="accountUrl"
+            :account-label="accountLabel"
+            :items="userMenuItems"
+            :show-logout="showLogout"
+            @select="emit('user-menu-select', $event)"
+            @logout="emit('logout')"
+          />
 
           <button
             v-else-if="user"

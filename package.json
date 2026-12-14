@@ -1,6 +1,6 @@
 {
   "name": "@goldeneggs/ui",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Lightweight Material Design 3 monochrome UI library, design tokens, client utilities, and self-hosted icon subset scripts for Vue 3.",
   "license": "MIT",
   "homepage": "https://github.com/GoldenEggs-Workshop/ge-ui#readme",
@@ -55,6 +55,7 @@
     "./components/EmptyState.vue": "./components/EmptyState.vue",
     "./components/StatusBadge.vue": "./components/StatusBadge.vue",
     "./components/NotificationMenu.vue": "./components/NotificationMenu.vue",
+    "./components/UserMenu.vue": "./components/UserMenu.vue",
     "./components/AnnotateControls.vue": "./components/AnnotateControls.vue",
     "./utils/theme": "./utils/theme.js",
     "./utils/theme.js": "./utils/theme.js",

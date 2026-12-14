@@ -17,18 +17,35 @@ const props = defineProps({
 const emit = defineEmits(['close', 'select'])
 const vBackdropClose = backdropClose
 
-function onPick(item) {
+function resolveTargetUrl(item, defaultReturnTo = false) {
+  const raw = item?.url || ''
+  if (!raw) return ''
+  const wantReturn = item.appendReturnTo ?? defaultReturnTo
+  if (!wantReturn || typeof window === 'undefined') return raw
+  try {
+    const u = new URL(raw, window.location.origin)
+    if (!u.searchParams.has('return_to')) {
+      u.searchParams.set('return_to', window.location.href)
+    }
+    return u.toString()
+  } catch {
+    return raw
+  }
+}
+
+function onPick(item, defaultReturnTo = false) {
   if (!item || item.disabled) return
   emit('select', item)
   if (item.key === props.current || !item.url) {
     emit('close')
     return
   }
+  const targetUrl = resolveTargetUrl(item, defaultReturnTo)
   const external = item.external ?? props.openInNewTab
   if (external) {
-    window.open(item.url, '_blank', 'noopener,noreferrer')
+    window.open(targetUrl, '_blank', 'noopener,noreferrer')
   } else {
-    window.location.href = item.url
+    window.location.href = targetUrl
   }
   emit('close')
 }
@@ -97,7 +114,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           type="button"
           class="ps-card ps-account-card"
           :class="{ active: accountItem.key && accountItem.key === current }"
-          @click="onPick(accountItem)"
+          @click="onPick(accountItem, true)"
         >
           <span class="ps-icon ps-account-ico">
             <span class="ms ps-glyph">{{ accountItem.icon || 'manage_accounts' }}</span>

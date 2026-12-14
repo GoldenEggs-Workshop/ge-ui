@@ -17,6 +17,7 @@ export { default as SegmentedTabs } from './components/SegmentedTabs.vue'
 export { default as EmptyState } from './components/EmptyState.vue'
 export { default as StatusBadge } from './components/StatusBadge.vue'
 export { default as NotificationMenu } from './components/NotificationMenu.vue'
+export { default as UserMenu } from './components/UserMenu.vue'
 export { default as AnnotateControls } from './components/AnnotateControls.vue'
 
 export { useTheme, applyTheme } from './utils/theme.js'

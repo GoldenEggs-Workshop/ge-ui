@@ -41,6 +41,15 @@ export interface ShellUser {
   name: string
   avatar?: string
   roleLabel?: string
+  subtitle?: string
+}
+
+export interface UserMenuItem {
+  key?: string
+  label: string
+  icon?: string
+  href?: string
+  danger?: boolean
 }
 
 export interface SegmentedTabItem {
@@ -212,6 +221,9 @@ export const AppShell: DefineComponent<{
   activeKey?: string
   primaryAction?: ShellPrimaryAction | null
   user?: ShellUser | null
+  accountUrl?: string
+  accountLabel?: string
+  userMenuItems?: UserMenuItem[]
   theme?: 'light' | 'dark'
   showThemeToggle?: boolean
   showBrandSwitcher?: boolean
@@ -295,6 +307,17 @@ export const NotificationMenu: DefineComponent<{
   browserPermission?: string
   browserPromptText?: string
   browserBlockedText?: string
+}>
+
+export const UserMenu: DefineComponent<{
+  user: ShellUser
+  accountUrl?: string
+  accountLabel?: string
+  appendReturnTo?: boolean
+  items?: UserMenuItem[]
+  showLogout?: boolean
+  logoutLabel?: string
+  compact?: boolean
 }>
 
 export const AnnotateControls: DefineComponent<{
