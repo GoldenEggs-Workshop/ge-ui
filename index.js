@@ -20,8 +20,13 @@ export { default as NotificationMenu } from './components/NotificationMenu.vue'
 export { default as UserMenu } from './components/UserMenu.vue'
 export { default as AnnotateControls } from './components/AnnotateControls.vue'
 export { default as CommandPalette } from './components/CommandPalette.vue'
+export { default as PageTransition } from './components/PageTransition.vue'
+export { default as BootScreen } from './components/BootScreen.vue'
+export { default as MemberRolesDialog } from './components/MemberRolesDialog.vue'
+export { default as CollapsePanel } from './components/CollapsePanel.vue'
 
 export { filterCommandItems, groupCommandItems } from './utils/commandPalette.js'
+export { formatRelativeTime, useNotificationCenter } from './utils/notifications.js'
 
 export { useTheme, applyTheme } from './utils/theme.js'
 export { readSharedPref, writeSharedPref } from './utils/prefs.js'

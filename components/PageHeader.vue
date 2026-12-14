@@ -20,7 +20,7 @@ const emit = defineEmits(['back'])
           <h1 class="ge-ph-title"><slot name="title">{{ title }}</slot></h1>
           <slot name="meta" />
         </div>
-        <p v-if="subtitle" class="ge-ph-sub">{{ subtitle }}</p>
+        <p v-if="subtitle || $slots.subtitle" class="ge-ph-sub"><slot name="subtitle">{{ subtitle }}</slot></p>
       </div>
     </div>
     <div v-if="$slots.actions" class="ge-ph-actions">

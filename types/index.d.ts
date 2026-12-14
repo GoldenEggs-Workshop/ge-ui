@@ -228,6 +228,9 @@ export const AppShell: DefineComponent<{
   showThemeToggle?: boolean
   showBrandSwitcher?: boolean
   showLogout?: boolean
+  showSearch?: boolean
+  searchLabel?: string
+  searchShortcut?: string
   collapsed?: boolean | null
   defaultCollapsed?: boolean
   collapseStorageKey?: string
@@ -330,7 +333,89 @@ export const AnnotateControls: DefineComponent<{
   showClear?: boolean
   editTitle?: string
   doneTitle?: string
+  shortcut?: boolean
+  suppressed?: boolean
 }>
+
+export const PageTransition: DefineComponent<{}>
+
+export const BootScreen: DefineComponent<{
+  logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
+  label?: string
+  size?: number
+}>
+
+export interface MemberRoleUser {
+  id: string
+  name?: string
+  avatar?: string
+  role: string
+  isSuperAdmin?: boolean
+  status?: string
+  metaText?: string
+}
+
+export const MemberRolesDialog: DefineComponent<{
+  title?: string
+  description?: string
+  users?: MemberRoleUser[]
+  roleOptions?: Array<SelectOption | string>
+  currentUserId?: string
+  loading?: boolean
+  savingId?: string
+  width?: string
+  searchPlaceholder?: string
+}>
+
+export const CollapsePanel: DefineComponent<{
+  open?: boolean
+}>
+
+export interface NotificationSourceSpec {
+  key: string
+  label: string
+  shortLabel?: string
+  fullLabel?: string
+  tone?: string
+}
+
+export interface NotificationCenterOptions {
+  fetchList: () => Promise<{ items?: any[]; notifications?: any[]; unread?: number; unreadBySource?: Record<string, number> }>
+  markOne?: (item: any) => Promise<void>
+  markAll?: (source?: string) => Promise<void>
+  sources?: NotificationSourceSpec[]
+  sourceLabels?: Record<string, string>
+  currentSource?: string
+  defaultTab?: string
+  allLabel?: string
+  storageKey?: string
+  enableDesktopPush?: boolean
+  suppressInTabToast?: ((item: any) => boolean) | null
+  onNavigate?: ((item: any) => void) | null
+  onError?: ((err: unknown, fallbackMsg?: string) => void) | null
+  onAuthError?: ((err: unknown) => void) | null
+  isAuthError?: (err: unknown) => boolean
+}
+
+export declare function formatRelativeTime(iso: string | number | null | undefined, now?: number): string
+export declare function useNotificationCenter(options?: NotificationCenterOptions): {
+  items: Ref<any[]>
+  unread: Ref<number>
+  unreadBySource: Ref<Record<string, number>>
+  tab: Ref<string>
+  tabs: Ref<NotificationTabItem[]>
+  busy: Ref<boolean>
+  displayItems: Ref<NotificationEntry[]>
+  hasUnread: Ref<boolean>
+  emptyText: Ref<string>
+  browserSupported: boolean
+  browserPermission: Ref<string>
+  load: () => Promise<void>
+  enableBrowser: () => Promise<void>
+  markRead: (item: any) => Promise<void>
+  markAll: () => Promise<void>
+  select: (entry: any) => void
+}
 
 export interface CommandItem {
   id: string

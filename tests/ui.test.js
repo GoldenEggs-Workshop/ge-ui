@@ -9,6 +9,7 @@ import { clearViewCache, getCached, removeCached, setCachePrefix, setCacheScope,
 import { collectIconNames } from '../scripts/icon-utils.mjs'
 import { applyTheme } from '../utils/theme.js'
 import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
+import { formatRelativeTime, useNotificationCenter } from '../utils/notifications.js'
 
 test('confirmDialog resolves true/false and cancels prior pending prompt', async () => {
   const first = confirmDialog({ title: '确认操作', message: '删除吗？', confirmText: '删除', danger: true })
@@ -258,10 +259,76 @@ test('AppShell uses UserMenu dropdown instead of direct one-click logout', () =>
   assert.match(menu, /manage_accounts/)
 })
 
-test('AppShell collapsed rail uses single-layer full-tile hover matching hit area and .ms enforces 1em containment', () => {
+test('AppShell collapsed rail locks icon axis (zero X/Y jump), matches full-tile hover, and .ms enforces 1em containment', () => {
   const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
   assert.doesNotMatch(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item:hover\s+\.ge-nav-ico-wrap/)
   assert.match(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item:hover\s*\{\s*background:\s*var\(--ss-hover\)/)
+  // Fixed icon slot + fixed row height: never flip to flex-direction:column or height:auto on collapse
+  assert.match(shell, /--ge-row-h:\s*40px;/)
+  assert.match(shell, /--ge-ico-slot:\s*44px;/)
+  assert.doesNotMatch(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item\s*\{[\s\S]*?flex-direction:\s*column/)
+  assert.doesNotMatch(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item\s*\{[\s\S]*?height:\s*auto/)
   assert.match(base, /\.ms\s*\{[\s\S]*width:\s*1em;[\s\S]*height:\s*1em;[\s\S]*overflow:\s*hidden;/)
+  assert.match(base, /\.ge-view-enter-active\s*\{/)
+})
+
+test('shared primitives export PageTransition, BootScreen, MemberRolesDialog, CollapsePanel, and AnnotateControls shortcut support', () => {
+  const idx = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
+  const annot = fs.readFileSync(new URL('../components/AnnotateControls.vue', import.meta.url), 'utf8')
+  const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
+  const ph = fs.readFileSync(new URL('../components/PageHeader.vue', import.meta.url), 'utf8')
+  for (const name of ['PageTransition', 'BootScreen', 'MemberRolesDialog', 'CollapsePanel', 'CommandPalette']) {
+    assert.match(idx, new RegExp(`export\\s*\\{\\s*default\\s+as\\s+${name}\\s*\\}`))
+  }
+  assert.match(annot, /shortcut:\s*\{\s*type:\s*Boolean/)
+  assert.match(shell, /showSearch:\s*\{\s*type:\s*Boolean/)
+  assert.match(ph, /<slot name="subtitle">/)
+})
+
+test('formatRelativeTime and useNotificationCenter handle tabs, optimistic read, and markAll', async () => {
+  const now = Date.UTC(2026, 11, 15, 10, 0, 0)
+  assert.equal(formatRelativeTime(now - 10_000, now), '刚刚')
+  assert.equal(formatRelativeTime(now - 5 * 60_000, now), '5 分钟前')
+  assert.equal(formatRelativeTime(now - 2 * 3600_000, now), '2 小时前')
+  assert.equal(formatRelativeTime(now - 3 * 86400_000, now), '12月12日')
+
+  const marked = []
+  let markedAllSource = 'unset'
+  const nc = useNotificationCenter({
+    fetchList: async () => ({
+      items: [
+        { id: 'n1', source: 'rd', title: '节点审核', body: '请处理', level: 'action', created_at: new Date(now - 60_000).toISOString(), read_at: null },
+        { id: 'n2', source: 'oa', title: '日报完成', body: '', created_at: new Date(now - 60_000).toISOString(), read_at: '2026-12-15T00:00:00Z' },
+      ],
+      unread: 1,
+      unreadBySource: { rd: 1, oa: 0 },
+    }),
+    markOne: async (n) => { marked.push(n.id) },
+    markAll: async (src) => { markedAllSource = src },
+    sources: [
+      { key: 'rd', label: '科研', fullLabel: '科研平台', tone: 'info' },
+      { key: 'oa', label: '工作台', fullLabel: '金蛋工作台' },
+    ],
+    currentSource: 'oa',
+    enableDesktopPush: false,
+  })
+
+  await nc.load()
+  assert.equal(nc.tab.value, 'all')
+  assert.equal(nc.unread.value, 1)
+  assert.equal(nc.tabs.value.length, 3)
+  assert.equal(nc.displayItems.value.length, 2)
+  assert.equal(nc.displayItems.value[0].external, true)
+  assert.equal(nc.displayItems.value[0].sourceTag, '科研')
+  assert.equal(nc.displayItems.value[1].external, false)
+
+  await nc.markRead(nc.displayItems.value[0])
+  assert.deepEqual(marked, ['n1'])
+  assert.equal(nc.unread.value, 0)
+
+  nc.tab.value = 'rd'
+  assert.equal(nc.emptyText.value, '暂无科研平台通知')
+  await nc.markAll()
+  assert.equal(markedAllSource, 'rd')
 })

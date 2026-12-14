@@ -1,16 +1,48 @@
 <script setup>
-defineProps({
+import { onBeforeUnmount, onMounted } from 'vue'
+
+const props = defineProps({
   editing: { type: Boolean, default: false },
   hideLayers: { type: Boolean, default: false },
   persistentCount: { type: Number, default: 0 },
   peerCount: { type: Number, default: 0 },
   myCount: { type: Number, default: 0 },
   showClear: { type: Boolean, default: false },
-  editTitle: { type: String, default: '开启全页标注' },
-  doneTitle: { type: String, default: '完成标注' },
+  editTitle: { type: String, default: '开启全页标注（快捷键 D）' },
+  doneTitle: { type: String, default: '完成标注（Esc / D）' },
+  shortcut: { type: Boolean, default: false },
+  suppressed: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['toggle-edit', 'toggle-layers', 'clear'])
+
+function hasOpenModal() {
+  return Boolean(
+    document.querySelector('[role="dialog"], .ge-cmd-backdrop, .mv-root, .lb, .overlay, .m3-scrim, dialog[open]'),
+  )
+}
+
+function onKeydown(e) {
+  if (!props.shortcut || props.suppressed) return
+  const el = document.activeElement
+  const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+  if (typing) return
+
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && String(e.key || '').toLowerCase() === 'd') {
+    if (hasOpenModal()) return
+    e.preventDefault()
+    emit('toggle-edit')
+    return
+  }
+
+  if (e.key === 'Escape' && props.editing && !hasOpenModal()) {
+    e.preventDefault()
+    emit('toggle-edit')
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
