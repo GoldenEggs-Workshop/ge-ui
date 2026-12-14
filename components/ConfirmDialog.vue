@@ -95,6 +95,7 @@ function onInputKeydown(e) {
 
 <style scoped>
 .ge-confirm-dialog {
+  margin: auto;
   width: min(440px, 92vw);
   border: 1px solid var(--ss-line);
   border-radius: 20px;

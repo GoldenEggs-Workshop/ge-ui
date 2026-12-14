@@ -1,0 +1,132 @@
+<script setup>
+import BrandLogo from './BrandLogo.vue'
+
+defineProps({
+  logo: { type: String, default: 'grid' },
+  title: { type: String, required: true },
+  subtitle: { type: String, default: '' },
+  actionLabel: { type: String, default: '使用飞书登录' },
+  actionHref: { type: String, default: '/api/auth/login' },
+  actionIcon: { type: String, default: 'login' },
+  error: { type: String, default: '' },
+})
+
+const emit = defineEmits(['action'])
+</script>
+
+<template>
+  <main class="ge-login-wrap">
+    <section class="m3-card ge-login-card" aria-label="账号登录">
+      <div class="ge-login-head">
+        <div class="ge-login-mark">
+          <BrandLogo :variant="logo" :size="36" />
+        </div>
+        <h1 class="ge-login-title">{{ title }}</h1>
+        <p v-if="subtitle" class="ge-login-sub">{{ subtitle }}</p>
+      </div>
+
+      <slot />
+
+      <p v-if="error" class="ge-login-error" role="alert">
+        <span class="ms ge-login-err-ico" aria-hidden="true">error</span>
+        <span>{{ error }}</span>
+      </p>
+
+      <a
+        v-if="actionHref"
+        class="m3-btn filled ge-login-btn"
+        :href="actionHref"
+        @click="emit('action')"
+      >
+        <span v-if="actionIcon" class="ms" aria-hidden="true">{{ actionIcon || 'login' }}</span>
+        <span>{{ actionLabel }}</span>
+      </a>
+      <button
+        v-else
+        type="button"
+        class="m3-btn filled ge-login-btn"
+        @click="emit('action')"
+      >
+        <span v-if="actionIcon" class="ms" aria-hidden="true">{{ actionIcon || 'login' }}</span>
+        <span>{{ actionLabel }}</span>
+      </button>
+    </section>
+  </main>
+</template>
+
+<style scoped>
+.ge-login-wrap {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  background: var(--md-sys-color-surface-container-low);
+}
+.ge-login-card {
+  width: 100%;
+  max-width: 396px;
+  padding: 32px 28px 28px;
+  border-radius: var(--ss-radius-xl);
+  background: var(--ss-raised);
+  box-shadow: var(--ss-shadow-lift);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ge-login-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.ge-login-mark {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--ss-radius-lg);
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid var(--ss-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.ge-login-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.ge-login-sub {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.ge-login-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ss-radius-md);
+  background: var(--md-sys-color-error-soft);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 24%, transparent);
+  color: var(--md-sys-color-error);
+  font-size: 13px;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ge-login-err-ico {
+  font-size: 18px;
+  flex: none;
+  margin-top: 1px;
+}
+.ge-login-btn {
+  width: 100%;
+  height: 44px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+</style>

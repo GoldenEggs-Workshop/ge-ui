@@ -135,6 +135,10 @@ textarea {
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
 }
+.m3-icon-btn.sm {
+  width: 30px;
+  height: 30px;
+}
 
 /* M3 Cards */
 .m3-card {

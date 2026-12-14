@@ -1,0 +1,815 @@
+<script setup>
+import { computed, ref } from 'vue'
+import BrandLogo from './BrandLogo.vue'
+
+const props = defineProps({
+  appName: { type: String, required: true },
+  logo: { type: String, default: 'grid' },
+  title: { type: String, default: '' },
+  navItems: { type: Array, default: () => [] },
+  footerItems: { type: Array, default: () => [] },
+  mobileNavItems: { type: Array, default: null },
+  activeKey: { type: String, default: '' },
+  primaryAction: { type: Object, default: null },
+  user: { type: Object, default: null },
+  theme: { type: String, default: 'light' },
+  showThemeToggle: { type: Boolean, default: true },
+  showBrandSwitcher: { type: Boolean, default: true },
+  showLogout: { type: Boolean, default: true },
+  collapsed: { type: Boolean, default: null },
+  collapseStorageKey: { type: String, default: 'ge-ui-sidebar-collapsed' },
+  maxWidth: { type: String, default: '1320px' },
+  padded: { type: Boolean, default: true },
+})
+
+const emit = defineEmits([
+  'navigate',
+  'footer-click',
+  'switch-platform',
+  'primary-action',
+  'toggle-theme',
+  'logout',
+  'user-click',
+  'update:collapsed',
+])
+
+function readCollapsed() {
+  if (typeof localStorage === 'undefined') return false
+  try {
+    return localStorage.getItem(props.collapseStorageKey) === '1'
+  } catch {
+    return false
+  }
+}
+
+const internalCollapsed = ref(readCollapsed())
+const isCollapsed = computed(() => (props.collapsed === null ? internalCollapsed.value : props.collapsed))
+const contentEl = ref(null)
+
+function toggleCollapsed() {
+  const next = !isCollapsed.value
+  internalCollapsed.value = next
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(props.collapseStorageKey, next ? '1' : '0')
+    } catch {
+      // ignore storage errors
+    }
+  }
+  emit('update:collapsed', next)
+}
+
+const primaryNav = computed(() => props.navItems.filter((item) => item && item.section !== 'secondary'))
+const secondaryNav = computed(() => props.navItems.filter((item) => item && item.section === 'secondary'))
+const mobileNav = computed(() => (Array.isArray(props.mobileNavItems) ? props.mobileNavItems : props.navItems))
+
+function isItemActive(item) {
+  if (typeof item.active === 'boolean') return item.active
+  return Boolean(props.activeKey && item.key === props.activeKey)
+}
+
+function onSelectNav(item, event) {
+  if (!item.href) {
+    event?.preventDefault?.()
+  }
+  emit('navigate', item)
+}
+
+function onSelectFooter(item, event) {
+  if (!item.href) {
+    event?.preventDefault?.()
+  }
+  emit('footer-click', item)
+}
+
+function formatBadge(badge) {
+  if (badge === null || badge === undefined || badge === false || badge === '' || badge === 0) return ''
+  if (typeof badge === 'number' && badge > 99) return '99+'
+  return String(badge)
+}
+
+const userInitial = computed(() => String(props.user?.name || '?').trim().slice(0, 1) || '?')
+
+defineExpose({ stageEl: contentEl, contentEl })
+</script>
+
+<template>
+  <div class="ge-shell" :class="{ 'is-collapsed': isCollapsed }">
+    <!-- Desktop Collapsible Left Sidebar -->
+    <aside class="ge-sidebar" aria-label="主导航">
+      <div class="ge-side-head">
+        <button
+          v-if="showBrandSwitcher"
+          type="button"
+          class="ge-brand-btn"
+          :title="isCollapsed ? `${appName} · 切换平台` : '切换平台'"
+          @click="emit('switch-platform')"
+        >
+          <BrandLogo :variant="logo" :size="26" />
+          <span v-if="!isCollapsed" class="ge-brand-name">{{ appName }}</span>
+          <span v-if="!isCollapsed" class="ms ge-brand-caret" aria-hidden="true">unfold_more</span>
+        </button>
+        <div v-else class="ge-brand-static" :title="appName">
+          <BrandLogo :variant="logo" :size="26" />
+          <span v-if="!isCollapsed" class="ge-brand-name">{{ appName }}</span>
+        </div>
+      </div>
+
+      <div v-if="primaryAction || $slots['sidebar-action']" class="ge-side-action">
+        <slot name="sidebar-action" :collapsed="isCollapsed">
+          <button
+            type="button"
+            class="ge-primary-cta"
+            :title="primaryAction.title || primaryAction.label"
+            @click="emit('primary-action')"
+          >
+            <span class="ms" aria-hidden="true">{{ primaryAction.icon || 'add' }}</span>
+            <span v-if="!isCollapsed" class="ge-cta-label">{{ primaryAction.label }}</span>
+          </button>
+        </slot>
+      </div>
+
+      <nav class="ge-side-nav">
+        <component
+          :is="item.href ? 'a' : 'button'"
+          v-for="item in primaryNav"
+          :key="item.key"
+          :href="item.href || undefined"
+          :type="item.href ? undefined : 'button'"
+          class="ge-nav-item"
+          :class="{ active: isItemActive(item) }"
+          :aria-current="isItemActive(item) ? 'page' : undefined"
+          :title="isCollapsed ? item.label : undefined"
+          @click="onSelectNav(item, $event)"
+        >
+          <span class="ge-nav-ico-wrap">
+            <span class="ms ge-nav-ico" aria-hidden="true">{{ item.icon }}</span>
+            <span v-if="isCollapsed && formatBadge(item.badge)" class="ge-nav-dot" />
+          </span>
+          <span class="ge-nav-label">{{ isCollapsed ? (item.shortLabel || item.label) : item.label }}</span>
+          <span v-if="!isCollapsed && formatBadge(item.badge)" class="ge-nav-badge mono-num">{{ formatBadge(item.badge) }}</span>
+        </component>
+
+        <template v-if="secondaryNav.length">
+          <div class="ge-side-divider" role="separator" />
+          <component
+            :is="item.href ? 'a' : 'button'"
+            v-for="item in secondaryNav"
+            :key="item.key"
+            :href="item.href || undefined"
+            :type="item.href ? undefined : 'button'"
+            class="ge-nav-item"
+            :class="{ active: isItemActive(item) }"
+            :aria-current="isItemActive(item) ? 'page' : undefined"
+            :title="isCollapsed ? item.label : undefined"
+            @click="onSelectNav(item, $event)"
+          >
+            <span class="ge-nav-ico-wrap">
+              <span class="ms ge-nav-ico" aria-hidden="true">{{ item.icon }}</span>
+              <span v-if="isCollapsed && formatBadge(item.badge)" class="ge-nav-dot" />
+            </span>
+            <span class="ge-nav-label">{{ isCollapsed ? (item.shortLabel || item.label) : item.label }}</span>
+            <span v-if="!isCollapsed && formatBadge(item.badge)" class="ge-nav-badge mono-num">{{ formatBadge(item.badge) }}</span>
+          </component>
+        </template>
+
+        <slot name="sidebar-extra" :collapsed="isCollapsed" />
+      </nav>
+
+      <div class="ge-side-foot">
+        <component
+          :is="item.href ? 'a' : 'button'"
+          v-for="item in footerItems"
+          :key="item.key"
+          :href="item.href || undefined"
+          :type="item.href ? undefined : 'button'"
+          class="ge-collapse-btn"
+          :title="item.title || item.label"
+          :aria-label="item.label"
+          @click="onSelectFooter(item, $event)"
+        >
+          <span class="ms" aria-hidden="true">{{ item.icon }}</span>
+          <span v-if="!isCollapsed" class="ge-collapse-label">{{ item.label }}</span>
+        </component>
+        <slot name="sidebar-footer" :collapsed="isCollapsed" />
+        <button
+          type="button"
+          class="ge-collapse-btn"
+          :title="isCollapsed ? '展开侧栏' : '收起侧栏'"
+          :aria-label="isCollapsed ? '展开侧栏' : '收起侧栏'"
+          @click="toggleCollapsed"
+        >
+          <span class="ms" aria-hidden="true">{{ isCollapsed ? 'left_panel_open' : 'left_panel_close' }}</span>
+          <span v-if="!isCollapsed" class="ge-collapse-label">收起侧栏</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Workspace Area -->
+    <div class="ge-stage">
+      <header class="ge-topbar">
+        <div class="ge-tb-left">
+          <button
+            v-if="showBrandSwitcher"
+            type="button"
+            class="ge-mobile-brand"
+            title="切换平台"
+            @click="emit('switch-platform')"
+          >
+            <BrandLogo :variant="logo" :size="22" />
+            <span class="ms ge-mobile-caret" aria-hidden="true">unfold_more</span>
+          </button>
+          <slot name="topbar-left">
+            <span v-if="title" class="ge-tb-title">{{ title }}</span>
+          </slot>
+        </div>
+
+        <div class="ge-tb-right">
+          <slot name="topbar-actions" />
+
+          <button
+            v-if="showThemeToggle"
+            type="button"
+            class="m3-icon-btn"
+            :title="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
+            :aria-label="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
+            @click="emit('toggle-theme')"
+          >
+            <span class="ms" aria-hidden="true">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
+          </button>
+
+          <button
+            v-if="user && showLogout"
+            type="button"
+            class="ge-user-chip"
+            title="退出登录"
+            @click="emit('logout')"
+          >
+            <img v-if="user.avatar" :src="user.avatar" referrerpolicy="no-referrer" alt="" class="ge-user-ava" />
+            <span v-else class="ge-user-ava ph">{{ userInitial }}</span>
+            <span class="ge-user-meta">
+              <span class="ge-user-name">{{ user.name }}</span>
+              <span v-if="user.roleLabel" class="ge-user-role">{{ user.roleLabel }}</span>
+            </span>
+            <span class="ms ge-user-out" aria-hidden="true">logout</span>
+          </button>
+
+          <button
+            v-else-if="user"
+            type="button"
+            class="ge-user-chip"
+            @click="emit('user-click')"
+          >
+            <img v-if="user.avatar" :src="user.avatar" referrerpolicy="no-referrer" alt="" class="ge-user-ava" />
+            <span v-else class="ge-user-ava ph">{{ userInitial }}</span>
+            <span class="ge-user-meta">
+              <span class="ge-user-name">{{ user.name }}</span>
+              <span v-if="user.roleLabel" class="ge-user-role">{{ user.roleLabel }}</span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <main ref="contentEl" class="ge-main" :class="{ padded }">
+        <div class="ge-main-inner" :style="maxWidth && maxWidth !== 'none' ? { maxWidth } : undefined">
+          <slot name="before-content" />
+          <slot />
+        </div>
+        <slot name="overlay" />
+      </main>
+    </div>
+
+    <!-- Mobile Bottom M3 Navigation Bar -->
+    <nav v-if="mobileNav.length" class="ge-mobile-nav" aria-label="底部导航">
+      <component
+        :is="item.href ? 'a' : 'button'"
+        v-for="item in mobileNav"
+        :key="item.key"
+        :href="item.href || undefined"
+        :type="item.href ? undefined : 'button'"
+        class="ge-mob-item"
+        :class="{ active: isItemActive(item) }"
+        :aria-current="isItemActive(item) ? 'page' : undefined"
+        @click="onSelectNav(item, $event)"
+      >
+        <span class="ge-mob-pill">
+          <span class="ms" aria-hidden="true">{{ item.icon }}</span>
+          <span v-if="formatBadge(item.badge)" class="ge-mob-badge mono-num">{{ formatBadge(item.badge) }}</span>
+        </span>
+        <span class="ge-mob-label">{{ item.shortLabel || item.label }}</span>
+      </component>
+    </nav>
+  </div>
+</template>
+
+<style scoped>
+.ge-shell {
+  --ge-side-w: 224px;
+  min-height: 100dvh;
+  display: flex;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+.ge-shell.is-collapsed {
+  --ge-side-w: 72px;
+}
+
+/* Sidebar */
+.ge-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: var(--ge-side-w);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 10px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border-right: 1px solid var(--ss-line);
+  transition: width 0.2s var(--ss-ease);
+  z-index: 40;
+  overflow-x: hidden;
+}
+.ge-shell.is-collapsed .ge-sidebar {
+  padding: 12px 8px;
+}
+
+.ge-side-head {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.ge-brand-btn,
+.ge-brand-static {
+  width: 100%;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: var(--ss-radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  text-align: left;
+}
+.ge-brand-btn {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.ge-brand-btn:hover {
+  background: var(--ss-hover);
+}
+.ge-shell.is-collapsed .ge-brand-btn,
+.ge-shell.is-collapsed .ge-brand-static {
+  justify-content: center;
+  padding: 0;
+}
+.ge-brand-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-brand-caret {
+  font-size: 17px;
+  color: var(--md-sys-color-on-surface-faint);
+  flex: none;
+}
+
+/* Primary CTA */
+.ge-side-action {
+  margin-bottom: 12px;
+}
+.ge-primary-cta {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--ss-radius-md);
+  border: none;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.ge-primary-cta:hover {
+  background: var(--md-sys-color-primary-hover);
+}
+.ge-primary-cta:active {
+  transform: scale(0.98);
+}
+.ge-shell.is-collapsed .ge-primary-cta {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: var(--ss-radius-lg);
+  display: flex;
+}
+.ge-cta-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Nav items */
+.ge-side-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ge-nav-item {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--ss-radius-md);
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ge-nav-item:hover {
+  background: var(--ss-hover);
+  color: var(--md-sys-color-on-surface);
+}
+.ge-nav-item.active {
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  font-weight: 600;
+}
+.ge-nav-item.active .ge-nav-ico {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+.ge-nav-ico-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ge-nav-ico {
+  font-size: 20px;
+}
+.ge-nav-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-nav-badge {
+  height: 19px;
+  min-width: 19px;
+  padding: 0 6px;
+  border-radius: var(--ss-radius-pill);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.ge-nav-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+}
+.ge-side-divider {
+  height: 1px;
+  background: var(--ss-line);
+  margin: 8px 6px;
+}
+
+/* Collapsed rail layout */
+.ge-shell.is-collapsed .ge-nav-item {
+  height: auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border-radius: var(--ss-radius-md);
+}
+.ge-shell.is-collapsed .ge-nav-item.active {
+  background: transparent;
+}
+.ge-shell.is-collapsed .ge-nav-ico-wrap {
+  width: 48px;
+  height: 28px;
+  border-radius: var(--ss-radius-pill);
+  transition: background-color 0.15s ease;
+}
+.ge-shell.is-collapsed .ge-nav-item:hover .ge-nav-ico-wrap {
+  background: var(--ss-hover);
+}
+.ge-shell.is-collapsed .ge-nav-item.active .ge-nav-ico-wrap {
+  background: var(--md-sys-color-surface-container-high);
+}
+.ge-shell.is-collapsed .ge-nav-label {
+  flex: none;
+  font-size: 11px;
+  line-height: 1.2;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* Sidebar footer */
+.ge-side-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ss-line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ge-shell.is-collapsed .ge-side-foot {
+  align-items: center;
+}
+.ge-collapse-btn {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--ss-radius-md);
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ge-collapse-btn:hover {
+  background: var(--ss-hover);
+  color: var(--md-sys-color-on-surface);
+}
+.ge-shell.is-collapsed .ge-collapse-btn {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--ss-radius-pill);
+}
+.ge-collapse-label {
+  white-space: nowrap;
+}
+
+/* Stage & Topbar */
+.ge-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ge-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 56px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--ss-line);
+}
+.ge-tb-left,
+.ge-tb-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ge-tb-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--ss-radius-md);
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+.ge-mobile-brand:hover {
+  background: var(--ss-hover);
+}
+.ge-mobile-caret {
+  font-size: 16px;
+  color: var(--md-sys-color-on-surface-faint);
+}
+
+/* User chip */
+.ge-user-chip {
+  height: 34px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--ss-radius-pill);
+  border: 1px solid var(--ss-line);
+  background: var(--md-sys-color-surface-container);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  cursor: pointer;
+  flex: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ge-user-chip:hover {
+  border-color: var(--ss-line-strong);
+  background: var(--md-sys-color-surface-container-high);
+}
+.ge-user-ava {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.ge-user-ava.ph {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ge-user-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ge-user-name {
+  font-weight: 500;
+  max-width: 112px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-user-role {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--ss-radius-pill);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+.ge-user-out {
+  font-size: 16px;
+  color: var(--md-sys-color-on-surface-faint);
+}
+
+/* Main content */
+.ge-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.ge-main.padded {
+  padding: 22px 26px 40px;
+}
+.ge-main-inner {
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Mobile bottom nav */
+.ge-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ge-sidebar {
+    display: none;
+  }
+  .ge-topbar {
+    padding: 0 12px;
+    height: 52px;
+  }
+  .ge-mobile-brand {
+    display: inline-flex;
+  }
+  .ge-user-chip {
+    padding: 3px;
+  }
+  .ge-user-meta,
+  .ge-user-out {
+    display: none;
+  }
+  .ge-main.padded {
+    padding: 16px 14px calc(76px + env(safe-area-inset-bottom));
+  }
+  .ge-mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--ss-line);
+  }
+  .ge-mob-item {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 0;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .ge-mob-item.active {
+    color: var(--md-sys-color-on-surface);
+    font-weight: 600;
+  }
+  .ge-mob-pill {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    border-radius: var(--ss-radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease;
+  }
+  .ge-mob-item.active .ge-mob-pill {
+    background: var(--md-sys-color-surface-container-high);
+  }
+  .ge-mob-item.active .ge-mob-pill .ms {
+    font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  }
+  .ge-mob-badge {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: var(--ss-radius-pill);
+    background: var(--md-sys-color-error);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ge-mob-label {
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}
+</style>

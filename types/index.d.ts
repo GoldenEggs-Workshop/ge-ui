@@ -14,8 +14,39 @@ export interface PlatformItem {
   url?: string
   color?: string
   icon?: string
-  logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'mini'
+  logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
   external?: boolean
+}
+
+export interface ShellNavItem {
+  key: string
+  label: string
+  shortLabel?: string
+  icon: string
+  href?: string
+  badge?: string | number | null
+  active?: boolean
+  section?: 'primary' | 'secondary'
+}
+
+export interface ShellPrimaryAction {
+  label: string
+  icon?: string
+  title?: string
+}
+
+export interface ShellUser {
+  name: string
+  avatar?: string
+  roleLabel?: string
+}
+
+export interface SegmentedTabItem {
+  value: string | number
+  label: string
+  icon?: string
+  count?: string | number | null
+  disabled?: boolean
 }
 
 export interface ConfirmOptions {
@@ -130,7 +161,7 @@ export const SideSheet: DefineComponent<{
 
 export const BrandLogo: DefineComponent<{
   size?: number | string
-  variant?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'mini'
+  variant?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
   label?: string
 }>
 
@@ -143,6 +174,78 @@ export const PlatformSwitcherDialog: DefineComponent<{
   currentBadge?: string
   openInNewTab?: boolean
 }>
+
+export const AppShell: DefineComponent<{
+  appName: string
+  logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
+  title?: string
+  navItems?: ShellNavItem[]
+  footerItems?: ShellNavItem[]
+  mobileNavItems?: ShellNavItem[] | null
+  activeKey?: string
+  primaryAction?: ShellPrimaryAction | null
+  user?: ShellUser | null
+  theme?: 'light' | 'dark'
+  showThemeToggle?: boolean
+  showBrandSwitcher?: boolean
+  showLogout?: boolean
+  collapsed?: boolean | null
+  collapseStorageKey?: string
+  maxWidth?: string
+  padded?: boolean
+}>
+
+export const LoginScreen: DefineComponent<{
+  logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
+  title: string
+  subtitle?: string
+  actionLabel?: string
+  actionHref?: string
+  actionIcon?: string
+  error?: string
+}>
+
+export const M3Dialog: DefineComponent<{
+  title?: string
+  width?: string
+  closable?: boolean
+  mobileSheet?: boolean
+}>
+
+export const PageHeader: DefineComponent<{
+  title?: string
+  subtitle?: string
+  backLabel?: string
+}>
+
+export const SegmentedTabs: DefineComponent<{
+  modelValue?: string | number
+  items?: SegmentedTabItem[]
+  size?: 'md' | 'sm'
+  ariaLabel?: string
+}>
+
+export const EmptyState: DefineComponent<{
+  icon?: string
+  title?: string
+  description?: string
+  compact?: boolean
+}>
+
+export const StatusBadge: DefineComponent<{
+  label?: string
+  tone?: 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'accent'
+  dot?: boolean
+  size?: 'sm' | 'md'
+}>
+
+export declare function applyTheme(value: 'light' | 'dark'): void
+export declare function useTheme(storageKey?: string): {
+  theme: Ref<'light' | 'dark'>
+  isDark: Ref<boolean>
+  setTheme: (next: 'light' | 'dark', persist?: boolean) => void
+  toggleTheme: () => void
+}
 
 export declare const confirmState: ConfirmState
 export declare function confirmDialog(options: string | ConfirmOptions): Promise<boolean>

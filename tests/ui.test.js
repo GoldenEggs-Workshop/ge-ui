@@ -7,6 +7,7 @@ import { confirmDialog, promptDialog, confirmState, settleConfirm } from '../uti
 import { dismissToast, toast, toasts } from '../utils/toast.js'
 import { clearViewCache, getCached, removeCached, setCachePrefix, setCacheScope, setCached } from '../utils/viewCache.js'
 import { collectIconNames } from '../scripts/icon-utils.mjs'
+import { applyTheme } from '../utils/theme.js'
 
 test('confirmDialog resolves true/false and cancels prior pending prompt', async () => {
   const first = confirmDialog({ title: '确认操作', message: '删除吗？', confirmText: '删除', danger: true })
@@ -144,11 +145,40 @@ test('collectIconNames scans consumer source and automatically includes @goldene
       `<template><span class="ms">dashboard</span><span class="ms">{{ dark ? 'light_mode' : 'dark_mode' }}</span></template>`,
     )
     const icons = collectIconNames({ root: tmp })
-    for (const expected of ['dashboard', 'light_mode', 'dark_mode', 'unfold_more', 'calendar_month', 'arrow_outward', 'close']) {
+    for (const expected of [
+      'dashboard',
+      'light_mode',
+      'dark_mode',
+      'unfold_more',
+      'calendar_month',
+      'arrow_outward',
+      'close',
+      'left_panel_open',
+      'left_panel_close',
+      'logout',
+      'login',
+      'arrow_back',
+      'inbox',
+    ]) {
       assert.ok(icons.includes(expected), `expected icon ${expected}`)
     }
     assert.ok(!icons.includes('dark'), 'comparison operand must not be parsed as icon')
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('applyTheme normalizes and writes dataset.theme safely', () => {
+  const prevDoc = globalThis.document
+  globalThis.document = { documentElement: { dataset: {} } }
+  try {
+    applyTheme('dark')
+    assert.equal(globalThis.document.documentElement.dataset.theme, 'dark')
+    applyTheme('light')
+    assert.equal(globalThis.document.documentElement.dataset.theme, 'light')
+    applyTheme('unexpected')
+    assert.equal(globalThis.document.documentElement.dataset.theme, 'light')
+  } finally {
+    globalThis.document = prevDoc
   }
 })

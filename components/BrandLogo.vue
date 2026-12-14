@@ -12,7 +12,7 @@ const padMaskId = `ge-logo-pad-${uid}`
 const eggMaskId = `ge-logo-egg-${uid}`
 
 const kind = computed(() => {
-  if (props.variant === 'pad' || props.variant === 'indie') return 'pad'
+  if (props.variant === 'pad' || props.variant === 'indie' || props.variant === 'rd') return 'pad'
   if (props.variant === 'egg' || props.variant === 'mini') return 'egg'
   return 'grid'
 })

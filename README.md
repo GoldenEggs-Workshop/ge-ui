@@ -12,14 +12,14 @@
 
 ## 快速开始（3 分钟起一个新 App）
 
-### 1. 安装（推荐锁定 HTTPS Tag 压缩包，零 SSH / 零 Token）
+### 1. 安装
 
 在业务项目 `package.json` 中加入：
 
 ```json
 {
   "dependencies": {
-    "@goldeneggs/ui": "https://github.com/GoldenEggs-Workshop/ge-ui/archive/refs/tags/v0.2.0.tar.gz",
+    "@goldeneggs/ui": "^0.3.0",
     "vue": "^3.5.44"
   }
 }
@@ -122,7 +122,14 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 | `ConfirmDialog` | 全局 Promise 确认/输入弹窗（替代 `window.confirm` 与 `window.prompt`） | 无（由 `confirmDialog()` / `promptDialog()` 驱动） | — |
 | `ToastStack` | 全局轻提示队列（支持 `info` / `success` / `error` 与动作按钮） | 无（由 `toast()` 驱动） | — |
 | `SideSheet` | 右侧滑出抽屉（内置防拖选误关闭、Esc 关闭、背景锁滚动） | `title`, `width`（默认 `440px`） | `@close`；Slots：`default`、`#title`、`#foot` |
-| `BrandLogo` | 轻量几何 SVG 图标 | `size`（默认 `28`）, `variant`（`grid\|pad\|egg`）, `label` | — |
+| `AppShell` | 统一应用骨架（可折叠左侧侧栏/Rail + 轻顶栏 + 移动端底栏 + 主题切换 + 用户菜单） | `appName`, `logo`, `title`, `navItems`, `footerItems`, `mobileNavItems`, `activeKey`, `primaryAction`, `user`, `theme`, `collapsed`, `maxWidth`, `padded` | `@navigate`, `@footer-click`, `@switch-platform`, `@primary-action`, `@toggle-theme`, `@logout`, `@update:collapsed`；Slots：`default`、`#sidebar-action`、`#sidebar-extra`、`#sidebar-footer`、`#topbar-left`、`#topbar-actions`、`#before-content`、`#overlay` |
+| `LoginScreen` | 统一单页登录视图 | `logo`, `title`, `subtitle`, `actionLabel`, `actionHref`, `actionIcon`, `error` | `@action`；Slot：`default` |
+| `M3Dialog` | 统一模态对话框（移动端自动底抽屉、防误关、Esc、锁滚动） | `title`, `width`（默认 `520px`）, `closable`, `mobileSheet` | `@close`；Slots：`default`、`#title`、`#foot` |
+| `PageHeader` | 统一页面标题栏 | `title`, `subtitle`, `backLabel` | `@back`；Slots：`#title`、`#meta`、`#actions` |
+| `SegmentedTabs` | 统一分段选项卡 | `modelValue`, `items` (`{ value, label, icon?, count?, disabled? }`), `size` (`md\|sm`), `ariaLabel` | `update:modelValue`, `change` |
+| `EmptyState` | 统一空状态占位 | `icon`, `title`, `description`, `compact` | Slots：`#icon`、`#action` |
+| `StatusBadge` | 统一状态徽标 | `label`, `tone` (`neutral\|success\|warning\|error\|info\|accent`), `dot`, `size` (`sm\|md`) | Slot：`default` |
+| `BrandLogo` | 轻量几何 SVG 图标 | `size`（默认 `28`）, `variant`（`grid\|pad\|egg\|oa\|rd\|indie\|mini`）, `label` | — |
 | `PlatformSwitcherDialog` | 纯配置化多应用切换弹窗（零内置域名） | `platforms`, `current`, `title`, `subtitle`, `footnote`, `currentBadge`, `openInNewTab` | `@close`, `@select`；Slots：`#icon="{ item, active }"`、`#meta="{ item, active }"` |
 
 ---
@@ -131,6 +138,7 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 
 | 模块 / 导出 | 说明 |
 |---|---|
+| `useTheme(storageKey?)` / `applyTheme(val)` | 统一明暗主题状态、系统跟随与 `localStorage` 持久化 |
 | `confirmDialog(opts)` | 弹出确认框并返回 `Promise<boolean>`；支持 `{ title, message, confirmText, cancelText, danger }` |
 | `promptDialog(opts, defaultValue?)` | 弹出文本输入确认框并返回 `Promise<string \| null>`；支持 `{ title, message, defaultValue, placeholder, multiline, required, maxLength }` |
 | `toast(msg, typeOrOpts, duration)` / `dismissToast(id)` | 展示轻提示；支持 `toast('已保存', 'success')` 或 `toast('已删除', { type: 'info', action: { label: '撤销', run } })` |
