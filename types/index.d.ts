@@ -175,6 +175,30 @@ export const PlatformSwitcherDialog: DefineComponent<{
   openInNewTab?: boolean
 }>
 
+export interface NotificationTabItem {
+  key: string
+  label: string
+  count?: number
+}
+
+export interface NotificationEntry {
+  key: string
+  title: string
+  body?: string
+  timeLabel?: string
+  unread?: boolean
+  actionTag?: string
+  sourceTag?: string
+  sourceTone?: string
+  external?: boolean
+}
+
+export interface ThemeOptions {
+  storageKey?: string
+  cookieName?: string
+  cookieDomain?: string
+}
+
 export const AppShell: DefineComponent<{
   appName: string
   logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
@@ -190,7 +214,10 @@ export const AppShell: DefineComponent<{
   showBrandSwitcher?: boolean
   showLogout?: boolean
   collapsed?: boolean | null
+  defaultCollapsed?: boolean
   collapseStorageKey?: string
+  collapseCookieName?: string
+  cookieDomain?: string
   maxWidth?: string
   padded?: boolean
 }>
@@ -239,8 +266,42 @@ export const StatusBadge: DefineComponent<{
   size?: 'sm' | 'md'
 }>
 
+export const NotificationMenu: DefineComponent<{
+  items?: NotificationEntry[]
+  unread?: number
+  tabs?: NotificationTabItem[]
+  activeTab?: string
+  hasUnread?: boolean
+  busy?: boolean
+  title?: string
+  triggerLabel?: string
+  emptyText?: string
+  browserSupported?: boolean
+  browserPermission?: string
+  browserPromptText?: string
+  browserBlockedText?: string
+}>
+
+export const AnnotateControls: DefineComponent<{
+  editing?: boolean
+  hideLayers?: boolean
+  persistentCount?: number
+  peerCount?: number
+  myCount?: number
+  showClear?: boolean
+  editTitle?: string
+  doneTitle?: string
+}>
+
+export declare function readSharedPref(storageKey: string, cookieName?: string): string
+export declare function writeSharedPref(
+  storageKey: string,
+  value: string,
+  options?: { cookieName?: string; cookieDomain?: string },
+): void
+
 export declare function applyTheme(value: 'light' | 'dark'): void
-export declare function useTheme(storageKey?: string): {
+export declare function useTheme(options?: string | ThemeOptions): {
   theme: Ref<'light' | 'dark'>
   isDark: Ref<boolean>
   setTheme: (next: 'light' | 'dark', persist?: boolean) => void

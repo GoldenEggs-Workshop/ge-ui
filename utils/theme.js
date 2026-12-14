@@ -1,13 +1,20 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { readSharedPref, writeSharedPref } from './prefs.js'
 
-function readStored(key) {
-  if (typeof localStorage === 'undefined') return ''
-  try {
-    const val = localStorage.getItem(key)
-    return val === 'dark' || val === 'light' ? val : ''
-  } catch {
-    return ''
+function resolveOptions(arg) {
+  if (typeof arg === 'string') {
+    return { storageKey: arg || 'ge-ui-theme', cookieName: 'ge_theme', cookieDomain: '' }
   }
+  return {
+    storageKey: arg?.storageKey || 'ge-ui-theme',
+    cookieName: arg?.cookieName ?? 'ge_theme',
+    cookieDomain: arg?.cookieDomain || '',
+  }
+}
+
+function readStored(storageKey, cookieName) {
+  const val = readSharedPref(storageKey, cookieName)
+  return val === 'dark' || val === 'light' ? val : ''
 }
 
 function systemPrefersDark() {
@@ -20,8 +27,9 @@ export function applyTheme(value) {
   document.documentElement.dataset.theme = value === 'dark' ? 'dark' : 'light'
 }
 
-export function useTheme(storageKey = 'ge-ui-theme') {
-  const initial = readStored(storageKey) || (systemPrefersDark() ? 'dark' : 'light')
+export function useTheme(options = 'ge-ui-theme') {
+  const { storageKey, cookieName, cookieDomain } = resolveOptions(options)
+  const initial = readStored(storageKey, cookieName) || (systemPrefersDark() ? 'dark' : 'light')
   const theme = ref(initial)
   const isDark = computed(() => theme.value === 'dark')
 
@@ -34,12 +42,8 @@ export function useTheme(storageKey = 'ge-ui-theme') {
   function setTheme(next, persist = true) {
     const normalized = next === 'dark' ? 'dark' : 'light'
     theme.value = normalized
-    if (persist && typeof localStorage !== 'undefined') {
-      try {
-        localStorage.setItem(storageKey, normalized)
-      } catch {
-        // ignore storage quota errors
-      }
+    if (persist) {
+      writeSharedPref(storageKey, normalized, { cookieName, cookieDomain })
     }
   }
 
@@ -49,7 +53,7 @@ export function useTheme(storageKey = 'ge-ui-theme') {
 
   let mq = null
   function onSystemChange(e) {
-    if (!readStored(storageKey)) {
+    if (!readStored(storageKey, cookieName)) {
       theme.value = e.matches ? 'dark' : 'light'
     }
   }

@@ -19,7 +19,7 @@
 ```json
 {
   "dependencies": {
-    "@goldeneggs/ui": "^0.3.0",
+    "@goldeneggs/ui": "^0.4.0",
     "vue": "^3.5.44"
   }
 }
@@ -122,7 +122,9 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 | `ConfirmDialog` | 全局 Promise 确认/输入弹窗（替代 `window.confirm` 与 `window.prompt`） | 无（由 `confirmDialog()` / `promptDialog()` 驱动） | — |
 | `ToastStack` | 全局轻提示队列（支持 `info` / `success` / `error` 与动作按钮） | 无（由 `toast()` 驱动） | — |
 | `SideSheet` | 右侧滑出抽屉（内置防拖选误关闭、Esc 关闭、背景锁滚动） | `title`, `width`（默认 `440px`） | `@close`；Slots：`default`、`#title`、`#foot` |
-| `AppShell` | 统一应用骨架（可折叠左侧侧栏/Rail + 轻顶栏 + 移动端底栏 + 主题切换 + 用户菜单） | `appName`, `logo`, `title`, `navItems`, `footerItems`, `mobileNavItems`, `activeKey`, `primaryAction`, `user`, `theme`, `collapsed`, `maxWidth`, `padded` | `@navigate`, `@footer-click`, `@switch-platform`, `@primary-action`, `@toggle-theme`, `@logout`, `@update:collapsed`；Slots：`default`、`#sidebar-action`、`#sidebar-extra`、`#sidebar-footer`、`#topbar-left`、`#topbar-actions`、`#before-content`、`#overlay` |
+| `AppShell` | 统一应用骨架（默认收起的可折叠左侧侧栏/Rail + 轻顶栏 + 移动端底栏 + 主题切换 + 用户菜单） | `appName`, `logo`, `title`, `navItems`, `footerItems`, `mobileNavItems`, `activeKey`, `primaryAction`, `user`, `theme`, `collapsed`, `defaultCollapsed`（默认 `true`）, `cookieDomain`, `maxWidth`（默认 `1360px`）, `padded` | `@navigate`, `@footer-click`, `@switch-platform`, `@primary-action`, `@toggle-theme`, `@logout`, `@update:collapsed`；Slots：`default`、`#sidebar-action`、`#sidebar-extra`、`#sidebar-footer`、`#topbar-left`、`#topbar-actions`、`#before-content`、`#overlay` |
+| `NotificationMenu` | 统一顶栏通知触发按钮与通知中心浮层（零业务耦合） | `items`, `unread`, `tabs`, `activeTab`, `hasUnread`, `busy`, `emptyText`, `browserSupported`, `browserPermission` | `@update:activeTab`, `@select`, `@mark-read`, `@mark-all`, `@enable-browser` |
+| `AnnotateControls` | 统一顶栏全页标注开关、协作态指示与图层显隐按钮 | `editing`, `hideLayers`, `persistentCount`, `peerCount`, `myCount`, `showClear` | `@toggle-edit`, `@toggle-layers`, `@clear` |
 | `LoginScreen` | 统一单页登录视图 | `logo`, `title`, `subtitle`, `actionLabel`, `actionHref`, `actionIcon`, `error` | `@action`；Slot：`default` |
 | `M3Dialog` | 统一模态对话框（移动端自动底抽屉、防误关、Esc、锁滚动） | `title`, `width`（默认 `520px`）, `closable`, `mobileSheet` | `@close`；Slots：`default`、`#title`、`#foot` |
 | `PageHeader` | 统一页面标题栏 | `title`, `subtitle`, `backLabel` | `@back`；Slots：`#title`、`#meta`、`#actions` |

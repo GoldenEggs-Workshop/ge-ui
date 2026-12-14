@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import BrandLogo from './BrandLogo.vue'
+import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
 
 const props = defineProps({
   appName: { type: String, required: true },
@@ -17,8 +18,11 @@ const props = defineProps({
   showBrandSwitcher: { type: Boolean, default: true },
   showLogout: { type: Boolean, default: true },
   collapsed: { type: Boolean, default: null },
-  collapseStorageKey: { type: String, default: 'ge-ui-sidebar-collapsed' },
-  maxWidth: { type: String, default: '1320px' },
+  defaultCollapsed: { type: Boolean, default: true },
+  collapseStorageKey: { type: String, default: 'ge-ui-sidebar-v2' },
+  collapseCookieName: { type: String, default: 'ge_sidebar' },
+  cookieDomain: { type: String, default: '' },
+  maxWidth: { type: String, default: '1360px' },
   padded: { type: Boolean, default: true },
 })
 
@@ -34,12 +38,10 @@ const emit = defineEmits([
 ])
 
 function readCollapsed() {
-  if (typeof localStorage === 'undefined') return false
-  try {
-    return localStorage.getItem(props.collapseStorageKey) === '1'
-  } catch {
-    return false
-  }
+  const stored = readSharedPref(props.collapseStorageKey, props.collapseCookieName)
+  if (stored === '1') return true
+  if (stored === '0') return false
+  return props.defaultCollapsed
 }
 
 const internalCollapsed = ref(readCollapsed())
@@ -49,13 +51,10 @@ const contentEl = ref(null)
 function toggleCollapsed() {
   const next = !isCollapsed.value
   internalCollapsed.value = next
-  if (typeof localStorage !== 'undefined') {
-    try {
-      localStorage.setItem(props.collapseStorageKey, next ? '1' : '0')
-    } catch {
-      // ignore storage errors
-    }
-  }
+  writeSharedPref(props.collapseStorageKey, next ? '1' : '0', {
+    cookieName: props.collapseCookieName,
+    cookieDomain: props.cookieDomain,
+  })
   emit('update:collapsed', next)
 }
 
@@ -378,6 +377,8 @@ defineExpose({ stageEl: contentEl, contentEl })
 }
 .ge-brand-caret {
   font-size: 17px;
+  width: 17px;
+  height: 17px;
   color: var(--md-sys-color-on-surface-faint);
   flex: none;
 }
@@ -471,6 +472,8 @@ defineExpose({ stageEl: contentEl, contentEl })
 }
 .ge-nav-ico {
   font-size: 20px;
+  width: 20px;
+  height: 20px;
 }
 .ge-nav-label {
   flex: 1;
@@ -580,6 +583,12 @@ defineExpose({ stageEl: contentEl, contentEl })
   justify-content: center;
   border-radius: var(--ss-radius-pill);
 }
+.ge-collapse-btn .ms {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
 .ge-collapse-label {
   white-space: nowrap;
 }
@@ -612,6 +621,14 @@ defineExpose({ stageEl: contentEl, contentEl })
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+.ge-tb-right > :deep(*) {
+  margin-left: 0 !important;
+}
+.ge-topbar > .ge-tb-right > .m3-icon-btn .ms {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
 }
 .ge-tb-title {
   font-size: 15px;
@@ -696,6 +713,8 @@ defineExpose({ stageEl: contentEl, contentEl })
 }
 .ge-user-out {
   font-size: 16px;
+  width: 16px;
+  height: 16px;
   color: var(--md-sys-color-on-surface-faint);
 }
 
@@ -706,7 +725,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   min-width: 0;
 }
 .ge-main.padded {
-  padding: 22px 26px 40px;
+  padding: 24px 28px 48px;
 }
 .ge-main-inner {
   width: 100%;

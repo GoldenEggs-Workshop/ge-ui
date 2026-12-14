@@ -8,6 +8,7 @@ import { dismissToast, toast, toasts } from '../utils/toast.js'
 import { clearViewCache, getCached, removeCached, setCachePrefix, setCacheScope, setCached } from '../utils/viewCache.js'
 import { collectIconNames } from '../scripts/icon-utils.mjs'
 import { applyTheme } from '../utils/theme.js'
+import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
 
 test('confirmDialog resolves true/false and cancels prior pending prompt', async () => {
   const first = confirmDialog({ title: '确认操作', message: '删除吗？', confirmText: '删除', danger: true })
@@ -159,6 +160,13 @@ test('collectIconNames scans consumer source and automatically includes @goldene
       'login',
       'arrow_back',
       'inbox',
+      'notifications',
+      'notifications_none',
+      'draw',
+      'done',
+      'visibility',
+      'visibility_off',
+      'delete_sweep',
     ]) {
       assert.ok(icons.includes(expected), `expected icon ${expected}`)
     }
@@ -181,4 +189,40 @@ test('applyTheme normalizes and writes dataset.theme safely', () => {
   } finally {
     globalThis.document = prevDoc
   }
+})
+
+test('shared prefs prefer cookie over localStorage and serialize optional cookieDomain', () => {
+  const prevDoc = globalThis.document
+  const prevStorage = globalThis.localStorage
+  const store = new Map()
+  const writes = []
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  }
+  globalThis.document = {
+    _cookie: '',
+    get cookie() { return this._cookie },
+    set cookie(v) {
+      writes.push(v)
+      const [pair] = String(v).split(';')
+      this._cookie = pair
+    },
+  }
+  try {
+    writeSharedPref('ge-ui-theme', 'dark', { cookieName: 'ge_theme', cookieDomain: '.example.test' })
+    assert.equal(store.get('ge-ui-theme'), 'dark')
+    assert.ok(writes[0].includes('Domain=.example.test'))
+    assert.equal(readSharedPref('ge-ui-theme', 'ge_theme'), 'dark')
+    store.set('ge-ui-theme', 'light')
+    assert.equal(readSharedPref('ge-ui-theme', 'ge_theme'), 'dark', 'shared cookie should override localStorage')
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.localStorage = prevStorage
+  }
+})
+
+test('AppShell defaults to collapsed sidebar', () => {
+  const src = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
+  assert.match(src, /defaultCollapsed:\s*\{\s*type:\s*Boolean,\s*default:\s*true\s*\}/)
 })
