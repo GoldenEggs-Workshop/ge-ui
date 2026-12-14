@@ -106,6 +106,17 @@ export function collectIconNames({
     // 3b. Object properties: icon: '...'
     for (const m of text.matchAll(/\bicon:\s*'([a-z0-9_]+)'/g)) addName(names, m[1])
     for (const m of text.matchAll(/\bicon:\s*"([a-z0-9_]+)"/g)) addName(names, m[1])
+
+    // 3c. Vue template component props: icon="foo" / action-icon="bar" / :icon="cond ? 'a' : 'b'"
+    if (file.endsWith('.vue')) {
+      for (const m of text.matchAll(/(?:^|\s)(?:action-)?icon=["']([a-z][a-z0-9_]*)["']/g)) {
+        addName(names, m[1])
+      }
+      for (const m of text.matchAll(/(?:^|\s):(?:action-)?icon="([^"]+)"/g)) {
+        const expr = m[1].replace(/[=!]==?\s*(['"])[^'"]*\1/g, '')
+        addQuoted(names, expr)
+      }
+    }
   }
 
   if (names.size < minIcons) {

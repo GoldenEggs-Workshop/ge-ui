@@ -143,7 +143,7 @@ test('collectIconNames scans consumer source and automatically includes @goldene
     fs.mkdirSync(path.join(tmp, 'src'), { recursive: true })
     fs.writeFileSync(
       path.join(tmp, 'src', 'App.vue'),
-      `<template><span class="ms">dashboard</span><span class="ms">{{ dark ? 'light_mode' : 'dark_mode' }}</span></template>`,
+      `<template><span class="ms">dashboard</span><span class="ms">{{ dark ? 'light_mode' : 'dark_mode' }}</span><EmptyState icon="folder_open" /><LoginScreen :action-icon="ok ? 'verified' : 'login'" /></template>`,
     )
     const icons = collectIconNames({ root: tmp })
     for (const expected of [
@@ -167,6 +167,8 @@ test('collectIconNames scans consumer source and automatically includes @goldene
       'visibility',
       'visibility_off',
       'delete_sweep',
+      'folder_open',
+      'verified',
     ]) {
       assert.ok(icons.includes(expected), `expected icon ${expected}`)
     }
