@@ -278,9 +278,15 @@ test('shared primitives export PageTransition, BootScreen, MemberRolesDialog, Co
   const annot = fs.readFileSync(new URL('../components/AnnotateControls.vue', import.meta.url), 'utf8')
   const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   const ph = fs.readFileSync(new URL('../components/PageHeader.vue', import.meta.url), 'utf8')
-  for (const name of ['PageTransition', 'BootScreen', 'MemberRolesDialog', 'CollapsePanel', 'CommandPalette']) {
+  for (const name of ['PageTransition', 'BootScreen', 'MemberRolesDialog', 'CollapsePanel', 'CommandPalette', 'SegmentedTabs', 'FilterChips', 'SearchInput', 'FilterBar']) {
     assert.match(idx, new RegExp(`export\\s*\\{\\s*default\\s+as\\s+${name}\\s*\\}`))
   }
+  const seg = fs.readFileSync(new URL('../components/SegmentedTabs.vue', import.meta.url), 'utf8')
+  const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  assert.match(seg, /label:\s*\{\s*type:\s*String/)
+  assert.match(seg, /scrollable:\s*\{\s*type:\s*Boolean/)
+  assert.match(base, /\.m3-table-wrap\s*\{/)
+  assert.match(base, /\.m3-kpi-grid\s*\{/)
   assert.match(annot, /shortcut:\s*\{\s*type:\s*Boolean/)
   assert.match(shell, /showSearch:\s*\{\s*type:\s*Boolean/)
   assert.match(ph, /<slot name="subtitle">/)

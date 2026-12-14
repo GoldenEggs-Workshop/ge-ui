@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import M3Dialog from './M3Dialog.vue'
 import M3Select from './M3Select.vue'
+import SearchInput from './SearchInput.vue'
 import EmptyState from './EmptyState.vue'
 import StatusBadge from './StatusBadge.vue'
 
@@ -68,10 +69,9 @@ function isRowDisabled(u) {
     <p v-if="description" class="ge-roles-desc">{{ description }}</p>
 
     <div v-if="!loading && users.length" class="ge-roles-filter">
-      <input
+      <SearchInput
         v-model="query"
-        type="search"
-        class="m3-input ge-roles-search"
+        class="ge-roles-search"
         :placeholder="searchPlaceholder"
         aria-label="搜索成员"
       />

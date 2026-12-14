@@ -57,6 +57,20 @@ export interface SegmentedTabItem {
   label: string
   icon?: string
   count?: string | number | null
+  tag?: string
+  href?: string
+  title?: string
+  disabled?: boolean
+}
+
+export interface FilterChipItem {
+  value: string | number
+  label: string
+  icon?: string
+  dot?: string
+  tag?: string
+  count?: string | number | null
+  title?: string
   disabled?: boolean
 }
 
@@ -277,8 +291,32 @@ export const PageHeader: DefineComponent<{
 export const SegmentedTabs: DefineComponent<{
   modelValue?: string | number
   items?: SegmentedTabItem[]
+  label?: string
+  size?: 'md' | 'sm'
+  scrollable?: boolean
+  ariaLabel?: string
+}>
+
+export const FilterChips: DefineComponent<{
+  modelValue?: string | number | Array<string | number>
+  items?: FilterChipItem[]
+  multiple?: boolean
+  scrollable?: boolean
   size?: 'md' | 'sm'
   ariaLabel?: string
+}>
+
+export const SearchInput: DefineComponent<{
+  modelValue?: string
+  placeholder?: string
+  size?: 'sm' | 'md'
+  width?: string
+  ariaLabel?: string
+  disabled?: boolean
+}>
+
+export const FilterBar: DefineComponent<{
+  compact?: boolean
 }>
 
 export const EmptyState: DefineComponent<{
