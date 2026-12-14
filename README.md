@@ -19,7 +19,7 @@
 ```json
 {
   "dependencies": {
-    "@goldeneggs/ui": "^0.4.0",
+    "@goldeneggs/ui": "^0.8.1",
     "vue": "^3.5.44"
   }
 }
@@ -105,9 +105,10 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 ```
 
 常用基础原子类（来自 `styles/base.css`）：
-- 按钮：`.m3-btn`（变体 `filled` / `tonal` / `outlined` / `danger` / `sm`）、`.m3-icon-btn`
-- 卡片与表单：`.m3-card`、`.m3-field`、`.m3-label`、`.m3-input`、`.m3-textarea`、`.m3-chip`
-- 弹窗与导航：`.m3-scrim` + `.m3-dialog`（移动端自动抽屉化加 `.sheet-mobile`）、`.adm-nav`
+- 按钮：`.m3-btn`（变体 `filled` / `tonal` / `outlined` / `text` / `danger` / `sm`）、`.m3-icon-btn`
+- 卡片、指标与表格：`.m3-card`、`.m3-kpi-grid`（支持 `.cols-3`）+ `.m3-kpi-card`、`.m3-table-wrap` + `.m3-table`
+- 表单与筛选：`.m3-field`、`.m3-label`、`.m3-input`、`.m3-textarea`、`.m3-chip`
+- 弹窗与导航：`.m3-scrim` + `.m3-dialog`（移动端自动抽屉化加 `.sheet-mobile`）、`.m3-tab`
 - 骨架屏与状态：`.m3-skel` / `.m3-skel-pill` / `.m3-skel-circle`、`.live-dot`、`.mono-num`
 
 ---
@@ -122,17 +123,24 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 | `ConfirmDialog` | 全局 Promise 确认/输入弹窗（替代 `window.confirm` 与 `window.prompt`） | 无（由 `confirmDialog()` / `promptDialog()` 驱动） | — |
 | `ToastStack` | 全局轻提示队列（支持 `info` / `success` / `error` 与动作按钮） | 无（由 `toast()` 驱动） | — |
 | `SideSheet` | 右侧滑出抽屉（内置防拖选误关闭、Esc 关闭、背景锁滚动） | `title`, `width`（默认 `440px`） | `@close`；Slots：`default`、`#title`、`#foot` |
-| `AppShell` | 统一应用骨架（默认收起的可折叠左侧侧栏/Rail + 轻顶栏 + 移动端底栏 + 主题切换 + 用户菜单） | `appName`, `logo`, `title`, `navItems`, `footerItems`, `mobileNavItems`, `activeKey`, `primaryAction`, `user`, `theme`, `collapsed`, `defaultCollapsed`（默认 `true`）, `cookieDomain`, `maxWidth`（默认 `1360px`）, `padded` | `@navigate`, `@footer-click`, `@switch-platform`, `@primary-action`, `@toggle-theme`, `@logout`, `@update:collapsed`；Slots：`default`、`#sidebar-action`、`#sidebar-extra`、`#sidebar-footer`、`#topbar-left`、`#topbar-actions`、`#before-content`、`#overlay` |
-| `NotificationMenu` | 统一顶栏通知触发按钮与通知中心浮层（零业务耦合） | `items`, `unread`, `tabs`, `activeTab`, `hasUnread`, `busy`, `emptyText`, `browserSupported`, `browserPermission` | `@update:activeTab`, `@select`, `@mark-read`, `@mark-all`, `@enable-browser` |
-| `AnnotateControls` | 统一顶栏全页标注开关、协作态指示与图层显隐按钮 | `editing`, `hideLayers`, `persistentCount`, `peerCount`, `myCount`, `showClear` | `@toggle-edit`, `@toggle-layers`, `@clear` |
+| `AppShell` | 统一应用骨架（默认收起固定图标轴零跳动侧栏 + 顶栏搜索/面包屑 + 移动端底栏 + 主题切换 + `UserMenu`） | `appName`, `logo`, `title`, `navItems`, `footerItems`, `mobileNavItems`, `activeKey`, `primaryAction`, `user`, `accountUrl`, `userMenuItems`, `showSearch`, `theme`, `collapsed`, `defaultCollapsed`（默认 `true`）, `cookieDomain`, `maxWidth`（默认 `1360px`）, `padded` | `@navigate`, `@footer-click`, `@search`, `@switch-platform`, `@primary-action`, `@toggle-theme`, `@user-menu-select`, `@logout`, `@update:collapsed` |
+| `MemberTable` | 统一成员列表（含搜索、左侧筛选插槽、前端分页、勾选多选与 `#bulk-actions` 批量操作栏） | `items`, `columns`, `rowKey`, `search`, `selectable`, `selectedKeys`, `rowSelectable`, `pageSize`, `loading`, `refreshable`, `emptyTitle` | `@update:search`, `@update:selectedKeys`, `@refresh`; Slots：`#filters`、`#bulk-actions`、`#member-badges`、`#cell-*` |
+| `CommandPalette` | `Cmd/Ctrl+K` 全局速搜面板（前缀优先排序与分组） | `open`, `items`, `placeholder`, `emptyText` | `@update:open`, `@select` |
+| `M3Switch` | 统一 M3 开关控件（`role="switch"`） | `modelValue`, `disabled`, `ariaLabel` | `update:modelValue`, `change` |
+| `FilterBar` / `FilterChips` / `SearchInput` | 统一工具栏、多选/单选胶囊筛选与带清空搜索框 | `FilterChips`: `modelValue`, `items`, `multiple`, `scrollable`, `size`; `SearchInput`: `modelValue`, `placeholder`, `width`, `size` | `update:modelValue`, `change`, `clear` |
+| `PageTransition` / `BootScreen` | 统一路由/子页切换动效与全屏启动页 | `BootScreen`: `logo`, `label` | Slot：`default` |
+| `UserMenu` / `AccessDeniedScreen` | 顶栏右上角用户下拉菜单与无权访问引导页 | `AccessDeniedScreen`: `logo`, `title`, `message`, `user`, `platforms`, `accountUrl` | `@select`, `@logout` |
+| `CollapsePanel` / `MemberRolesDialog` | 折叠面板与成员角色管理弹窗 | `CollapsePanel`: `title`, `defaultOpen` | — |
+| `NotificationMenu` | 统一顶栏通知触发按钮与通知中心浮层（零业务耦合，配套 `useNotificationCenter`） | `items`, `unread`, `tabs`, `activeTab`, `hasUnread`, `busy`, `emptyText`, `readonly` | `@update:activeTab`, `@select`, `@mark-read`, `@mark-all`, `@enable-browser` |
+| `AnnotateControls` | 统一顶栏全页标注开关、协作态指示与图层显隐按钮（内置 `D`/`Esc` 快捷键） | `editing`, `hideLayers`, `persistentCount`, `peerCount`, `myCount`, `showClear` | `@toggle-edit`, `@toggle-layers`, `@clear` |
 | `LoginScreen` | 统一单页登录视图 | `logo`, `title`, `subtitle`, `actionLabel`, `actionHref`, `actionIcon`, `error` | `@action`；Slot：`default` |
 | `M3Dialog` | 统一模态对话框（移动端自动底抽屉、防误关、Esc、锁滚动） | `title`, `width`（默认 `520px`）, `closable`, `mobileSheet` | `@close`；Slots：`default`、`#title`、`#foot` |
 | `PageHeader` | 统一页面标题栏 | `title`, `subtitle`, `backLabel` | `@back`；Slots：`#title`、`#meta`、`#actions` |
-| `SegmentedTabs` | 统一分段选项卡 | `modelValue`, `items` (`{ value, label, icon?, count?, disabled? }`), `size` (`md\|sm`), `ariaLabel` | `update:modelValue`, `change` |
+| `SegmentedTabs` | 统一分段选项卡（防 flex 拉伸，支持 `label`/`scrollable`/`tag`/`href`） | `modelValue`, `items` (`{ value, label, icon?, tag?, count?, href?, disabled? }`), `label`, `scrollable`, `size` (`md\|sm`), `ariaLabel` | `update:modelValue`, `change` |
 | `EmptyState` | 统一空状态占位 | `icon`, `title`, `description`, `compact` | Slots：`#icon`、`#action` |
 | `StatusBadge` | 统一状态徽标 | `label`, `tone` (`neutral\|success\|warning\|error\|info\|accent`), `dot`, `size` (`sm\|md`) | Slot：`default` |
-| `BrandLogo` | 轻量几何 SVG 图标 | `size`（默认 `28`）, `variant`（`grid\|pad\|egg\|oa\|rd\|indie\|mini`）, `label` | — |
-| `PlatformSwitcherDialog` | 纯配置化多应用切换弹窗（零内置域名） | `platforms`, `current`, `title`, `subtitle`, `footnote`, `currentBadge`, `openInNewTab` | `@close`, `@select`；Slots：`#icon="{ item, active }"`、`#meta="{ item, active }"` |
+| `BrandLogo` | 轻量几何 SVG 图标 | `size`（默认 `28`）, `variant`（`grid\|pad\|egg\|id\|oa\|rd\|indie\|mini`）, `label` | — |
+| `PlatformSwitcherDialog` | 纯配置化多应用切换弹窗（支持 `disabled`/`statusLabel` 置灰与 `accountItem` 新标签页） | `platforms`, `current`, `accountItem`, `title`, `subtitle`, `openInNewTab` | `@close`, `@select`；Slots：`#icon`、`#meta` |
 
 ---
 
