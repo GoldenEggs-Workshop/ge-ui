@@ -26,10 +26,13 @@ export { default as CommandPalette } from './components/CommandPalette.vue'
 export { default as PageTransition } from './components/PageTransition.vue'
 export { default as BootScreen } from './components/BootScreen.vue'
 export { default as MemberRolesDialog } from './components/MemberRolesDialog.vue'
+export { default as MemberTable } from './components/MemberTable.vue'
+export { default as M3Switch } from './components/M3Switch.vue'
 export { default as CollapsePanel } from './components/CollapsePanel.vue'
 
 export { filterCommandItems, groupCommandItems } from './utils/commandPalette.js'
 export { formatRelativeTime, useNotificationCenter } from './utils/notifications.js'
+export { paginateItems, buildPageNumbers } from './utils/pagination.js'
 
 export { useTheme, applyTheme } from './utils/theme.js'
 export { readSharedPref, writeSharedPref } from './utils/prefs.js'

@@ -10,6 +10,7 @@ import { collectIconNames } from '../scripts/icon-utils.mjs'
 import { applyTheme } from '../utils/theme.js'
 import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
 import { formatRelativeTime, useNotificationCenter } from '../utils/notifications.js'
+import { buildPageNumbers, paginateItems } from '../utils/pagination.js'
 
 test('confirmDialog resolves true/false and cancels prior pending prompt', async () => {
   const first = confirmDialog({ title: '确认操作', message: '删除吗？', confirmText: '删除', danger: true })
@@ -337,4 +338,42 @@ test('formatRelativeTime and useNotificationCenter handle tabs, optimistic read,
   assert.equal(nc.emptyText.value, '暂无科研平台通知')
   await nc.markAll()
   assert.equal(markedAllSource, 'rd')
+})
+
+test('paginateItems and buildPageNumbers handle bounds, empty lists, and ellipsis cleanly', () => {
+  const empty = paginateItems([], 3, 20)
+  assert.deepEqual(empty, { page: 1, pageSize: 20, total: 0, totalPages: 1, start: 0, end: 0, slice: [] })
+
+  const items = Array.from({ length: 45 }, (_, i) => i + 1)
+  const p2 = paginateItems(items, 2, 20)
+  assert.equal(p2.page, 2)
+  assert.equal(p2.totalPages, 3)
+  assert.equal(p2.start, 21)
+  assert.equal(p2.end, 40)
+  assert.equal(p2.slice.length, 20)
+  assert.equal(p2.slice[0], 21)
+
+  const clamped = paginateItems(items, 99, 20)
+  assert.equal(clamped.page, 3)
+  assert.equal(clamped.start, 41)
+  assert.equal(clamped.end, 45)
+  assert.deepEqual(clamped.slice, [41, 42, 43, 44, 45])
+
+  assert.deepEqual(buildPageNumbers(1, 5), [1, 2, 3, 4, 5])
+  assert.deepEqual(buildPageNumbers(2, 12), [1, 2, 3, 4, '…', 12])
+  assert.deepEqual(buildPageNumbers(6, 12), [1, '…', 5, 6, 7, '…', 12])
+  assert.deepEqual(buildPageNumbers(11, 12), [1, '…', 9, 10, 11, 12])
+})
+
+test('exports M3Switch, MemberTable, and SegmentedTabs prevents full-width flex stretch', () => {
+  const idx = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
+  const seg = fs.readFileSync(new URL('../components/SegmentedTabs.vue', import.meta.url), 'utf8')
+  const sw = fs.readFileSync(new URL('../components/M3Switch.vue', import.meta.url), 'utf8')
+  const mt = fs.readFileSync(new URL('../components/MemberTable.vue', import.meta.url), 'utf8')
+  assert.match(idx, /export\s*\{\s*default\s+as\s+M3Switch\s*\}/)
+  assert.match(idx, /export\s*\{\s*default\s+as\s+MemberTable\s*\}/)
+  assert.match(seg, /align-self:\s*flex-start;/)
+  assert.match(seg, /width:\s*fit-content;/)
+  assert.match(sw, /role="switch"/)
+  assert.match(mt, /paginateItems/)
 })

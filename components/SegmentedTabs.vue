@@ -48,6 +48,8 @@ function select(item, event) {
 <style scoped>
 .ge-seg {
   display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
   align-items: center;
   flex-wrap: wrap;
   gap: 2px;

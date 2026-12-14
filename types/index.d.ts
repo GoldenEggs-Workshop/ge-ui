@@ -530,5 +530,68 @@ export declare function computePopoverStyle(
   options?: PopoverPositionOptions,
 ): Record<string, string>
 
+export interface MemberTableColumn {
+  key: string
+  label: string
+  width?: string
+  align?: 'left' | 'right' | 'center'
+}
+
+export const M3Switch: DefineComponent<{
+  modelValue?: boolean
+  disabled?: boolean
+  label?: string
+  description?: string
+  stateText?: boolean
+  onText?: string
+  offText?: string
+  size?: 'md' | 'sm'
+  ariaLabel?: string
+  ariaLabelledby?: string
+  ariaDescribedby?: string
+}>
+
+export const MemberTable: DefineComponent<{
+  items?: Array<Record<string, any>>
+  rowKey?: string | ((item: any, index: number) => string | number)
+  columns?: MemberTableColumn[]
+  showMemberColumn?: boolean
+  memberLabel?: string
+  loading?: boolean
+  searchable?: boolean
+  search?: string
+  searchPlaceholder?: string
+  searchWidth?: string
+  filterFn?: ((item: any, query: string) => boolean) | null
+  pageSize?: number
+  pageSizeOptions?: number[]
+  showPagination?: boolean
+  refreshable?: boolean
+  refreshing?: boolean
+  emptyIcon?: string
+  emptyTitle?: string
+  emptyFilteredTitle?: string
+  emptyDescription?: string
+  compact?: boolean
+  rowClickable?: boolean
+  rowClass?: ((item: any) => string | Record<string, boolean> | null) | null
+}>
+
+export declare function paginateItems<T = any>(
+  items: T[],
+  page?: number,
+  pageSize?: number,
+): {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  start: number
+  end: number
+  slice: T[]
+}
+
+export declare function buildPageNumbers(page: number, totalPages: number): Array<number | '…'>
+
 export declare const GeUI: Plugin
 export default GeUI
