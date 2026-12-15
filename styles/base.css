@@ -643,24 +643,26 @@ textarea {
   100% { background-position: -200% 0; }
 }
 
-/* Unified subtle view-switch page transition (PageTransition) */
+/* Unified flicker-free enter-only view-switch transition (PageTransition) */
 .ge-view-enter-active {
-  transition: opacity 180ms var(--ss-ease, cubic-bezier(0.2, 0, 0, 1)), transform 200ms var(--ss-ease, cubic-bezier(0.2, 0, 0, 1));
-}
-.ge-view-leave-active {
-  transition: opacity 100ms var(--ss-ease, cubic-bezier(0.2, 0, 0, 1));
+  transition:
+    opacity 140ms var(--ss-ease, cubic-bezier(0.2, 0, 0, 1)),
+    transform 160ms var(--ss-ease, cubic-bezier(0.2, 0, 0, 1));
+  will-change: opacity, transform;
 }
 .ge-view-enter-from {
-  opacity: 0;
-  transform: translateY(6px);
+  opacity: 0.45;
+  transform: translateY(4px);
 }
-.ge-view-leave-to {
-  opacity: 0;
+.ge-view-leave-active {
+  display: none !important;
+  transition: none !important;
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .m3-skel { animation: none; }
   .ge-view-enter-active,
   .ge-view-leave-active { transition: none; }
-  .ge-view-enter-from { transform: none; }
+  .ge-view-enter-from { opacity: 1; transform: none; }
 }

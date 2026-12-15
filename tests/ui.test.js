@@ -395,3 +395,12 @@ test('embedded inputs suppress inner focus ring and active controls prevent hove
   assert.match(dp, /\.m3d-day:hover:not\(:disabled\):not\(\.selected\)/)
   assert.match(mt, /\.ge-pg-btn:hover:not\(:disabled\):not\(\.active\)/)
 })
+
+test('PageTransition uses enter-only flicker-free transition without out-in blank leave gap', () => {
+  const pt = fs.readFileSync(new URL('../components/PageTransition.vue', import.meta.url), 'utf8')
+  const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(pt, /mode="out-in"/)
+  assert.match(pt, /leave:\s*0/)
+  assert.match(base, /\.ge-view-leave-active\s*\{[^}]*display:\s*none\s*!important/)
+  assert.doesNotMatch(base, /\.ge-view-enter-from\s*\{[^}]*opacity:\s*0;/)
+})

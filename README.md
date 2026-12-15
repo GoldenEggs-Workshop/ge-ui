@@ -19,7 +19,7 @@
 ```json
 {
   "dependencies": {
-    "@goldeneggs/ui": "^0.8.1",
+    "@goldeneggs/ui": "^0.8.2",
     "vue": "^3.5.44"
   }
 }

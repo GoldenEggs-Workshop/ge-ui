@@ -1,5 +1,5 @@
 <template>
-  <Transition name="ge-view" mode="out-in">
+  <Transition name="ge-view" :duration="{ enter: 160, leave: 0 }">
     <slot />
   </Transition>
 </template>
