@@ -474,7 +474,8 @@ textarea {
   flex-direction: column;
   gap: 20px;
 }
-.m3-page-stack > .ge-page-head {
+.m3-page-stack > header.ge-page-head,
+.m3-page-stack > div.ge-fbar {
   margin-bottom: 0;
 }
 
