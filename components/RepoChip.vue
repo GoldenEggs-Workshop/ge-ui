@@ -71,14 +71,19 @@ const resolvedHref = computed(() => {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  min-height: 29px;
   padding: 4px 10px;
   border-radius: var(--ss-radius-md);
   border: 1px solid var(--ss-line-strong);
   background: var(--md-sys-color-surface-container-low);
   font-size: 12.5px;
+  line-height: 1.35;
   color: var(--md-sys-color-on-surface);
 }
 .ge-repo-link {
+  font-family: var(--ss-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--md-sys-color-on-surface);
   font-weight: 600;
   text-decoration: none;
@@ -88,6 +93,7 @@ const resolvedHref = computed(() => {
   text-decoration: underline;
 }
 .ge-repo-branch {
+  font-family: var(--ss-mono);
   font-size: 11px;
   padding: 1px 6px;
   border-radius: var(--ss-radius-pill);
@@ -122,11 +128,13 @@ const resolvedHref = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 29px;
   padding: 4px 10px;
   border-radius: var(--ss-radius-md);
   border: 1px solid var(--ss-line);
   background: var(--md-sys-color-surface-container-low);
   font-size: 12.5px;
+  line-height: 1.35;
   font-weight: 500;
   color: var(--md-sys-color-primary);
   cursor: pointer;

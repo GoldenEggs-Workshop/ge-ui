@@ -428,6 +428,10 @@ test('exports unified detail-page, sidebar, repo chip, underline tabs, and setti
     assert.match(dts, new RegExp(`export const ${name}:`))
   }
   assert.match(base, /\.m3-page-stack > nav\.ge-utabs\s*\{[^}]*margin-bottom:\s*-6px/)
+  assert.match(base, /\.mono\s*\{[^}]*font-family:\s*var\(--ss-mono\)/)
+
+  const repoChip = fs.readFileSync(new URL('../components/RepoChip.vue', import.meta.url), 'utf8')
+  assert.match(repoChip, /\.ge-repo-link\s*\{[^}]*font-family:\s*var\(--ss-mono\);[^}]*font-size:\s*12px/)
 
   const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   assert.match(shell, /\.ge-tb-app\s*\{[^}]*margin:\s*0 -6px;[^}]*line-height:\s*28px/)

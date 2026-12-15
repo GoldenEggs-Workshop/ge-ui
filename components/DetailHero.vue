@@ -171,12 +171,21 @@ function onStepClick(idx) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 29px;
   padding: 4px 10px;
   border-radius: var(--ss-radius-md);
   border: 1px solid var(--ss-line);
   background: var(--md-sys-color-surface-container-low);
   font-size: 12.5px;
+  line-height: 1.35;
   color: var(--md-sys-color-on-surface);
+}
+.ge-dh-meta :deep(.ge-meta-chip strong) {
+  font-weight: 600;
+}
+.ge-dh-meta :deep(.ge-meta-chip .mono) {
+  font-family: var(--ss-mono);
+  font-size: 12px;
 }
 .ge-dh-meta :deep(.ge-meta-k) {
   color: var(--md-sys-color-on-surface-variant);

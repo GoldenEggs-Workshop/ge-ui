@@ -536,6 +536,12 @@ textarea {
   font-feature-settings: 'tnum';
 }
 
+.mono {
+  font-family: var(--ss-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
 /* Horizontal scroll container for chips on mobile */
 .scroll-x {
   display: flex;
