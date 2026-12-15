@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import StatusBadge from './StatusBadge.vue'
 
 const props = defineProps({
@@ -59,16 +59,16 @@ function onStepClick(step, idx) {
   emit('select-step', idx)
 }
 
-watch(
-  () => [props.activeStep, props.currentStep],
-  async () => {
-    await nextTick()
-    const targetIdx = props.activeStep >= 0 ? props.activeStep : props.currentStep
-    if (targetIdx < 0 || !stepperEl.value) return
-    const el = stepperEl.value.children?.[targetIdx]
-    el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
-  },
-)
+async function scrollStepIntoView() {
+  await nextTick()
+  const targetIdx = props.activeStep >= 0 ? props.activeStep : props.currentStep
+  if (targetIdx < 0 || !stepperEl.value) return
+  const el = stepperEl.value.children?.[targetIdx]
+  el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+}
+
+onMounted(scrollStepIntoView)
+watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
 </script>
 
 <template>
@@ -137,6 +137,8 @@ watch(
 <style scoped>
 .ge-dh {
   padding: 20px 22px;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -178,6 +180,12 @@ watch(
   color: var(--md-sys-color-on-surface);
   text-decoration: underline;
 }
+.ge-dh-kicker :deep(button:focus-visible),
+.ge-dh-kicker :deep(a:focus-visible) {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .ge-dh-title {
   margin: 0;
   font-size: 22px;
@@ -185,12 +193,16 @@ watch(
   letter-spacing: -0.02em;
   line-height: 1.25;
   color: var(--md-sys-color-on-surface);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .ge-dh-sub {
   margin: 0;
   font-size: 13.5px;
   color: var(--md-sys-color-on-surface-variant);
   line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .ge-dh-acts {
   display: flex;
@@ -216,6 +228,8 @@ watch(
   font-size: 12.5px;
   line-height: 1.35;
   color: var(--md-sys-color-on-surface);
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .ge-dh-meta :deep(.ge-meta-chip strong) {
   font-weight: 600;
@@ -253,14 +267,26 @@ watch(
   background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
 }
+.ge-dh-meta :deep(.ge-meta-toggle:focus-visible) {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
 .ge-dh-stepper {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   padding-top: 4px;
 }
 @media (max-width: 720px) {
+  .ge-dh {
+    padding: 16px;
+  }
+  .ge-dh-title {
+    font-size: 19px;
+  }
   .ge-dh-stepper {
     flex-wrap: nowrap;
     overflow-x: auto;

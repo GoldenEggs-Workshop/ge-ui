@@ -136,6 +136,10 @@ test('[P1-29..32][P2] 组件静态契约校验（M3Select/CommandPalette/Confirm
   assert.ok(cp.includes(':inert="!open"'), 'CollapsePanel 需设置 :inert')
 
   const dh = readFileSync(resolve(ROOT, 'components/DetailHero.vue'), 'utf8')
+  const ut = readFileSync(resolve(ROOT, 'components/UnderlineTabs.vue'), 'utf8')
   assert.ok(dh.includes('statusLabel') && dh.includes('statusTone'), 'DetailHero 需支持独立的阶段与状态徽标')
   assert.ok(dh.includes('isStepClickable') && dh.includes('aria-current') && dh.includes('ge-meta-toggle'), 'DetailHero 需支持每步可选态（未来只读预览）、无障碍状态与阈值折叠切换')
+  assert.ok(dh.includes('overflow-wrap: anywhere') && dh.includes('onMounted(scrollStepIntoView)'), 'DetailHero 需支持窄屏长文本换行与挂载时滚动当前阶段至可见区')
+  assert.ok(sheet.includes('previousFocus') && sheet.includes('target.focus(') && sheet.includes('tabindex="-1"'), 'SideSheet 需在打开时移入焦点、关闭后恢复触发入口焦点')
+  assert.ok(ut.includes('onKeyDown') && ut.includes('ArrowRight') && ut.includes('scrollActiveIntoView'), 'UnderlineTabs 需支持左右方向键切换及选中标签自动滚入可见区')
 })

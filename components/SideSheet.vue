@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
 import { pushModal } from '../utils/modalStack.js'
 
@@ -10,16 +10,30 @@ defineProps({
 
 const emit = defineEmits(['close'])
 const vBackdropClose = backdropClose
+const panelEl = ref(null)
 
 let popModal = null
+let previousFocus = null
 
 onMounted(() => {
+  previousFocus = typeof document !== 'undefined' ? document.activeElement : null
   popModal = pushModal({ onEscape: () => emit('close'), lockScroll: true })
+  nextTick(() => {
+    const panel = panelEl.value
+    if (panel && !panel.contains(document.activeElement)) {
+      panel.focus?.({ preventScroll: true })
+    }
+  })
 })
 
 onBeforeUnmount(() => {
   popModal?.()
   popModal = null
+  const target = previousFocus
+  previousFocus = null
+  if (target && target.isConnected !== false && typeof target.focus === 'function') {
+    target.focus({ preventScroll: true })
+  }
 })
 </script>
 
@@ -31,6 +45,8 @@ onBeforeUnmount(() => {
         v-backdrop-close="() => emit('close')"
       >
         <aside
+          ref="panelEl"
+          tabindex="-1"
           class="ge-sheet-panel"
           :style="{ '--sheet-w': width }"
           role="dialog"
@@ -75,6 +91,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
 }
+.ge-sheet-panel:focus {
+  outline: none;
+}
 .ge-sheet-head,
 .ge-sheet-foot {
   display: flex;
@@ -109,6 +128,10 @@ onBeforeUnmount(() => {
 .ge-sheet-close:hover {
   background: var(--ss-hover, rgba(0, 0, 0, 0.04));
   color: var(--md-sys-color-on-surface, #18181b);
+}
+.ge-sheet-close:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 .ge-sheet-body {
   flex: 1;

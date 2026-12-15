@@ -24,6 +24,8 @@ defineProps({
 <style scoped>
 .ge-stsec {
   padding: 18px 20px;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 16px;
