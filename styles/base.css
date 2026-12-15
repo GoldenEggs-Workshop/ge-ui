@@ -309,7 +309,14 @@ textarea {
 .m3-input:focus,
 .m3-select:focus,
 .m3-textarea:focus {
+  outline: none;
   border-color: var(--md-sys-color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+}
+.m3-input:focus-visible,
+.m3-select:focus-visible,
+.m3-textarea:focus-visible {
+  outline: none;
 }
 .m3-textarea {
   resize: vertical;
@@ -466,6 +473,9 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+.m3-page-stack > .ge-page-head {
+  margin-bottom: 0;
 }
 
 /* Dialogs & Mobile Bottom Sheets */
