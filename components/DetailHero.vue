@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import StatusBadge from './StatusBadge.vue'
 
 const props = defineProps({
@@ -10,6 +10,9 @@ const props = defineProps({
   badgeLabel: { type: String, default: '' },
   badgeTone: { type: String, default: 'success' },
   badgeDot: { type: Boolean, default: true },
+  statusLabel: { type: String, default: '' },
+  statusTone: { type: String, default: 'neutral' },
+  statusDot: { type: Boolean, default: true },
   steps: { type: Array, default: () => [] },
   currentStep: { type: Number, default: -1 },
   activeStep: { type: Number, default: -1 },
@@ -19,13 +22,27 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select-step'])
+const stepperEl = ref(null)
 
 const normalizedSteps = computed(() =>
-  (props.steps || []).map((s, idx) =>
-    typeof s === 'string'
-      ? { key: `${idx}-${s}`, label: s, title: '' }
-      : { key: s.key || `${idx}-${s.label}`, label: s.label || '', title: s.title || '' },
-  ),
+  (props.steps || []).map((s, idx) => {
+    const obj =
+      typeof s === 'string'
+        ? { key: `${idx}-${s}`, label: s, title: '' }
+        : {
+            key: s.key || `${idx}-${s.label}`,
+            label: s.label || '',
+            title: s.title || '',
+            selectable: s.selectable,
+          }
+    const defaultSelectable = props.currentStep >= 0 && idx <= props.currentStep
+    return {
+      key: obj.key,
+      label: obj.label,
+      title: obj.title,
+      selectable: typeof obj.selectable === 'boolean' ? obj.selectable : defaultSelectable,
+    }
+  }),
 )
 
 const clampedProgress = computed(() => {
@@ -33,11 +50,25 @@ const clampedProgress = computed(() => {
   return Math.max(0, Math.min(100, props.progress))
 })
 
-function onStepClick(idx) {
-  if (!props.interactiveSteps) return
-  if (props.currentStep < 0 || idx > props.currentStep) return
+function isStepClickable(step, idx) {
+  return Boolean(props.interactiveSteps && step.selectable && idx >= 0)
+}
+
+function onStepClick(step, idx) {
+  if (!isStepClickable(step, idx)) return
   emit('select-step', idx)
 }
+
+watch(
+  () => [props.activeStep, props.currentStep],
+  async () => {
+    await nextTick()
+    const targetIdx = props.activeStep >= 0 ? props.activeStep : props.currentStep
+    if (targetIdx < 0 || !stepperEl.value) return
+    const el = stepperEl.value.children?.[targetIdx]
+    el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+  },
+)
 </script>
 
 <template>
@@ -53,10 +84,13 @@ function onStepClick(idx) {
         <p v-if="subtitle" class="ge-dh-sub">{{ subtitle }}</p>
       </div>
 
-      <div v-if="badgeLabel || $slots.badges || $slots.actions" class="ge-dh-acts">
+      <div v-if="badgeLabel || statusLabel || $slots.badges || $slots.actions" class="ge-dh-acts">
         <slot name="badges" />
         <StatusBadge v-if="badgeLabel" :tone="badgeTone" :dot="badgeDot">
           {{ badgeLabel }}
+        </StatusBadge>
+        <StatusBadge v-if="statusLabel" :tone="statusTone" :dot="statusDot">
+          {{ statusLabel }}
         </StatusBadge>
         <slot name="actions" />
       </div>
@@ -68,23 +102,26 @@ function onStepClick(idx) {
       <slot name="meta" />
     </div>
 
-    <div v-if="normalizedSteps.length" class="ge-dh-stepper" role="list" aria-label="阶段进度">
+    <div v-if="normalizedSteps.length" ref="stepperEl" class="ge-dh-stepper" role="list" aria-label="阶段进度">
       <component
         :is="interactiveSteps ? 'button' : 'div'"
         v-for="(s, idx) in normalizedSteps"
         :key="s.key"
         :type="interactiveSteps ? 'button' : undefined"
-        :disabled="interactiveSteps ? (currentStep < 0 || idx > currentStep) : undefined"
+        :disabled="interactiveSteps ? !isStepClickable(s, idx) : undefined"
         :title="s.title || undefined"
+        :aria-current="currentStep >= 0 && idx === currentStep ? 'step' : undefined"
+        :aria-pressed="interactiveSteps ? (activeStep >= 0 ? idx === activeStep : idx === currentStep) : undefined"
         class="ge-dh-step"
         :class="{
           done: currentStep >= 0 && idx < currentStep,
           current: currentStep >= 0 && idx === currentStep,
+          future: currentStep >= 0 && idx > currentStep,
           viewing: activeStep >= 0 && idx === activeStep,
-          clickable: interactiveSteps && currentStep >= 0 && idx <= currentStep,
+          clickable: isStepClickable(s, idx),
         }"
         :role="interactiveSteps ? undefined : 'listitem'"
-        @click="onStepClick(idx)"
+        @click="onStepClick(s, idx)"
       >
         <span class="ge-dh-step-dot mono-num">{{ idx + 1 }}</span>
         <span class="ge-dh-step-name">{{ s.label }}</span>
@@ -198,6 +235,24 @@ function onStepClick(idx) {
 .ge-dh-meta :deep(.ge-meta-link:hover) {
   text-decoration: underline;
 }
+.ge-dh-meta :deep(.ge-meta-toggle) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 29px;
+  padding: 4px 10px;
+  border-radius: var(--ss-radius-md);
+  border: 1px dashed var(--ss-line-strong);
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+.ge-dh-meta :deep(.ge-meta-toggle:hover) {
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
 .ge-dh-stepper {
   display: flex;
   align-items: center;
@@ -205,17 +260,30 @@ function onStepClick(idx) {
   flex-wrap: wrap;
   padding-top: 4px;
 }
+@media (max-width: 720px) {
+  .ge-dh-stepper {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .ge-dh-stepper::-webkit-scrollbar {
+    display: none;
+  }
+}
 .ge-dh-step {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
   color: var(--md-sys-color-on-surface-faint);
-  padding: 2px 4px;
-  border: none;
+  padding: 3px 7px;
+  border: 1px solid transparent;
   background: transparent;
   border-radius: var(--ss-radius-sm);
   cursor: default;
+  flex: none;
+  white-space: nowrap;
 }
 .ge-dh-step.done {
   color: var(--md-sys-color-on-surface-variant);
@@ -227,12 +295,20 @@ function onStepClick(idx) {
 .ge-dh-step.clickable {
   cursor: pointer;
 }
+.ge-dh-step.future.clickable {
+  color: var(--md-sys-color-on-surface-variant);
+}
 .ge-dh-step.clickable:hover .ge-dh-step-name {
   text-decoration: underline;
+}
+.ge-dh-step.clickable:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
 }
 .ge-dh-step.viewing {
   color: var(--md-sys-color-on-surface);
   background: var(--md-sys-color-surface-container);
+  border-color: var(--ss-line-strong);
 }
 .ge-dh-step-dot {
   width: 20px;

@@ -134,4 +134,8 @@ test('[P1-29..32][P2] 组件静态契约校验（M3Select/CommandPalette/Confirm
   assert.ok(nm.includes('<Teleport to="body">') && nm.includes('position: fixed'), 'NotificationMenu 浮层需 Teleport + fixed 防移动端裁切与遮挡')
   assert.ok(mt.includes('currentPage.value = 1') && mt.includes('pageOffset'), 'MemberTable 搜索需重置第 1 页且 keyOf 使用全局索引')
   assert.ok(cp.includes(':inert="!open"'), 'CollapsePanel 需设置 :inert')
+
+  const dh = readFileSync(resolve(ROOT, 'components/DetailHero.vue'), 'utf8')
+  assert.ok(dh.includes('statusLabel') && dh.includes('statusTone'), 'DetailHero 需支持独立的阶段与状态徽标')
+  assert.ok(dh.includes('isStepClickable') && dh.includes('aria-current') && dh.includes('ge-meta-toggle'), 'DetailHero 需支持每步可选态（未来只读预览）、无障碍状态与阈值折叠切换')
 })

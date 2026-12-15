@@ -413,6 +413,7 @@ export interface DetailHeroStep {
   key?: string
   label: string
   title?: string
+  selectable?: boolean
 }
 
 export interface UnderlineTabItem {
@@ -444,6 +445,9 @@ export const DetailHero: DefineComponent<{
   badgeLabel?: string
   badgeTone?: 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'accent'
   badgeDot?: boolean
+  statusLabel?: string
+  statusTone?: 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'accent'
+  statusDot?: boolean
   steps?: Array<string | DetailHeroStep>
   currentStep?: number
   activeStep?: number
