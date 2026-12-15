@@ -478,6 +478,9 @@ textarea {
 .m3-page-stack > div.ge-fbar {
   margin-bottom: 0;
 }
+.m3-page-stack > nav.ge-utabs {
+  margin-bottom: -6px;
+}
 
 /* Dialogs & Mobile Bottom Sheets */
 .m3-scrim {

@@ -409,6 +409,94 @@ export const CollapsePanel: DefineComponent<{
   open?: boolean
 }>
 
+export interface DetailHeroStep {
+  key?: string
+  label: string
+  title?: string
+}
+
+export interface UnderlineTabItem {
+  value: string | number
+  label: string
+  icon?: string
+  count?: string | number | null
+  disabled?: boolean
+}
+
+export interface CompactMemberItem {
+  id: string | number
+  name: string
+  avatar?: string
+  tag?: string
+  tagTone?: 'neutral' | 'accent' | 'success'
+}
+
+export const BackBar: DefineComponent<{
+  label?: string
+  href?: string
+}>
+
+export const DetailHero: DefineComponent<{
+  title: string
+  subtitle?: string
+  icon?: string
+  kicker?: string
+  badgeLabel?: string
+  badgeTone?: 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'accent'
+  badgeDot?: boolean
+  steps?: Array<string | DetailHeroStep>
+  currentStep?: number
+  activeStep?: number
+  interactiveSteps?: boolean
+  progress?: number | null
+  ariaLabel?: string
+}>
+
+export const RepoChip: DefineComponent<{
+  slug?: string
+  href?: string
+  icon?: string
+  branch?: string
+  statusLabel?: string
+  statusTone?: 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'accent'
+  statusDot?: boolean
+  metaText?: string
+  extraCount?: number
+  actionLabel?: string
+  bindLabel?: string
+  canBind?: boolean
+}>
+
+export const UnderlineTabs: DefineComponent<{
+  modelValue?: string | number
+  items?: UnderlineTabItem[]
+  ariaLabel?: string
+}>
+
+export const TwoColumnLayout: DefineComponent<{
+  sidebarWidth?: string
+  singleColumn?: boolean
+  asideLabel?: string
+}>
+
+export const AsideCard: DefineComponent<{
+  title: string
+  count?: number | string | null
+  actionLabel?: string
+}>
+
+export const CompactMemberList: DefineComponent<{
+  items?: CompactMemberItem[]
+  maxVisible?: number
+  emptyText?: string
+}>
+
+export const SettingsSection: DefineComponent<{
+  title: string
+  description?: string
+  danger?: boolean
+}>
+
 export interface NotificationSourceSpec {
   key: string
   label: string

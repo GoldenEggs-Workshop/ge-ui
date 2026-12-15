@@ -404,3 +404,33 @@ test('PageTransition uses enter-only flicker-free transition without out-in blan
   assert.match(base, /\.ge-view-leave-active\s*\{[^}]*display:\s*none\s*!important/)
   assert.doesNotMatch(base, /\.ge-view-enter-from\s*\{[^}]*opacity:\s*0;/)
 })
+
+test('exports unified detail-page, sidebar, repo chip, underline tabs, and settings section primitives', () => {
+  const idx = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const dts = fs.readFileSync(new URL('../types/index.d.ts', import.meta.url), 'utf8')
+  const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+
+  const names = [
+    'BackBar',
+    'DetailHero',
+    'RepoChip',
+    'UnderlineTabs',
+    'TwoColumnLayout',
+    'AsideCard',
+    'CompactMemberList',
+    'SettingsSection',
+  ]
+  for (const name of names) {
+    assert.ok(fs.existsSync(new URL(`../components/${name}.vue`, import.meta.url)), `missing ${name}.vue`)
+    assert.match(idx, new RegExp(`export\\s*\\{\\s*default\\s+as\\s+${name}\\s*\\}`))
+    assert.equal(pkg.exports[`./components/${name}.vue`], `./components/${name}.vue`)
+    assert.match(dts, new RegExp(`export const ${name}:`))
+  }
+  assert.match(base, /\.m3-page-stack > nav\.ge-utabs\s*\{[^}]*margin-bottom:\s*-6px/)
+
+  const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
+  assert.match(shell, /\.ge-tb-app\s*\{[^}]*margin:\s*0 -6px;[^}]*line-height:\s*28px/)
+  assert.match(shell, /\.ge-tb-sep\s*\{[^}]*line-height:\s*28px/)
+  assert.match(shell, /\.ge-tb-title\s*\{[^}]*line-height:\s*28px;[^}]*font-size:\s*14px/)
+})

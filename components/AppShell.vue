@@ -650,6 +650,9 @@ defineExpose({ stageEl: contentEl, contentEl })
   gap: 8px;
   min-width: 0;
 }
+.ge-tb-left {
+  gap: 10px;
+}
 .ge-tb-right > :deep(*) {
   margin-left: 0 !important;
 }
@@ -690,13 +693,18 @@ defineExpose({ stageEl: contentEl, contentEl })
   line-height: 1.2;
 }
 .ge-tb-app {
+  display: inline-flex;
+  align-items: center;
   border: none;
   background: transparent;
-  padding: 4px 8px;
-  margin-left: -8px;
+  height: 28px;
+  padding: 0 6px;
+  margin: 0 -6px;
   border-radius: var(--ss-radius-sm);
+  font-family: inherit;
   font-size: 14px;
   font-weight: 500;
+  line-height: 28px;
   color: var(--md-sys-color-on-surface-variant);
   white-space: nowrap;
   cursor: pointer;
@@ -712,13 +720,20 @@ defineExpose({ stageEl: contentEl, contentEl })
   pointer-events: none;
 }
 .ge-tb-sep {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  line-height: 28px;
   color: var(--md-sys-color-on-surface-faint);
   font-size: 14px;
   user-select: none;
   flex: none;
 }
 .ge-tb-title {
-  font-size: 15px;
+  display: block;
+  height: 28px;
+  line-height: 28px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.015em;
   white-space: nowrap;

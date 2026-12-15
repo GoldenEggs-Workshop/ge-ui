@@ -1,0 +1,40 @@
+<script setup>
+defineProps({
+  label: { type: String, default: '返回列表' },
+  href: { type: String, default: '' },
+})
+
+const emit = defineEmits(['back'])
+</script>
+
+<template>
+  <div class="ge-back-bar">
+    <a v-if="href" :href="href" class="m3-btn text sm">
+      <span class="ms sm" aria-hidden="true">arrow_back</span>
+      <span>{{ label }}</span>
+    </a>
+    <button v-else type="button" class="m3-btn text sm" @click="emit('back')">
+      <span class="ms sm" aria-hidden="true">arrow_back</span>
+      <span>{{ label }}</span>
+    </button>
+    <div v-if="$slots.extra" class="ge-back-extra">
+      <slot name="extra" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ge-back-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ge-back-extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+</style>
