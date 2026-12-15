@@ -135,6 +135,10 @@ watch(
   },
 )
 
+watch(query, () => {
+  currentPage.value = 1
+})
+
 watch(
   () => [filteredItems.value.length, currentSize.value, query.value],
   () => {
@@ -143,10 +147,12 @@ watch(
   },
 )
 
+const pageOffset = computed(() => Math.max(0, paged.value.start - 1))
+
 const pageSelectableKeys = computed(() => {
   if (!props.selectable) return []
   return paged.value.slice
-    .map((item, idx) => ({ item, key: keyOf(item, idx) }))
+    .map((item, idx) => ({ item, key: keyOf(item, pageOffset.value + idx) }))
     .filter(({ item }) => canSelectRow(item))
     .map(({ key }) => key)
 })
@@ -311,12 +317,12 @@ function onRowClick(item) {
         <tbody>
           <tr
             v-for="(item, idx) in paged.slice"
-            :key="keyOf(item, idx)"
+            :key="keyOf(item, pageOffset + idx)"
             :class="[
               {
                 'is-clickable': rowClickable,
                 'is-dimmed': Boolean(item?.dimmed),
-                'is-selected': selectable && selectedSet.has(keyOf(item, idx)),
+                'is-selected': selectable && selectedSet.has(keyOf(item, pageOffset + idx)),
               },
               rowClass ? rowClass(item) : null,
             ]"
@@ -326,10 +332,10 @@ function onRowClick(item) {
               <input
                 type="checkbox"
                 class="ge-mt-chk"
-                :checked="selectedSet.has(keyOf(item, idx))"
+                :checked="selectedSet.has(keyOf(item, pageOffset + idx))"
                 :disabled="!canSelectRow(item)"
                 :aria-label="`选择 ${item?.name || item?.open_id || item?.id || '该成员'}`"
-                @change="toggleSelectRow(item, idx)"
+                @change="toggleSelectRow(item, pageOffset + idx)"
               />
             </td>
             <td v-if="showMemberColumn" class="ge-mt-member-td">

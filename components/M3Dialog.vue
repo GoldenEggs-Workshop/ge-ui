@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
+import { pushModal } from '../utils/modalStack.js'
 
 const props = defineProps({
   title: { type: String, default: '' },
@@ -12,62 +13,61 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 const vBackdropClose = backdropClose
 
-let prevOverflow = ''
+let popModal = null
 
 function requestClose() {
   if (props.closable) emit('close')
 }
 
-function onKey(e) {
-  if (e.key === 'Escape') requestClose()
-}
-
 onMounted(() => {
-  window.addEventListener('keydown', onKey)
-  prevOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
+  popModal = pushModal({ onEscape: requestClose, lockScroll: true })
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey)
-  document.body.style.overflow = prevOverflow
+  popModal?.()
+  popModal = null
 })
 </script>
 
 <template>
-  <div
-    class="m3-scrim"
-    :class="{ 'sheet-mobile': mobileSheet }"
-    role="dialog"
-    aria-modal="true"
-    :aria-label="title || undefined"
-    v-backdrop-close="requestClose"
-  >
-    <div class="m3-dialog ge-dlg" :style="{ maxWidth: width }">
-      <header v-if="title || $slots.title || closable" class="ge-dlg-head">
-        <h2 class="ge-dlg-title"><slot name="title">{{ title }}</slot></h2>
-        <button
-          v-if="closable"
-          type="button"
-          class="m3-icon-btn ge-dlg-close"
-          aria-label="关闭"
-          @click="requestClose"
-        >
-          <span class="ms" aria-hidden="true">close</span>
-        </button>
-      </header>
-      <div class="ge-dlg-body">
-        <slot />
+  <Teleport to="body">
+    <div
+      class="m3-scrim"
+      :class="{ 'sheet-mobile': mobileSheet }"
+      v-backdrop-close="requestClose"
+    >
+      <div
+        class="m3-dialog ge-dlg"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="title || undefined"
+        :style="{ maxWidth: width }"
+      >
+        <header v-if="title || $slots.title || closable" class="ge-dlg-head">
+          <h2 class="ge-dlg-title"><slot name="title">{{ title }}</slot></h2>
+          <button
+            v-if="closable"
+            type="button"
+            class="m3-icon-btn ge-dlg-close"
+            aria-label="关闭"
+            @click="requestClose"
+          >
+            <span class="ms" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div class="ge-dlg-body">
+          <slot />
+        </div>
+        <footer v-if="$slots.foot" class="ge-dlg-foot">
+          <slot name="foot" />
+        </footer>
       </div>
-      <footer v-if="$slots.foot" class="ge-dlg-foot">
-        <slot name="foot" />
-      </footer>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>
-.ge-dlg {
+.m3-scrim .m3-dialog.ge-dlg {
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -106,5 +106,16 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 14px 20px;
   border-top: 1px solid var(--ss-line);
+}
+@media (max-width: 640px) {
+  .m3-scrim.sheet-mobile .m3-dialog.ge-dlg {
+    padding: 0;
+  }
+  .m3-scrim.sheet-mobile .ge-dlg-foot {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+  .m3-scrim.sheet-mobile .ge-dlg-body:last-child {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
 }
 </style>

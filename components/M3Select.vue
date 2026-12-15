@@ -92,16 +92,17 @@ function onKeyDown(e) {
   }
   const list = filtered.value
   if (!list.length) return
+  const inSearch = Boolean(searchRef.value && document.activeElement === searchRef.value)
   if (e.key === 'ArrowDown') {
     e.preventDefault()
     moveActive(1)
   } else if (e.key === 'ArrowUp') {
     e.preventDefault()
     moveActive(-1)
-  } else if (e.key === 'Home') {
+  } else if (e.key === 'Home' && !inSearch) {
     e.preventDefault()
     activeIdx.value = list.findIndex((o) => !o.disabled)
-  } else if (e.key === 'End') {
+  } else if (e.key === 'End' && !inSearch) {
     e.preventDefault()
     for (let i = list.length - 1; i >= 0; i--) {
       if (!list[i].disabled) {
@@ -109,7 +110,7 @@ function onKeyDown(e) {
         break
       }
     }
-  } else if (e.key === 'Enter' && activeIdx.value >= 0 && list[activeIdx.value]) {
+  } else if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && activeIdx.value >= 0 && list[activeIdx.value]) {
     e.preventDefault()
     select(list[activeIdx.value])
   }
@@ -256,7 +257,6 @@ onBeforeUnmount(() => {
           type="text"
           class="m3s-search-input"
           :placeholder="searchPlaceholder"
-          @keydown.stop="onKeyDown"
         />
       </div>
       <div class="m3s-list">

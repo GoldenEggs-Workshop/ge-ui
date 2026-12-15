@@ -5,7 +5,7 @@ defineProps({
 </script>
 
 <template>
-  <div class="ge-collapse" :class="{ open }" :aria-hidden="!open">
+  <div class="ge-collapse" :class="{ open }" :aria-hidden="!open" :inert="!open">
     <div class="ge-collapse-in">
       <slot />
     </div>

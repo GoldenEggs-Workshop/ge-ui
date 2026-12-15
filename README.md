@@ -130,7 +130,7 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 | `FilterBar` / `FilterChips` / `SearchInput` | 统一工具栏、多选/单选胶囊筛选与带清空搜索框 | `FilterChips`: `modelValue`, `items`, `multiple`, `scrollable`, `size`; `SearchInput`: `modelValue`, `placeholder`, `width`, `size` | `update:modelValue`, `change`, `clear` |
 | `PageTransition` / `BootScreen` | 统一路由/子页切换动效与全屏启动页 | `BootScreen`: `logo`, `label` | Slot：`default` |
 | `UserMenu` / `AccessDeniedScreen` | 顶栏右上角用户下拉菜单与无权访问引导页 | `AccessDeniedScreen`: `logo`, `title`, `message`, `user`, `platforms`, `accountUrl` | `@select`, `@logout` |
-| `CollapsePanel` / `MemberRolesDialog` | 折叠面板与成员角色管理弹窗 | `CollapsePanel`: `title`, `defaultOpen` | — |
+| `CollapsePanel` / `MemberRolesDialog` | 折叠面板与成员角色管理弹窗 | `CollapsePanel`: `open` | — |
 | `NotificationMenu` | 统一顶栏通知触发按钮与通知中心浮层（零业务耦合，配套 `useNotificationCenter`） | `items`, `unread`, `tabs`, `activeTab`, `hasUnread`, `busy`, `emptyText`, `readonly` | `@update:activeTab`, `@select`, `@mark-read`, `@mark-all`, `@enable-browser` |
 | `AnnotateControls` | 统一顶栏全页标注开关、协作态指示与图层显隐按钮（内置 `D`/`Esc` 快捷键） | `editing`, `hideLayers`, `persistentCount`, `peerCount`, `myCount`, `showClear` | `@toggle-edit`, `@toggle-layers`, `@clear` |
 | `LoginScreen` | 统一单页登录视图 | `logo`, `title`, `subtitle`, `actionLabel`, `actionHref`, `actionIcon`, `error` | `@action`；Slot：`default` |

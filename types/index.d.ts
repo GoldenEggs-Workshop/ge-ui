@@ -596,5 +596,12 @@ export declare function paginateItems<T = any>(
 
 export declare function buildPageNumbers(page: number, totalPages: number): Array<number | '…'>
 
+export declare function pushModal(options?: {
+  onEscape?: (() => void) | null
+  lockScroll?: boolean
+}): () => void
+
+export declare function activeModalCount(): number
+
 export declare const GeUI: Plugin
 export default GeUI

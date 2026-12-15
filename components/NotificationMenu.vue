@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 defineProps({
   items: { type: Array, default: () => [] },
@@ -29,11 +29,34 @@ const emit = defineEmits([
 
 const open = ref(false)
 const root = ref(null)
+const panelRef = ref(null)
+const panelStyle = ref({})
+
+function updatePanelPosition() {
+  if (!open.value || !root.value || typeof window === 'undefined') return
+  const rect = root.value.getBoundingClientRect()
+  const vw = window.innerWidth
+  if (vw <= 720) {
+    panelStyle.value = {
+      top: `${Math.max(52, Math.round(rect.bottom + 8))}px`,
+      left: '12px',
+      right: '12px',
+      width: 'auto',
+    }
+    return
+  }
+  const right = Math.max(12, Math.round(vw - rect.right))
+  panelStyle.value = {
+    top: `${Math.round(rect.bottom + 8)}px`,
+    right: `${right}px`,
+  }
+}
 
 function setOpen(next) {
   if (open.value === next) return
   open.value = next
   emit('open-change', next)
+  if (next) nextTick(updatePanelPosition)
 }
 
 function toggle() {
@@ -46,9 +69,9 @@ function onSelectItem(item) {
 }
 
 function onDocClick(e) {
-  if (open.value && root.value && !root.value.contains(e.target)) {
-    setOpen(false)
-  }
+  if (!open.value) return
+  if (root.value?.contains(e.target) || panelRef.value?.contains(e.target)) return
+  setOpen(false)
 }
 
 function onKey(e) {
@@ -60,11 +83,15 @@ function onKey(e) {
 onMounted(() => {
   document.addEventListener('click', onDocClick)
   document.addEventListener('keydown', onKey)
+  window.addEventListener('resize', updatePanelPosition)
+  window.addEventListener('scroll', updatePanelPosition, true)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKey)
+  window.removeEventListener('resize', updatePanelPosition)
+  window.removeEventListener('scroll', updatePanelPosition, true)
 })
 
 defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
@@ -86,8 +113,9 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
       <span v-if="unread > 0" class="ge-notif-count mono-num">{{ unread > 99 ? '99+' : unread }}</span>
     </button>
 
-    <Transition name="ge-notif-pop">
-      <div v-if="open" class="ge-notif-panel" role="dialog" :aria-label="title">
+    <Teleport to="body">
+      <Transition name="ge-notif-pop">
+        <div v-if="open" ref="panelRef" class="ge-notif-panel" :style="panelStyle" role="dialog" :aria-label="title">
         <header class="ge-notif-head">
           <div class="ge-notif-head-l">
             <h2>{{ title }}</h2>
@@ -166,6 +194,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
         </div>
       </div>
     </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -210,12 +239,12 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   justify-content: center;
 }
 .ge-notif-panel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
-  z-index: 60;
+  position: fixed;
+  right: 16px;
+  top: 60px;
+  z-index: 80;
   width: min(396px, calc(100vw - 24px));
-  max-height: min(560px, calc(100vh - 88px));
+  max-height: min(560px, calc(100dvh - 88px - env(safe-area-inset-bottom)));
   display: flex;
   flex-direction: column;
   background: var(--ss-raised);

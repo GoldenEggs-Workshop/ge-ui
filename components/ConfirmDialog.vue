@@ -48,47 +48,49 @@ function onInputKeydown(e) {
     v-backdrop-close="() => settleConfirm(false)"
     @cancel.prevent="settleConfirm(false)"
   >
-    <div class="dlg-head">
-      <h2 id="ge-confirm-title">{{ confirmState.title }}</h2>
-      <button type="button" class="m3-icon-btn" aria-label="关闭" @click="settleConfirm(false)">
-        <span class="ms">close</span>
-      </button>
-    </div>
-    <p v-if="confirmState.message" id="ge-confirm-desc" class="dlg-body">{{ confirmState.message }}</p>
-    <div v-if="confirmState.mode === 'prompt'" class="dlg-field">
-      <textarea
-        v-if="confirmState.multiline"
-        ref="inputEl"
-        v-model="confirmState.inputValue"
-        class="m3-textarea dlg-input"
-        rows="3"
-        :maxlength="confirmState.maxLength"
-        :placeholder="confirmState.placeholder"
-      />
-      <input
-        v-else
-        ref="inputEl"
-        v-model="confirmState.inputValue"
-        type="text"
-        class="m3-input dlg-input"
-        :maxlength="confirmState.maxLength"
-        :placeholder="confirmState.placeholder"
-        @keydown="onInputKeydown"
-      />
-    </div>
-    <div class="dlg-foot">
-      <button ref="cancelBtn" type="button" class="m3-btn outlined" @click="settleConfirm(false)">
-        {{ confirmState.cancelText }}
-      </button>
-      <button
-        type="button"
-        class="m3-btn"
-        :class="confirmState.danger ? 'danger' : 'filled'"
-        :disabled="confirmDisabled"
-        @click="settleConfirm(true)"
-      >
-        {{ confirmState.confirmText }}
-      </button>
+    <div class="ge-confirm-inner">
+      <div class="dlg-head">
+        <h2 id="ge-confirm-title">{{ confirmState.title }}</h2>
+        <button type="button" class="m3-icon-btn" aria-label="关闭" @click="settleConfirm(false)">
+          <span class="ms">close</span>
+        </button>
+      </div>
+      <p v-if="confirmState.message" id="ge-confirm-desc" class="dlg-body">{{ confirmState.message }}</p>
+      <div v-if="confirmState.mode === 'prompt'" class="dlg-field">
+        <textarea
+          v-if="confirmState.multiline"
+          ref="inputEl"
+          v-model="confirmState.inputValue"
+          class="m3-textarea dlg-input"
+          rows="3"
+          :maxlength="confirmState.maxLength"
+          :placeholder="confirmState.placeholder"
+        />
+        <input
+          v-else
+          ref="inputEl"
+          v-model="confirmState.inputValue"
+          type="text"
+          class="m3-input dlg-input"
+          :maxlength="confirmState.maxLength"
+          :placeholder="confirmState.placeholder"
+          @keydown="onInputKeydown"
+        />
+      </div>
+      <div class="dlg-foot">
+        <button ref="cancelBtn" type="button" class="m3-btn outlined" @click="settleConfirm(false)">
+          {{ confirmState.cancelText }}
+        </button>
+        <button
+          type="button"
+          class="m3-btn"
+          :class="confirmState.danger ? 'danger' : 'filled'"
+          :disabled="confirmDisabled"
+          @click="settleConfirm(true)"
+        >
+          {{ confirmState.confirmText }}
+        </button>
+      </div>
     </div>
   </dialog>
 </template>
@@ -101,8 +103,11 @@ function onInputKeydown(e) {
   border-radius: 20px;
   background: var(--ss-raised);
   color: var(--md-sys-color-on-surface);
-  padding: 20px 22px;
+  padding: 0;
   box-shadow: var(--ss-shadow-float);
+}
+.ge-confirm-inner {
+  padding: 20px 22px;
 }
 .ge-confirm-dialog::backdrop {
   background: var(--ss-scrim, rgb(0 0 0 / 45%));

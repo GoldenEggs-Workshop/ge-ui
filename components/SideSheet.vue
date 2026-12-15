@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
+import { pushModal } from '../utils/modalStack.js'
 
 defineProps({
   title: { type: String, default: '' },
@@ -10,52 +11,48 @@ defineProps({
 const emit = defineEmits(['close'])
 const vBackdropClose = backdropClose
 
-let prevOverflow = ''
-
-function onKey(e) {
-  if (e.key === 'Escape') emit('close')
-}
+let popModal = null
 
 onMounted(() => {
-  window.addEventListener('keydown', onKey)
-  prevOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
+  popModal = pushModal({ onEscape: () => emit('close'), lockScroll: true })
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey)
-  document.body.style.overflow = prevOverflow
+  popModal?.()
+  popModal = null
 })
 </script>
 
 <template>
-  <Transition name="ge-sheet" appear>
-    <div
-      class="ge-sheet-scrim"
-      v-backdrop-close="() => emit('close')"
-    >
-      <aside
-        class="ge-sheet-panel"
-        :style="{ '--sheet-w': width }"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="title || undefined"
+  <Teleport to="body">
+    <Transition name="ge-sheet" appear>
+      <div
+        class="ge-sheet-scrim"
+        v-backdrop-close="() => emit('close')"
       >
-        <header class="ge-sheet-head">
-          <h2><slot name="title">{{ title }}</slot></h2>
-          <button type="button" class="ge-sheet-close" aria-label="关闭" @click="emit('close')">
-            <span class="ms">close</span>
-          </button>
-        </header>
-        <div class="ge-sheet-body">
-          <slot />
-        </div>
-        <footer v-if="$slots.foot" class="ge-sheet-foot">
-          <slot name="foot" />
-        </footer>
-      </aside>
-    </div>
-  </Transition>
+        <aside
+          class="ge-sheet-panel"
+          :style="{ '--sheet-w': width }"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="title || undefined"
+        >
+          <header class="ge-sheet-head">
+            <h2><slot name="title">{{ title }}</slot></h2>
+            <button type="button" class="ge-sheet-close" aria-label="关闭" @click="emit('close')">
+              <span class="ms">close</span>
+            </button>
+          </header>
+          <div class="ge-sheet-body">
+            <slot />
+          </div>
+          <footer v-if="$slots.foot" class="ge-sheet-foot">
+            <slot name="foot" />
+          </footer>
+        </aside>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <style scoped>

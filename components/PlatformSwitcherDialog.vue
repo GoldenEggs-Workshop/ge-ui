@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
+import { pushModal } from '../utils/modalStack.js'
 import BrandLogo from './BrandLogo.vue'
 
 const props = defineProps({
@@ -50,23 +51,24 @@ function onPick(item, defaultExternal = null) {
   emit('close')
 }
 
-function onKeydown(e) {
-  if (e.key === 'Escape') emit('close')
-}
+let popModal = null
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onMounted(() => {
+  popModal = pushModal({ onEscape: () => emit('close'), lockScroll: true })
+})
+onBeforeUnmount(() => {
+  popModal?.()
+  popModal = null
+})
 </script>
 
 <template>
-  <div
-    class="m3-scrim sheet-mobile ps-scrim"
-    role="dialog"
-    aria-modal="true"
-    :aria-label="title"
-    v-backdrop-close="() => emit('close')"
-  >
-    <div class="m3-dialog ps-dialog">
+  <Teleport to="body">
+    <div
+      class="m3-scrim sheet-mobile ps-scrim"
+      v-backdrop-close="() => emit('close')"
+    >
+      <div class="m3-dialog ps-dialog" role="dialog" aria-modal="true" :aria-label="title">
       <div class="ps-head">
         <div class="ps-head-text">
           <h2 class="ps-title">{{ title }}</h2>
@@ -138,6 +140,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </div>
     </div>
   </div>
+  </Teleport>
 </template>
 
 <style scoped>

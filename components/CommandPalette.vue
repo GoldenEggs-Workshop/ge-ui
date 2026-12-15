@@ -69,7 +69,7 @@ function onInputKeydown(e) {
   } else if (e.key === 'ArrowUp') {
     e.preventDefault()
     moveActive(-1)
-  } else if (e.key === 'Enter') {
+  } else if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
     e.preventDefault()
     choose(filtered.value[activeIndex.value])
   } else if (e.key === 'Escape') {
@@ -79,13 +79,15 @@ function onInputKeydown(e) {
 }
 
 function onGlobalKeydown(e) {
+  if (e.key === 'Escape' && isOpen.value) {
+    e.preventDefault()
+    closePalette()
+    return
+  }
   if (!props.shortcut) return
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key || '').toLowerCase() === 'k') {
     e.preventDefault()
     isOpen.value = !isOpen.value
-  } else if (e.key === 'Escape' && isOpen.value) {
-    e.preventDefault()
-    closePalette()
   }
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "@goldeneggs/ui",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Lightweight Material Design 3 monochrome UI library, design tokens, client utilities, and self-hosted icon subset scripts for Vue 3.",
   "license": "MIT",
   "homepage": "https://github.com/GoldenEggs-Workshop/ge-ui#readme",
@@ -85,6 +85,8 @@
     "./utils/toast.js": "./utils/toast.js",
     "./utils/backdropClose": "./utils/backdropClose.js",
     "./utils/backdropClose.js": "./utils/backdropClose.js",
+    "./utils/modalStack": "./utils/modalStack.js",
+    "./utils/modalStack.js": "./utils/modalStack.js",
     "./utils/viewCache": "./utils/viewCache.js",
     "./utils/viewCache.js": "./utils/viewCache.js",
     "./utils/realtime": "./utils/realtime.js",

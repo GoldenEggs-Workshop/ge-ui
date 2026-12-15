@@ -80,9 +80,18 @@ export function collectIconNames({
   for (const file of files) {
     const text = readFileSync(file, 'utf8')
 
-    // 1/2. <span class="... ms ...">...</span>
+    // 1/2. <span class="... ms ...">...</span> or :class="['ms', ...]"
     for (const m of text.matchAll(/<span((?:"[^"]*"|'[^']*'|[^>"'])*)>/g)) {
-      if (!/\bclass="[^"]*\bms\b[^"]*"/.test(m[1])) continue
+      const attrs = m[1]
+      const staticClassMatch = attrs.match(/(?:^|\s)class=(?:"([^"]*)"|'([^']*)')/)
+      const hasStaticMs = Boolean(
+        staticClassMatch && /(?:^|\s)ms(?:\s|$)/.test(staticClassMatch[1] ?? staticClassMatch[2] ?? ''),
+      )
+      const dynClassMatch = attrs.match(/(?:^|\s):class=(?:"([^"]*)"|'([^']*)')/)
+      const hasDynMs = Boolean(
+        dynClassMatch && /['"](?:[^'"]*\s)?ms(?:\s[^'"]*)?['"]/.test(dynClassMatch[1] ?? dynClassMatch[2] ?? ''),
+      )
+      if (!hasStaticMs && !hasDynMs) continue
       const start = m.index + m[0].length
       const end = text.indexOf('</span>', start)
       if (end === -1) continue
@@ -107,13 +116,14 @@ export function collectIconNames({
     for (const m of text.matchAll(/\bicon:\s*'([a-z0-9_]+)'/g)) addName(names, m[1])
     for (const m of text.matchAll(/\bicon:\s*"([a-z0-9_]+)"/g)) addName(names, m[1])
 
-    // 3c. Vue template component props: icon="foo" / action-icon="bar" / :icon="cond ? 'a' : 'b'"
+    // 3c. Vue template component props: icon="foo" / action-icon="bar" / empty-icon="baz" / :icon="..."
     if (file.endsWith('.vue')) {
-      for (const m of text.matchAll(/(?:^|\s)(?:action-)?icon=["']([a-z][a-z0-9_]*)["']/g)) {
+      for (const m of text.matchAll(/(?:^|\s)(?:action-|empty-)?icon=["']([a-z][a-z0-9_]*)["']/g)) {
         addName(names, m[1])
       }
-      for (const m of text.matchAll(/(?:^|\s):(?:action-)?icon="([^"]+)"/g)) {
-        const expr = m[1].replace(/[=!]==?\s*(['"])[^'"]*\1/g, '')
+      for (const m of text.matchAll(/(?:^|\s):(?:action-|empty-)?icon=(?:"([^"]+)"|'([^']+)')/g)) {
+        const rawExpr = m[1] ?? m[2] ?? ''
+        const expr = rawExpr.replace(/[=!]==?\s*(['"])[^'"]*\1/g, '')
         addQuoted(names, expr)
       }
     }
