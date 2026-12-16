@@ -1,12 +1,14 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import StatusBadge from './StatusBadge.vue'
+import StageRail from './StageRail.vue'
 
 const props = defineProps({
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
   icon: { type: String, default: '' },
   kicker: { type: String, default: '' },
+  variant: { type: String, default: 'card' }, // 'flat' | 'card'
   badgeLabel: { type: String, default: '' },
   badgeTone: { type: String, default: 'success' },
   badgeDot: { type: Boolean, default: true },
@@ -24,6 +26,8 @@ const props = defineProps({
 const emit = defineEmits(['select-step'])
 const stepperEl = ref(null)
 
+const isFlat = computed(() => props.variant === 'flat')
+
 const normalizedSteps = computed(() =>
   (props.steps || []).map((s, idx) => {
     const obj =
@@ -31,15 +35,19 @@ const normalizedSteps = computed(() =>
         ? { key: `${idx}-${s}`, label: s, title: '' }
         : {
             key: s.key || `${idx}-${s.label}`,
+            step: s.step,
             label: s.label || '',
             title: s.title || '',
+            state: s.state,
             selectable: s.selectable,
           }
     const defaultSelectable = props.currentStep >= 0 && idx <= props.currentStep
     return {
       key: obj.key,
+      step: obj.step || idx + 1,
       label: obj.label,
       title: obj.title,
+      state: obj.state,
       selectable: typeof obj.selectable === 'boolean' ? obj.selectable : defaultSelectable,
     }
   }),
@@ -72,7 +80,40 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
 </script>
 
 <template>
-  <section class="m3-card ge-dh" :aria-label="ariaLabel">
+  <header v-if="isFlat" class="ge-dh-flat" :aria-label="ariaLabel">
+    <div class="ge-dh-flat-row">
+      <h1 class="ge-dh-flat-title">{{ title }}</h1>
+      <span v-if="icon || kicker || $slots.kicker" class="ge-dh-flat-kicker">
+        <span v-if="icon" class="ms sm" aria-hidden="true">{{ icon }}</span>
+        <span v-if="kicker">{{ kicker }}</span>
+        <slot name="kicker" />
+      </span>
+      <span v-if="subtitle" class="ge-dh-flat-sep" aria-hidden="true" />
+      <p v-if="subtitle" class="ge-dh-flat-sub" :title="subtitle">{{ subtitle }}</p>
+      <slot name="badges" />
+      <StatusBadge v-if="badgeLabel" :tone="badgeTone" :dot="badgeDot" size="sm">
+        {{ badgeLabel }}
+      </StatusBadge>
+      <StatusBadge v-if="statusLabel" :tone="statusTone" :dot="statusDot" size="sm">
+        {{ statusLabel }}
+      </StatusBadge>
+      <slot name="actions" />
+    </div>
+
+    <slot name="alert" />
+
+    <slot name="rail">
+      <StageRail
+        v-if="normalizedSteps.length"
+        :items="normalizedSteps"
+        :current-step="currentStep >= 0 ? currentStep + 1 : 0"
+        :active-step="activeStep >= 0 ? activeStep + 1 : 0"
+        @select="(_item, idx) => emit('select-step', idx)"
+      />
+    </slot>
+  </header>
+
+  <section v-else class="m3-card ge-dh" :aria-label="ariaLabel">
     <div class="ge-dh-top">
       <div class="ge-dh-title-block">
         <div v-if="icon || kicker || $slots.kicker" class="ge-dh-kicker">
@@ -135,6 +176,67 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
 </template>
 
 <style scoped>
+.ge-dh-flat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ge-dh-flat-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.ge-dh-flat-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.24;
+  color: var(--md-sys-color-on-surface);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ge-dh-flat-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+.ge-dh-flat-sep {
+  width: 1px;
+  height: 13px;
+  background: var(--ss-line-strong);
+  align-self: center;
+  flex: none;
+}
+.ge-dh-flat-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .ge-dh-flat-title {
+    font-size: 22px;
+  }
+  .ge-dh-flat-sep {
+    display: none;
+  }
+  .ge-dh-flat-sub {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+}
+
 .ge-dh {
   padding: 20px 22px;
   min-width: 0;

@@ -1,6 +1,6 @@
 {
   "name": "@goldeneggs/ui",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "description": "Lightweight Material Design 3 monochrome UI library, design tokens, client utilities, and self-hosted icon subset scripts for Vue 3.",
   "license": "MIT",
   "homepage": "https://github.com/GoldenEggs-Workshop/ge-ui#readme",
@@ -69,6 +69,8 @@
     "./components/CollapsePanel.vue": "./components/CollapsePanel.vue",
     "./components/BackBar.vue": "./components/BackBar.vue",
     "./components/DetailHero.vue": "./components/DetailHero.vue",
+    "./components/StageRail.vue": "./components/StageRail.vue",
+    "./components/PriorityCard.vue": "./components/PriorityCard.vue",
     "./components/RepoChip.vue": "./components/RepoChip.vue",
     "./components/UnderlineTabs.vue": "./components/UnderlineTabs.vue",
     "./components/TwoColumnLayout.vue": "./components/TwoColumnLayout.vue",

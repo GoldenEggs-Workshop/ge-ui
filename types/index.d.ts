@@ -438,11 +438,44 @@ export const BackBar: DefineComponent<{
   href?: string
 }>
 
+export interface StageRailItem {
+  key?: string | number
+  step?: number
+  label: string
+  state?: 'done' | 'current' | 'future'
+  selectable?: boolean
+  title?: string
+}
+
+export const StageRail: DefineComponent<{
+  items?: Array<string | StageRailItem>
+  activeStep?: number
+  activeKey?: string | number
+  currentStep?: number
+  dashedFuture?: boolean
+  ariaLabel?: string
+}>
+
+export const PriorityCard: DefineComponent<{
+  tone?: 'default' | 'alert' | 'info'
+  kicker?: string
+  title: string
+  description?: string
+  actionLabel?: string
+  actionTone?: 'primary' | 'danger' | 'outlined'
+  icon?: string
+  thumbnail?: string
+  thumbnailAlt?: string
+  alertBadge?: boolean
+  role?: string
+}>
+
 export const DetailHero: DefineComponent<{
   title: string
   subtitle?: string
   icon?: string
   kicker?: string
+  variant?: 'flat' | 'card'
   badgeLabel?: string
   badgeTone?: 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'accent'
   badgeDot?: boolean
@@ -476,6 +509,8 @@ export const UnderlineTabs: DefineComponent<{
   modelValue?: string | number
   items?: UnderlineTabItem[]
   ariaLabel?: string
+  hideIcons?: boolean
+  variant?: 'default' | 'prominent'
 }>
 
 export const TwoColumnLayout: DefineComponent<{

@@ -133,6 +133,28 @@ textarea {
   color: var(--md-sys-color-error);
   background: var(--md-sys-color-error-soft);
 }
+.m3-btn.danger-filled {
+  background: var(--md-sys-color-error);
+  border-color: var(--md-sys-color-error);
+  color: var(--ge-on-alert, #ffffff);
+}
+.m3-btn.danger-filled:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+@media (max-width: 420px) {
+  .m3-btn {
+    max-width: 100%;
+    white-space: normal;
+    height: auto;
+    min-height: 34px;
+    padding: 6px 12px;
+    text-align: center;
+  }
+  .m3-btn.sm {
+    min-height: 32px;
+    padding: 5px 10px;
+  }
+}
 
 .m3-icon-btn {
   width: 36px;
@@ -680,8 +702,92 @@ textarea {
   animation: none !important;
 }
 
+/* Flat right-aside editorial sections (for TwoColumnLayout #aside) */
+.ge-aside-flat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ge-aside-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 0;
+  border-top: 1px solid var(--ss-line);
+  min-width: 0;
+}
+.ge-aside-sec:first-child {
+  padding-top: 2px;
+  border-top: none;
+}
+.ge-aside-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ge-aside-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.ge-aside-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+.ge-aside-cnt {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ge-aside-act {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  flex: none;
+}
+.ge-aside-act:hover {
+  color: var(--md-sys-color-on-surface);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 1800ms focus locate pulse (for deep-link & dependency jumps) */
+@keyframes geFocusPulse {
+  0% {
+    background-color: var(--ge-focus-bg);
+    box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
+  }
+  70% {
+    background-color: var(--ge-focus-bg);
+    box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+.ge-focus-pulse {
+  animation: geFocusPulse 1800ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .m3-skel { animation: none; }
+  .ge-focus-pulse {
+    animation: none;
+    background-color: var(--ge-focus-bg);
+    box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
+  }
   .ge-view-enter-active,
   .ge-view-leave-active { transition: none; }
   .ge-view-enter-from { opacity: 1; transform: none; }

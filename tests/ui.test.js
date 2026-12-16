@@ -414,6 +414,8 @@ test('exports unified detail-page, sidebar, repo chip, underline tabs, and setti
   const names = [
     'BackBar',
     'DetailHero',
+    'StageRail',
+    'PriorityCard',
     'RepoChip',
     'UnderlineTabs',
     'TwoColumnLayout',
@@ -429,6 +431,16 @@ test('exports unified detail-page, sidebar, repo chip, underline tabs, and setti
   }
   assert.match(base, /\.m3-page-stack > nav\.ge-utabs\s*\{[^}]*margin-bottom:\s*-6px/)
   assert.match(base, /\.mono\s*\{[^}]*font-family:\s*var\(--ss-mono\)/)
+  assert.match(base, /\.ge-aside-flat\s*\{/)
+  assert.match(base, /\.ge-focus-pulse\s*\{/)
+  assert.match(base, /\.m3-btn\.danger-filled\s*\{/)
+
+  const hero = fs.readFileSync(new URL('../components/DetailHero.vue', import.meta.url), 'utf8')
+  assert.ok(hero.includes('ge-dh-flat') && hero.includes('<StageRail'), 'DetailHero supports flat variant and StageRail')
+  const utabs = fs.readFileSync(new URL('../components/UnderlineTabs.vue', import.meta.url), 'utf8')
+  assert.ok(utabs.includes('<slot name="actions"') && utabs.includes('hideIcons'), 'UnderlineTabs supports #actions slot and hideIcons')
+  const pc = fs.readFileSync(new URL('../components/PriorityCard.vue', import.meta.url), 'utf8')
+  assert.ok(pc.includes('is-alert') && pc.includes('is-info') && pc.includes('danger-filled'), 'PriorityCard supports monochrome default, alert, and info tones')
 
   const repoChip = fs.readFileSync(new URL('../components/RepoChip.vue', import.meta.url), 'utf8')
   assert.match(repoChip, /\.ge-repo-link\s*\{[^}]*font-family:\s*var\(--ss-mono\);[^}]*font-size:\s*12px/)
