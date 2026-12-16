@@ -141,6 +141,8 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
             v-for="item in items"
             :key="item.key || item.label"
             :href="item.href || undefined"
+            :target="item.href && item.external ? '_blank' : undefined"
+            :rel="item.href && item.external ? 'noopener noreferrer' : undefined"
             :type="item.href ? undefined : 'button'"
             class="ge-um-item"
             :class="{ danger: Boolean(item.danger) }"
@@ -149,6 +151,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
           >
             <span v-if="item.icon" class="ms sm ge-um-ico" aria-hidden="true">{{ item.icon }}</span>
             <span class="ge-um-lbl">{{ item.label }}</span>
+            <span v-if="item.href && item.external" class="ms sm ge-um-ext" aria-hidden="true">arrow_outward</span>
           </component>
         </div>
 

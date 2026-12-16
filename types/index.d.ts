@@ -49,6 +49,7 @@ export interface UserMenuItem {
   label: string
   icon?: string
   href?: string
+  external?: boolean
   danger?: boolean
 }
 
@@ -694,6 +695,32 @@ export declare function pushModal(options?: {
 }): () => void
 
 export declare function activeModalCount(): number
+
+export const ProjectReportCard: DefineComponent<{
+  report?: Record<string, any> | null
+  rawProject?: Record<string, any> | null
+  date?: string
+  showProjectHeader?: boolean
+  projectHref?: string
+  canOpenProject?: boolean
+  canEdit?: boolean
+  modelReady?: boolean
+  busy?: boolean
+  loadVersions?: ((reportId: string) => Promise<any>) | null
+}>
+
+export const ProjectDailyPanel: DefineComponent<{
+  reports?: Array<Record<string, any>>
+  loading?: boolean
+  canEdit?: boolean
+  modelReady?: boolean
+  busy?: boolean
+  today?: string
+  loadVersions?: ((reportId: string) => Promise<any>) | null
+  initialVisible?: number
+  title?: string
+  subtitle?: string
+}>
 
 export declare const GeUI: Plugin
 export default GeUI
