@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import EmptyState from './EmptyState.vue'
 import M3DatePicker from './M3DatePicker.vue'
 import M3Dialog from './M3Dialog.vue'
@@ -37,6 +37,8 @@ const genDate = ref(defaultToday())
 const revOpen = ref(false)
 const revTarget = ref(null)
 const revFeedback = ref('')
+const revDrafts = new Map()
+let pendingRevise = null
 
 const visibleReports = computed(() =>
   expanded.value ? props.reports : props.reports.slice(0, Math.max(1, props.initialVisible)),
@@ -60,8 +62,22 @@ function handleCardGenerate(payload) {
 
 function openRevise(report) {
   revTarget.value = report
-  revFeedback.value = ''
+  const saved = revDrafts.get(report?.id)
+  revFeedback.value = saved && saved.version === report?.currentVersion ? saved.text : ''
   revOpen.value = true
+}
+
+function closeRevise() {
+  if (props.busy) return
+  if (revTarget.value?.id) {
+    const trimmed = revFeedback.value.trim()
+    if (trimmed) {
+      revDrafts.set(revTarget.value.id, { version: revTarget.value.currentVersion, text: revFeedback.value })
+    } else {
+      revDrafts.delete(revTarget.value.id)
+    }
+  }
+  revOpen.value = false
 }
 
 function submitRevise() {
@@ -72,9 +88,36 @@ function submitRevise() {
     return
   }
   const target = revTarget.value
-  revOpen.value = false
+  revDrafts.set(target.id, { version: target.currentVersion, text: fb })
+  pendingRevise = { id: target.id, version: target.currentVersion }
+  // Keep dialog open while async revision runs so failures preserve user's 600-char draft in place.
   emit('revise', { report: target, feedback: fb })
 }
+
+watch(
+  () => props.reports,
+  (list) => {
+    if (!pendingRevise || !Array.isArray(list)) return
+    const updated = list.find((r) => r?.id === pendingRevise.id)
+    if (updated && Number(updated.currentVersion) > Number(pendingRevise.version)) {
+      revDrafts.delete(pendingRevise.id)
+      pendingRevise = null
+      revFeedback.value = ''
+      revOpen.value = false
+    }
+  },
+  { deep: true },
+)
+
+watch(
+  () => props.busy,
+  (isBusy, wasBusy) => {
+    if (wasBusy && !isBusy && pendingRevise) {
+      // Revision settled without version bump (failed) — keep dialog & draft open for instant retry.
+      pendingRevise = null
+    }
+  },
+)
 </script>
 
 <template>
@@ -174,7 +217,7 @@ function submitRevise() {
       title="修订项目日报"
       width="500px"
       :closable="!busy"
-      @close="revOpen = false"
+      @close="closeRevise"
     >
       <form id="ge-pdp-rev-form" class="ge-pdp-dlg-form" @submit.prevent="submitRevise">
         <p class="ge-pdp-dlg-hint">
@@ -193,7 +236,7 @@ function submitRevise() {
         </div>
       </form>
       <template #foot>
-        <button type="button" class="m3-btn outlined sm" :disabled="busy" @click="revOpen = false">取消</button>
+        <button type="button" class="m3-btn outlined sm" :disabled="busy" @click="closeRevise">取消</button>
         <button
           type="submit"
           form="ge-pdp-rev-form"
