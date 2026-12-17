@@ -39,6 +39,7 @@ export { default as TwoColumnLayout } from './components/TwoColumnLayout.vue'
 export { default as AsideCard } from './components/AsideCard.vue'
 export { default as CompactMemberList } from './components/CompactMemberList.vue'
 export { default as SettingsSection } from './components/SettingsSection.vue'
+export { default as SettingsLayout } from './components/SettingsLayout.vue'
 export { default as ProjectReportCard } from './components/ProjectReportCard.vue'
 export { default as ProjectDailyPanel } from './components/ProjectDailyPanel.vue'
 

@@ -746,6 +746,24 @@ export declare function focusFirstInContainer(container: HTMLElement | null | un
 export declare function hasActivePopover(): boolean
 export declare function isInsideActivePopover(node: Node | null | undefined): boolean
 
+export interface SettingsLayoutSection {
+  id: string
+  label: string
+  summary?: string
+  dirty?: boolean
+  conflict?: boolean
+  danger?: boolean
+}
+
+export const SettingsLayout: DefineComponent<{
+  sections: SettingsLayoutSection[]
+  modelValue?: string
+  mobileDetail?: boolean
+  backLabel?: string
+  navLabel?: string
+  navWidth?: string
+}>
+
 export const ProjectReportCard: DefineComponent<{
   report?: Record<string, any> | null
   rawProject?: Record<string, any> | null

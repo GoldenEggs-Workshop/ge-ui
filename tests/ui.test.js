@@ -484,3 +484,23 @@ test('filter bar sm controls lock to unified 32px height and base.css provides s
   assert.match(base, /\.ge-pj-list\s*\{/)
   assert.match(base, /\.ge-pj-row\s*\{/)
 })
+
+test('SettingsLayout exports full-width borderless divider layout with mobile drill-in and shared .ge-st-* primitives', () => {
+  const layout = fs.readFileSync(new URL('../components/SettingsLayout.vue', import.meta.url), 'utf8')
+  const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  const entry = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
+  assert.match(entry, /export \{ default as SettingsLayout \} from '\.\/components\/SettingsLayout\.vue'/)
+  assert.equal(pkg.exports['./components/SettingsLayout.vue'], './components/SettingsLayout.vue')
+  assert.match(layout, /grid-template-columns:\s*var\(--ge-st-nav-w,\s*200px\)\s+minmax\(0,\s*1fr\)/)
+  assert.match(layout, /\.ge-st-pane\s*\{[\s\S]*?width:\s*100%[\s\S]*?border-left:\s*1px solid var\(--ss-line\)/)
+  assert.doesNotMatch(layout, /max-width:\s*760px/)
+  assert.match(layout, /ge-st-mobile-list/)
+  assert.match(layout, /ge-st-mobile-back/)
+  assert.match(base, /\.ge-st-panel\s*\{/)
+  assert.match(base, /\.ge-st-head\s*\{/)
+  assert.match(base, /\.ge-st-repo-bar\s*\{/)
+  assert.match(base, /\.ge-st-footer\s*\{/)
+  assert.match(base, /\.ge-st-danger-zone\s*\{/)
+})
