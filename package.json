@@ -1,6 +1,6 @@
 {
   "name": "@goldeneggs/ui",
-  "version": "0.9.11",
+  "version": "0.9.12",
   "description": "Lightweight Material Design 3 monochrome UI library, design tokens, client utilities, and self-hosted icon subset scripts for Vue 3.",
   "license": "MIT",
   "homepage": "https://github.com/GoldenEggs-Workshop/ge-ui#readme",
@@ -78,6 +78,9 @@
     "./components/CompactMemberList.vue": "./components/CompactMemberList.vue",
     "./components/SettingsSection.vue": "./components/SettingsSection.vue",
     "./components/SettingsLayout.vue": "./components/SettingsLayout.vue",
+    "./components/InlineBanner.vue": "./components/InlineBanner.vue",
+    "./components/MetricStrip.vue": "./components/MetricStrip.vue",
+    "./components/ConflictResolver.vue": "./components/ConflictResolver.vue",
     "./components/ProjectReportCard.vue": "./components/ProjectReportCard.vue",
     "./components/ProjectDailyPanel.vue": "./components/ProjectDailyPanel.vue",
     "./utils/commandPalette": "./utils/commandPalette.js",

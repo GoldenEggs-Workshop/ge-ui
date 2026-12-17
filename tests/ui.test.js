@@ -504,3 +504,40 @@ test('SettingsLayout exports full-width borderless divider layout with mobile dr
   assert.match(base, /\.ge-st-footer\s*\{/)
   assert.match(base, /\.ge-st-danger-zone\s*\{/)
 })
+
+test('InlineBanner, MetricStrip, ConflictResolver and base.css stack/legend/copy-pill primitives are exported and zero-business-coupled', () => {
+  const banner = fs.readFileSync(new URL('../components/InlineBanner.vue', import.meta.url), 'utf8')
+  const strip = fs.readFileSync(new URL('../components/MetricStrip.vue', import.meta.url), 'utf8')
+  const conflict = fs.readFileSync(new URL('../components/ConflictResolver.vue', import.meta.url), 'utf8')
+  const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  const tokens = fs.readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8')
+  const entry = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+
+  for (const name of ['InlineBanner', 'MetricStrip', 'ConflictResolver']) {
+    assert.match(entry, new RegExp(`export \\{ default as ${name} \\} from '\\./components/${name}\\.vue'`))
+    assert.equal(pkg.exports[`./components/${name}.vue`], `./components/${name}.vue`)
+  }
+  assert.match(banner, /tone-info/)
+  assert.match(banner, /tone-error/)
+  assert.match(strip, /--ge-metric-cols/)
+  assert.match(strip, /is-borderless/)
+  assert.match(conflict, /emit\('resolve',\s*item\.key,\s*'server'\)/)
+  assert.match(conflict, /emit\('resolve',\s*item\.key,\s*'local'\)/)
+  assert.match(base, /\.m3-page-stack > \.ge-utabs-bar/)
+  assert.match(base, /\.m3-page-stack\.compact/)
+  assert.match(base, /\.ge-legend-bar\s*\{/)
+  assert.match(base, /\.ge-copy-pill\s*\{/)
+  assert.equal((tokens.match(/--md-sys-color-info:/g) || []).length, 3, 'light, data-theme=dark, and prefers-color-scheme=dark all define --md-sys-color-info')
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ge-ui-v0912-'))
+  try {
+    fs.mkdirSync(path.join(tmp, 'src'), { recursive: true })
+    fs.writeFileSync(path.join(tmp, 'src', 'App.vue'), '<template><span class="ms">dashboard</span></template>')
+    const icons = collectIconNames({ root: tmp })
+    for (const ic of ['info', 'check_circle', 'warning', 'error']) {
+      assert.ok(icons.includes(ic), `InlineBanner default icon "${ic}" must be auto-discovered by collectIconNames`)
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})

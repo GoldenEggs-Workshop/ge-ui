@@ -496,13 +496,58 @@ textarea {
   flex-direction: column;
   gap: 20px;
 }
+.m3-page-stack.compact {
+  gap: 16px;
+}
+.m3-page-stack > .ge-page-head,
 .m3-page-stack > header.ge-page-head,
 .m3-page-stack > div.ge-fbar,
 .m3-page-stack .ge-fbar {
   margin-bottom: 0;
 }
+.m3-page-stack > .ge-utabs-bar,
 .m3-page-stack > nav.ge-utabs {
   margin-bottom: -6px;
+}
+
+/* Generic legend bar (role/status descriptions) & monospace copy pill */
+.ge-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 10px 14px;
+  border-radius: var(--ss-radius-md);
+  border: 1px solid var(--ss-line);
+  background: var(--md-sys-color-surface-container-low);
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.ge-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ge-copy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--ss-radius-pill);
+  border: 1px solid var(--ss-line-strong);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--ss-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.ge-copy-pill:hover {
+  background: var(--md-sys-color-surface-container-high);
+}
+.ge-copy-pill:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
 /* Dialogs & Mobile Bottom Sheets */

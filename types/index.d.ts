@@ -764,6 +764,51 @@ export const SettingsLayout: DefineComponent<{
   navWidth?: string
 }>
 
+export const InlineBanner: DefineComponent<{
+  tone?: 'info' | 'success' | 'warning' | 'error'
+  icon?: string
+  title?: string
+  description?: string
+  compact?: boolean
+  role?: string
+}>
+
+export interface MetricStripItem {
+  key?: string
+  label: string
+  value: string | number
+  sub?: string
+  tone?: 'default' | 'accent' | 'success' | 'warning' | 'error' | 'muted'
+  active?: boolean
+  clickable?: boolean
+  mono?: boolean
+}
+
+export const MetricStrip: DefineComponent<{
+  items: MetricStripItem[]
+  columns?: number
+  compact?: boolean
+  borderless?: boolean
+}>
+
+export interface ConflictItem {
+  key: string
+  label?: string
+  serverValue: string
+  draftValue: string
+  mono?: boolean
+}
+
+export const ConflictResolver: DefineComponent<{
+  title?: string
+  items: ConflictItem[]
+  serverLabel?: string
+  draftLabel?: string
+  acceptServerText?: string
+  keepDraftText?: string
+  mono?: boolean
+}>
+
 export const ProjectReportCard: DefineComponent<{
   report?: Record<string, any> | null
   rawProject?: Record<string, any> | null
