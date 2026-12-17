@@ -2,22 +2,42 @@
 // Guarantees floating panels render above <dialog showModal()> and never clip inside overflow containers.
 
 let activeClose = null
+let activePanelGetter = null
 
 export function closeActivePopover(except) {
   if (activeClose && activeClose !== except) {
     const fn = activeClose
     activeClose = null
+    activePanelGetter = null
     fn()
   }
 }
 
-export function registerActivePopover(closeFn) {
+export function registerActivePopover(closeFn, getPanelEl = null) {
   closeActivePopover(closeFn)
   activeClose = closeFn
+  activePanelGetter = typeof getPanelEl === 'function' ? getPanelEl : null
 }
 
 export function unregisterActivePopover(closeFn) {
-  if (activeClose === closeFn) activeClose = null
+  if (activeClose === closeFn) {
+    activeClose = null
+    activePanelGetter = null
+  }
+}
+
+export function hasActivePopover() {
+  return Boolean(activeClose)
+}
+
+export function isInsideActivePopover(node) {
+  if (!node) return false
+  const panel = activePanelGetter?.()
+  if (panel && typeof panel.contains === 'function' && panel.contains(node)) return true
+  if (typeof node.closest === 'function') {
+    return Boolean(node.closest('.m3-popover, .m3s-pop, .m3d-pop, .m3t-pop, [popover]'))
+  }
+  return false
 }
 
 export function resolvePortalTarget(triggerEl) {

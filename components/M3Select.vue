@@ -161,7 +161,7 @@ function openMenu() {
   if (props.disabled || open.value) return
   portalTarget.value = resolvePortalTarget(triggerRef.value)
   query.value = ''
-  registerActivePopover(close)
+  registerActivePopover(close, () => panelRef.value)
   open.value = true
   activeIdx.value = Math.max(0, filtered.value.findIndex((o) => o.value === props.modelValue))
   attachListeners()

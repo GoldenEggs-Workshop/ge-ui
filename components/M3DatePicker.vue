@@ -155,7 +155,7 @@ function openPicker() {
     viewMonth.value = base.m0
   }
   portalTarget.value = resolvePortalTarget(triggerRef.value)
-  registerActivePopover(close)
+  registerActivePopover(close, () => panelRef.value)
   open.value = true
   attachListeners()
   nextTick(() => {

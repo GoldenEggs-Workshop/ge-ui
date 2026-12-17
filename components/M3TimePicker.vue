@@ -82,7 +82,7 @@ function detachListeners() {
 function openPicker() {
   if (props.disabled || open.value) return
   portalTarget.value = resolvePortalTarget(triggerRef.value)
-  registerActivePopover(close)
+  registerActivePopover(close, () => panelRef.value)
   open.value = true
   attachListeners()
   nextTick(() => {

@@ -7,6 +7,7 @@ const vBackdropClose = backdropClose
 const dialog = ref(null)
 const cancelBtn = ref(null)
 const inputEl = ref(null)
+let previousFocus = null
 
 const confirmDisabled = computed(
   () => confirmState.mode === 'prompt' && confirmState.required && !String(confirmState.inputValue || '').trim(),
@@ -16,6 +17,7 @@ watch(
   () => confirmState.open,
   async (open) => {
     if (open) {
+      previousFocus = typeof document !== 'undefined' ? document.activeElement : null
       await nextTick()
       if (dialog.value && !dialog.value.open) dialog.value.showModal()
       if (confirmState.mode === 'prompt' && inputEl.value) {
@@ -24,8 +26,14 @@ watch(
       } else {
         cancelBtn.value?.focus()
       }
-    } else if (dialog.value?.open) {
-      dialog.value.close()
+    } else {
+      if (dialog.value?.open) dialog.value.close()
+      const target = previousFocus
+      previousFocus = null
+      if (target && target.isConnected !== false && typeof target.focus === 'function') {
+        await nextTick()
+        if (target.isConnected !== false) target.focus({ preventScroll: true })
+      }
     }
   },
 )

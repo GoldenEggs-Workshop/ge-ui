@@ -51,7 +51,7 @@ export { readSharedPref, writeSharedPref } from './utils/prefs.js'
 export { confirmDialog, promptDialog, confirmState, settleConfirm } from './utils/confirm.js'
 export { toast, toasts, dismissToast, dismiss } from './utils/toast.js'
 export { backdropClose } from './utils/backdropClose.js'
-export { pushModal, activeModalCount } from './utils/modalStack.js'
+export { pushModal, activeModalCount, getFocusableElements, focusFirstInContainer } from './utils/modalStack.js'
 export {
   setCachePrefix,
   setCacheScope,
@@ -65,6 +65,8 @@ export {
   closeActivePopover,
   registerActivePopover,
   unregisterActivePopover,
+  hasActivePopover,
+  isInsideActivePopover,
   resolvePortalTarget,
   openTopLayer,
   closeTopLayer,

@@ -1,7 +1,8 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
-import { pushModal } from '../utils/modalStack.js'
+import { closeActivePopover } from '../utils/floatingPopover.js'
+import { focusFirstInContainer, pushModal } from '../utils/modalStack.js'
 
 const props = defineProps({
   title: { type: String, default: '' },
@@ -12,6 +13,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 const vBackdropClose = backdropClose
+const dialogEl = ref(null)
 
 let popModal = null
 
@@ -20,7 +22,16 @@ function requestClose() {
 }
 
 onMounted(() => {
-  popModal = pushModal({ onEscape: requestClose, lockScroll: true })
+  closeActivePopover()
+  popModal = pushModal({
+    onEscape: requestClose,
+    lockScroll: true,
+    container: () => dialogEl.value,
+    restoreFocus: true,
+  })
+  nextTick(() => {
+    focusFirstInContainer(dialogEl.value)
+  })
 })
 
 onBeforeUnmount(() => {
@@ -37,6 +48,8 @@ onBeforeUnmount(() => {
       v-backdrop-close="requestClose"
     >
       <div
+        ref="dialogEl"
+        tabindex="-1"
         class="m3-dialog ge-dlg"
         role="dialog"
         aria-modal="true"
@@ -72,6 +85,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
+}
+.m3-scrim .m3-dialog.ge-dlg:focus {
+  outline: none;
 }
 .ge-dlg-head {
   display: flex;

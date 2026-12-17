@@ -17,7 +17,12 @@ let previousFocus = null
 
 onMounted(() => {
   previousFocus = typeof document !== 'undefined' ? document.activeElement : null
-  popModal = pushModal({ onEscape: () => emit('close'), lockScroll: true })
+  popModal = pushModal({
+    onEscape: () => emit('close'),
+    lockScroll: true,
+    container: () => panelEl.value,
+    restoreFocus: false,
+  })
   nextTick(() => {
     const panel = panelEl.value
     if (panel && !panel.contains(document.activeElement)) {

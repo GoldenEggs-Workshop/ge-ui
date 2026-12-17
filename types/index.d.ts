@@ -736,9 +736,15 @@ export declare function buildPageNumbers(page: number, totalPages: number): Arra
 export declare function pushModal(options?: {
   onEscape?: (() => void) | null
   lockScroll?: boolean
+  container?: HTMLElement | (() => HTMLElement | null) | null
+  restoreFocus?: boolean
 }): () => void
 
 export declare function activeModalCount(): number
+export declare function getFocusableElements(container: HTMLElement | null | undefined): HTMLElement[]
+export declare function focusFirstInContainer(container: HTMLElement | null | undefined): boolean
+export declare function hasActivePopover(): boolean
+export declare function isInsideActivePopover(node: Node | null | undefined): boolean
 
 export const ProjectReportCard: DefineComponent<{
   report?: Record<string, any> | null
