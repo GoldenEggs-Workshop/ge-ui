@@ -27,7 +27,17 @@ const STATUS_TONE = {
   blocked: { label: '阻塞' },
 }
 const VER_SOURCE_LABELS = { auto: '自动汇总', manual: '手动生成', ai_revision: 'AI 修订' }
-const RAW_SOURCE_LABELS = { task: '任务', release: '版本', github: 'GitHub', studio_hub: 'Studio Hub' }
+const RAW_SOURCE_LABELS = {
+  stage: '阶段交付',
+  schedule: '排期',
+  task: '任务',
+  file: '文件',
+  mark: '批注',
+  release: '版本',
+  link: '外链',
+  github: 'GitHub',
+  studio_hub: 'Studio Hub',
+}
 
 const versions = ref(null)
 const activeVersionNum = ref(null)
@@ -118,12 +128,22 @@ function sourceSummaryParts() {
   const c = props.rawProject?.counts || null
   const parts = []
   const commits = s ? s.githubCommitCount : c?.commits || 0
+  const stages = s ? s.projectStageCount : c?.stages || 0
+  const schedules = s ? s.projectScheduleCount : c?.schedules || 0
   const tasks = s ? s.projectTaskCount : c?.tasks || 0
+  const files = s ? s.projectFileCount : c?.files || 0
+  const marks = s ? s.projectMarkCount : c?.marks || 0
   const releases = s ? s.projectReleaseCount : c?.releases || 0
+  const links = s ? s.projectLinkCount : c?.links || 0
   const hub = s ? s.studioHubRequestCount : c?.hubRequests || 0
   if (commits) parts.push(`GitHub ${commits} 次提交`)
+  if (stages) parts.push(`阶段交付 ${stages}`)
+  if (schedules) parts.push(`排期 ${schedules}`)
   if (tasks) parts.push(`任务完成 ${tasks}`)
+  if (files) parts.push(`文件 ${files}`)
+  if (marks) parts.push(`批注 ${marks}`)
   if (releases) parts.push(`版本 ${releases}`)
+  if (links) parts.push(`外链 ${links}`)
   if (hub) parts.push(`Studio Hub ${hub} 次`)
   return parts
 }
