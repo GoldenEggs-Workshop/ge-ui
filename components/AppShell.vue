@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, getCurrentInstance, ref } from 'vue'
 import BrandLogo from './BrandLogo.vue'
 import UserMenu from './UserMenu.vue'
 import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
@@ -8,6 +8,8 @@ const props = defineProps({
   appName: { type: String, required: true },
   logo: { type: String, default: 'grid' },
   title: { type: String, default: '' },
+  breadcrumbs: { type: Array, default: null },
+  homeHref: { type: String, default: '' },
   navItems: { type: Array, default: () => [] },
   footerItems: { type: Array, default: () => [] },
   mobileNavItems: { type: Array, default: null },
@@ -37,6 +39,8 @@ const emit = defineEmits([
   'navigate',
   'footer-click',
   'switch-platform',
+  'go-home',
+  'breadcrumb-click',
   'primary-action',
   'search',
   'toggle-theme',
@@ -45,6 +49,18 @@ const emit = defineEmits([
   'user-menu-select',
   'update:collapsed',
 ])
+
+const instance = getCurrentInstance()
+
+function hasListener(...names) {
+  const vprops = instance?.vnode?.props
+  if (!vprops) return false
+  return names.some((name) => typeof vprops[name] === 'function' || Array.isArray(vprops[name]))
+}
+
+function isModifiedClick(event) {
+  return Boolean(event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0))
+}
 
 function readCollapsed() {
   const stored = readSharedPref(props.collapseStorageKey, props.collapseCookieName)
@@ -99,6 +115,61 @@ function formatBadge(badge) {
 }
 
 const userInitial = computed(() => String(props.user?.name || '?').trim().slice(0, 1) || '?')
+
+const crumbItems = computed(() => {
+  if (Array.isArray(props.breadcrumbs)) {
+    return props.breadcrumbs
+      .map((item) => (typeof item === 'string' ? { label: item } : item))
+      .filter((item) => item && String(item.label || '').trim())
+  }
+  if (props.title && props.title !== props.appName) {
+    return [{ label: props.title }]
+  }
+  return []
+})
+
+const resolvedHomeHref = computed(() => props.homeHref || primaryNav.value[0]?.href || '')
+const homeInteractive = computed(() =>
+  Boolean(resolvedHomeHref.value || hasListener('onGoHome', 'onGo-home') || primaryNav.value.length),
+)
+
+function onGoHome(event) {
+  if (!homeInteractive.value) return
+  if (resolvedHomeHref.value && isModifiedClick(event)) return
+  if (hasListener('onGoHome', 'onGo-home')) {
+    event?.preventDefault?.()
+    emit('go-home', { href: resolvedHomeHref.value })
+    return
+  }
+  if (!resolvedHomeHref.value && primaryNav.value[0]) {
+    event?.preventDefault?.()
+    emit('navigate', primaryNav.value[0])
+  }
+}
+
+function isCrumbClickable(item, idx) {
+  if (idx >= crumbItems.value.length - 1) return false
+  return Boolean(item.href || item.key || typeof item.onClick === 'function')
+}
+
+function onSelectCrumb(item, event) {
+  if (item.href && isModifiedClick(event)) return
+  if (typeof item.onClick === 'function') {
+    event?.preventDefault?.()
+    item.onClick(item)
+    emit('breadcrumb-click', item)
+    return
+  }
+  if (hasListener('onBreadcrumbClick', 'onBreadcrumb-click')) {
+    event?.preventDefault?.()
+    emit('breadcrumb-click', item)
+    return
+  }
+  if (!item.href) {
+    event?.preventDefault?.()
+    emit('breadcrumb-click', item)
+  }
+}
 
 defineExpose({ stageEl: contentEl, contentEl })
 </script>
@@ -230,18 +301,37 @@ defineExpose({ stageEl: contentEl, contentEl })
             <span class="ms ge-mobile-caret" aria-hidden="true">unfold_more</span>
           </button>
           <slot name="topbar-left">
-            <button
-              v-if="showBrandSwitcher"
-              type="button"
-              class="ge-tb-app"
-              title="切换平台"
-              @click="emit('switch-platform')"
-            >
-              {{ appName }}
-            </button>
-            <span v-else class="ge-tb-app is-static">{{ appName }}</span>
-            <span v-if="title && title !== appName" class="ge-tb-sep" aria-hidden="true">/</span>
-            <span v-if="title && title !== appName" class="ge-tb-title">{{ title }}</span>
+            <nav class="ge-tb-crumbs" aria-label="面包屑导航">
+              <component
+                :is="resolvedHomeHref ? 'a' : homeInteractive ? 'button' : 'span'"
+                :href="resolvedHomeHref || undefined"
+                :type="!resolvedHomeHref && homeInteractive ? 'button' : undefined"
+                class="ge-tb-app"
+                :class="{ 'is-static': !homeInteractive, 'is-only': !crumbItems.length }"
+                :title="homeInteractive ? `返回${appName}主页` : undefined"
+                @click="onGoHome"
+              >
+                {{ appName }}
+              </component>
+              <template v-for="(crumb, idx) in crumbItems" :key="crumb.key || `${idx}:${crumb.label}`">
+                <span class="ge-tb-sep" aria-hidden="true">/</span>
+                <component
+                  :is="crumb.href ? 'a' : 'button'"
+                  v-if="isCrumbClickable(crumb, idx)"
+                  :href="crumb.href || undefined"
+                  :type="crumb.href ? undefined : 'button'"
+                  class="ge-tb-crumb"
+                  :title="crumb.label"
+                  @click="onSelectCrumb(crumb, $event)"
+                >
+                  {{ crumb.label }}
+                </component>
+                <span v-else-if="idx < crumbItems.length - 1" class="ge-tb-crumb is-static" :title="crumb.label">
+                  {{ crumb.label }}
+                </span>
+                <span v-else class="ge-tb-title" aria-current="page" :title="crumb.label">{{ crumb.label }}</span>
+              </template>
+            </nav>
           </slot>
         </div>
 
@@ -692,6 +782,13 @@ defineExpose({ stageEl: contentEl, contentEl })
   color: var(--md-sys-color-on-surface-faint);
   line-height: 1.2;
 }
+.ge-tb-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
 .ge-tb-app {
   display: inline-flex;
   align-items: center;
@@ -706,6 +803,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   font-weight: 500;
   line-height: 28px;
   color: var(--md-sys-color-on-surface-variant);
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   flex: none;
@@ -716,6 +814,37 @@ defineExpose({ stageEl: contentEl, contentEl })
   color: var(--md-sys-color-on-surface);
 }
 .ge-tb-app.is-static {
+  cursor: default;
+  pointer-events: none;
+}
+.ge-tb-crumb {
+  display: inline-block;
+  border: none;
+  background: transparent;
+  height: 28px;
+  padding: 0 6px;
+  margin: 0 -6px;
+  border-radius: var(--ss-radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 28px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  flex: 0 1 auto;
+  min-width: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ge-tb-crumb:hover {
+  background: var(--ss-hover);
+  color: var(--md-sys-color-on-surface);
+}
+.ge-tb-crumb.is-static {
   cursor: default;
   pointer-events: none;
 }
@@ -731,11 +860,13 @@ defineExpose({ stageEl: contentEl, contentEl })
 }
 .ge-tb-title {
   display: block;
+  min-width: 0;
   height: 28px;
   line-height: 28px;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.015em;
+  color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -862,7 +993,8 @@ defineExpose({ stageEl: contentEl, contentEl })
   .ge-mobile-brand {
     display: inline-flex;
   }
-  .ge-tb-app,
+  .ge-tb-app:not(.is-only),
+  .ge-tb-crumb,
   .ge-tb-sep {
     display: none;
   }

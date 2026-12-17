@@ -31,6 +31,13 @@ export interface ShellNavItem {
   section?: 'primary' | 'secondary'
 }
 
+export interface ShellBreadcrumbItem {
+  label: string
+  href?: string
+  key?: string
+  onClick?: (item: ShellBreadcrumbItem) => void
+}
+
 export interface ShellPrimaryAction {
   label: string
   icon?: string
@@ -230,6 +237,8 @@ export const AppShell: DefineComponent<{
   appName: string
   logo?: 'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'
   title?: string
+  breadcrumbs?: Array<ShellBreadcrumbItem | string> | null
+  homeHref?: string
   navItems?: ShellNavItem[]
   footerItems?: ShellNavItem[]
   mobileNavItems?: ShellNavItem[] | null

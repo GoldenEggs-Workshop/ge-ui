@@ -450,3 +450,21 @@ test('exports unified detail-page, sidebar, repo chip, underline tabs, and setti
   assert.match(shell, /\.ge-tb-sep\s*\{[^}]*line-height:\s*28px/)
   assert.match(shell, /\.ge-tb-title\s*\{[^}]*line-height:\s*28px;[^}]*font-size:\s*14px/)
 })
+
+test('AppShell topbar brand navigates home instead of switching platform and renders multi-level breadcrumbs', () => {
+  const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
+  assert.match(shell, /breadcrumbs:\s*\{\s*type:\s*Array,\s*default:\s*null\s*\}/)
+  assert.match(shell, /homeHref:\s*\{\s*type:\s*String,\s*default:\s*''\s*\}/)
+  assert.match(shell, /'go-home'/)
+  assert.match(shell, /'breadcrumb-click'/)
+  assert.match(shell, /<nav class="ge-tb-crumbs" aria-label="面包屑导航">/)
+  assert.match(shell, /class="ge-tb-crumb"/)
+  assert.match(shell, /aria-current="page"/)
+  // Topbar root brand must go home, never switch platform (platform switcher lives on sidebar & mobile brand)
+  const topbarBlock = shell.slice(shell.indexOf('<slot name="topbar-left">'), shell.indexOf('</slot>', shell.indexOf('<slot name="topbar-left">')))
+  assert.doesNotMatch(topbarBlock, /switch-platform/)
+  assert.match(topbarBlock, /onGoHome/)
+  // Sidebar & mobile brand switcher remain intact
+  assert.match(shell, /class="ge-brand-btn"[\s\S]*?emit\('switch-platform'\)/)
+  assert.match(shell, /class="ge-mobile-brand"[\s\S]*?emit\('switch-platform'\)/)
+})
