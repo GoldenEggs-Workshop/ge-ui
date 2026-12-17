@@ -55,10 +55,10 @@ const resolvedRole = computed(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: var(--ss-radius-md, 10px);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
+  color: var(--ge-fg);
   font-size: 13px;
   line-height: 1.5;
   min-width: 0;
@@ -72,35 +72,35 @@ const resolvedRole = computed(() => {
 }
 
 .ge-banner.tone-info {
-  background: var(--ge-info-surface, var(--md-sys-color-info-soft));
-  border-color: color-mix(in srgb, var(--md-sys-color-info, #2563eb) 28%, var(--ss-line));
+  background: var(--ge-info-surface);
+  border-color: color-mix(in srgb, var(--ge-info) 28%, var(--ge-border));
 }
 .ge-banner.tone-info .ge-banner-ico {
-  color: var(--md-sys-color-info, #2563eb);
+  color: var(--ge-info);
 }
 
 .ge-banner.tone-success {
-  background: var(--md-sys-color-success-soft);
-  border-color: color-mix(in srgb, var(--md-sys-color-success) 32%, var(--ss-line));
+  background: var(--ge-success-soft);
+  border-color: color-mix(in srgb, var(--ge-success) 32%, var(--ge-border));
 }
 .ge-banner.tone-success .ge-banner-ico {
-  color: var(--md-sys-color-success);
+  color: var(--ge-success);
 }
 
 .ge-banner.tone-warning {
-  background: var(--md-sys-color-warning-soft);
-  border-color: color-mix(in srgb, var(--md-sys-color-warning) 35%, var(--ss-line));
+  background: var(--ge-warning-soft);
+  border-color: color-mix(in srgb, var(--ge-warning) 35%, var(--ge-border));
 }
 .ge-banner.tone-warning .ge-banner-ico {
-  color: var(--md-sys-color-warning);
+  color: var(--ge-warning);
 }
 
 .ge-banner.tone-error {
-  background: var(--md-sys-color-error-soft);
-  border-color: color-mix(in srgb, var(--md-sys-color-error) 35%, var(--ss-line));
+  background: var(--ge-error-soft);
+  border-color: color-mix(in srgb, var(--ge-error) 35%, var(--ge-border));
 }
 .ge-banner.tone-error .ge-banner-ico {
-  color: var(--md-sys-color-error);
+  color: var(--ge-error);
 }
 
 .ge-banner-ico {
@@ -123,7 +123,7 @@ const resolvedRole = computed(() => {
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-banner.is-compact .ge-banner-title {
   font-size: 13px;
@@ -133,12 +133,12 @@ const resolvedRole = computed(() => {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .ge-banner-extra {
   min-width: 0;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .ge-banner-actions {

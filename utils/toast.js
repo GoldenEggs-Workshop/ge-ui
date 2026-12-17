@@ -4,6 +4,8 @@ let seq = 0
 const timers = new Map()
 export const toasts = reactive([])
 
+const VALID_TYPES = new Set(['info', 'success', 'warning', 'error'])
+
 export function dismissToast(id) {
   const timer = timers.get(id)
   if (timer) {
@@ -20,7 +22,7 @@ export function toast(message, typeOrOptions = 'info', duration = 3200) {
   const opts = typeof typeOrOptions === 'object' && typeOrOptions !== null
     ? typeOrOptions
     : { type: typeOrOptions, duration }
-  const type = opts.type || 'info'
+  const type = VALID_TYPES.has(opts.type) ? opts.type : 'info'
   const ttl = opts.duration ?? duration
   const id = ++seq
   toasts.push({

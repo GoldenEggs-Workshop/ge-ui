@@ -11,8 +11,8 @@ const emit = defineEmits(['back'])
 <template>
   <header class="ge-page-head">
     <div class="ge-ph-left">
-      <button v-if="backLabel" type="button" class="m3-btn sm ge-ph-back" @click="emit('back')">
-        <span class="ms" style="font-size: 17px" aria-hidden="true">arrow_back</span>
+      <button v-if="backLabel" type="button" class="ge-btn text sm ge-ph-back" @click="emit('back')">
+        <span class="ms sm ge-ph-back-ico" aria-hidden="true">arrow_back</span>
         <span>{{ backLabel }}</span>
       </button>
       <div class="ge-ph-text">
@@ -47,7 +47,10 @@ const emit = defineEmits(['back'])
 .ge-ph-back {
   align-self: flex-start;
   padding-left: 6px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
+}
+.ge-ph-back-ico {
+  font-size: 17px;
 }
 .ge-ph-title-row {
   display: flex;
@@ -61,11 +64,12 @@ const emit = defineEmits(['back'])
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
+  color: var(--ge-fg);
 }
 .ge-ph-sub {
   margin: 3px 0 0;
   font-size: 13px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-ph-actions {
   display: flex;

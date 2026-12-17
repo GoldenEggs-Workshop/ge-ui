@@ -2,15 +2,17 @@
 import { computed, ref } from 'vue'
 import {
   BrandLogo,
+  Button,
   CollapsePanel,
   CompactMemberList,
+  DataTable,
   EmptyState,
   FilterChips,
-  M3Switch,
-  MemberRolesDialog,
   MemberTable,
   MetricStrip,
+  Pagination,
   StatusBadge,
+  Switch,
   toast,
 } from '../../index.js'
 import DemoBlock from '../components/DemoBlock.vue'
@@ -20,9 +22,135 @@ defineProps({
   section: { type: String, required: true },
   theme: { type: String, default: 'light' },
   accent: { type: String, default: 'mono' },
+  locale: { type: String, default: 'zh-CN' },
 })
 
-defineEmits(['navigate', 'open-palette'])
+defineEmits(['navigate', 'open-palette', 'update:locale'])
+
+// ── 0. DataTable & Pagination ───────────────────────────────────────────────
+const ARTIFACT_ROWS = [
+  { id: 'r01', name: 'web-shell', version: 'v2.4.0', env: '生产环境', status: 'healthy', latency: '42 ms', locked: true },
+  { id: 'r02', name: 'design-tokens', version: 'v1.0.0', env: '生产环境', status: 'healthy', latency: '18 ms', locked: false },
+  { id: 'r03', name: 'auth-gateway', version: 'v1.9.3', env: '生产环境', status: 'healthy', latency: '64 ms', locked: false },
+  { id: 'r04', name: 'notification-worker', version: 'v1.5.1', env: '预发环境', status: 'warning', latency: '138 ms', locked: false },
+  { id: 'r05', name: 'search-indexer', version: 'v0.9.4', env: '预发环境', status: 'healthy', latency: '51 ms', locked: false },
+  { id: 'r06', name: 'digest-pipeline', version: 'v1.2.0', env: '生产环境', status: 'healthy', latency: '88 ms', locked: false },
+  { id: 'r07', name: 'asset-optimizer', version: 'v1.1.8', env: '开发环境', status: 'error', latency: 'timeout', locked: false },
+  { id: 'r08', name: 'icon-compiler', version: 'v1.0.0', env: '生产环境', status: 'healthy', latency: '27 ms', locked: false },
+  { id: 'r09', name: 'webhook-relay', version: 'v2.1.0', env: '预发环境', status: 'warning', latency: '112 ms', locked: false },
+  { id: 'r10', name: 'docs-builder', version: 'v1.0.0', env: '生产环境', status: 'healthy', latency: '34 ms', locked: false },
+  { id: 'r11', name: 'metrics-ingestor', version: 'v1.4.2', env: '生产环境', status: 'healthy', latency: '49 ms', locked: false },
+  { id: 'r12', name: 'legacy-bridge', version: 'v0.7.9', env: '已归档', status: 'archived', latency: '—', locked: true, dimmed: true },
+]
+
+const DT_COLUMNS = [
+  { key: 'name', label: '服务名称' },
+  { key: 'version', label: '版本', width: '100px' },
+  { key: 'env', label: '环境', width: '110px' },
+  { key: 'status', label: '健康状态', width: '110px' },
+  { key: 'latency', label: 'P95 延迟', width: '100px', align: 'right' },
+]
+
+const dtSelectedKeys = ref(['r02', 'r03'])
+const dtLoading = ref(false)
+const dtEmpty = ref(false)
+const dtCompact = ref(false)
+
+const dtDisplayItems = computed(() => (dtLoading.value || dtEmpty.value ? [] : ARTIFACT_ROWS))
+
+const STATUS_META = {
+  healthy: { label: '运行正常', tone: 'success' },
+  warning: { label: '延迟偏高', tone: 'warning' },
+  error: { label: '构建失败', tone: 'error' },
+  archived: { label: '已归档', tone: 'neutral' },
+}
+
+function onDtRowClick(item) {
+  toast(`点击行：${item.name} (${item.version})`, 'info')
+}
+
+// Standalone Pagination demo state
+const pgTotal = ref(128)
+const pgPage = ref(1)
+const pgPageSize = ref(10)
+const pgCompact = ref(false)
+const pgShowSizeChanger = ref(true)
+const pgShowTotal = ref(true)
+const pgLastEvent = ref('尚未触发分页切换')
+
+const pgTotalChips = [
+  { value: 0, label: '0 条' },
+  { value: 18, label: '18 条' },
+  { value: 128, label: '128 条' },
+]
+
+function onPgChange(payload) {
+  pgLastEvent.value = `@change → page=${payload.page}, pageSize=${payload.pageSize}`
+}
+
+const codeDataTable = `<DataTable
+  v-model:selected-keys="selectedKeys"
+  :items="items"
+  :columns="columns"
+  :loading="loading"
+  :page-size="5"
+  :page-size-options="[5, 10, 20]"
+  selectable
+  :row-selectable="(item) => !item.locked"
+  row-clickable
+  @row-click="onRowClick"
+>
+  <template #cell-status="{ item }">
+    <StatusBadge :tone="statusTone(item.status)" dot size="sm">
+      {{ statusLabel(item.status) }}
+    </StatusBadge>
+  </template>
+</DataTable>`
+
+const codePagination = `<Pagination
+  v-model:page="page"
+  v-model:page-size="pageSize"
+  :total="128"
+  :page-size-options="[10, 20, 50]"
+  show-total
+  show-size-changer
+  @change="({ page, pageSize }) => fetchPage(page, pageSize)"
+/>`
+
+const dataTablePropsRows = [
+  { name: 'items', type: 'Array<Record<string, any>>', default: '[]', desc: '表格行数据数组（支持 item.dimmed 自动弱化展示）。' },
+  { name: 'rowKey', type: 'string | (item, index) => string | number', default: "'id'", desc: '行唯一主键字段名或计算函数。' },
+  { name: 'columns', type: 'Array<{ key, label, width?, align? }>', default: '[]', desc: '列定义；align 支持 left / center / right。' },
+  { name: 'loading', type: 'boolean', default: 'false', desc: 'loading 为 true 且 items 为空时渲染 5 行 Skeleton 骨架占位。' },
+  { name: 'pageSize / pageSizeOptions / showPagination', type: 'number / number[] / boolean', default: '0 / [10, 20, 50] / true', desc: 'pageSize > 0 且 showPagination 为 true 时自动启用内置 Pagination。' },
+  { name: 'selectable / selectedKeys / rowSelectable', type: 'boolean / Array / Function', default: 'false / [] / null', desc: '开启 Checkbox 多选列（支持 v-model:selected-keys 与逐行可选判定）。' },
+  { name: 'compact / rowClickable / rowClass', type: 'boolean / boolean / Function', default: 'false / false / null', desc: '紧凑内边距无阴影模式、整行点击样式及按行动态类名。' },
+  { name: 'emptyIcon / emptyTitle / emptyDescription', type: 'string', default: "'inbox' / locale / ''", desc: '内置 EmptyState 空状态配置。' },
+]
+
+const dataTableEventsRows = [
+  { name: 'update:selectedKeys', params: '(keys: Array<string | number>)', desc: '勾选变化或 items 变更自动剔除失效 key 时触发（expose resetPage()）。' },
+  { name: 'row-click', params: '(item, index: number)', desc: 'rowClickable 为 true 时点击行触发。' },
+]
+
+const dataTableSlotsRows = [
+  { name: 'cell-<key>', desc: '自定义列单元格渲染，作用域参数 { item, index }。' },
+  { name: 'empty', desc: '替换默认 EmptyState 空态内容。' },
+  { name: 'footer', desc: '表格底部的自定义摘要或操作栏。' },
+]
+
+const paginationPropsRows = [
+  { name: 'page', type: 'number', default: '1', desc: '当前页码（1-based，支持 v-model:page）。' },
+  { name: 'total', type: 'number', default: '0', desc: '总条目数。' },
+  { name: 'pageSize', type: 'number', default: '20', desc: '每页条目数（支持 v-model:page-size）。' },
+  { name: 'pageSizeOptions', type: 'number[]', default: '[10, 20, 50]', desc: '每页条数切换胶囊选项列表。' },
+  { name: 'showTotal / showSizeChanger / compact', type: 'boolean', default: 'true / false / false', desc: '是否显示范围摘要、每页条数切换器与紧凑模式。' },
+]
+
+const paginationEventsRows = [
+  { name: 'update:page / update:pageSize', params: '(value: number)', desc: '页码或每页条数变更时触发（切换 pageSize 时自动钳制越界页码）。' },
+  { name: 'change', params: '({ page: number, pageSize: number })', desc: '分页参数实际变化时统一回调。' },
+]
 
 // ── 1. MetricStrip ──────────────────────────────────────────────────────────
 const stripCompact = ref(false)
@@ -114,18 +242,13 @@ const codeEmpty = `<!-- 标准空状态 -->
   description="创建首个项目后，可在此统一追踪阶段、排期与交付物。"
 >
   <template #action>
-    <button type="button" class="m3-btn filled sm" @click="createProject">新建项目</button>
-    <button type="button" class="m3-btn outlined sm" @click="importTemplate">导入模板</button>
+    <Button variant="filled" size="sm" @click="createProject">新建项目</Button>
+    <Button variant="outlined" size="sm" @click="importTemplate">导入模板</Button>
   </template>
 </EmptyState>
 
 <!-- 紧凑空状态 -->
-<EmptyState
-  icon="search_off"
-  title="没有匹配的搜索结果"
-  description="尝试清空关键词或放宽筛选条件。"
-  compact
-/>`
+<EmptyState icon="search_off" title="没有匹配的搜索结果" compact />`
 
 const badgePropsRows = [
   { name: 'label', type: 'string', default: "''", desc: '徽标文案；未提供默认插槽时渲染该值。' },
@@ -140,7 +263,7 @@ const badgeSlotsRows = [
 
 const emptyPropsRows = [
   { name: 'icon', type: 'string', default: "'inbox'", desc: 'Material Symbols Rounded 图标名称。' },
-  { name: 'title', type: 'string', default: "'暂无数据'", desc: '空状态主标题。' },
+  { name: 'title', type: 'string', default: 'locale.common.empty', desc: '空状态主标题（留空跟随 ConfigProvider 语言包）。' },
   { name: 'description', type: 'string', default: "''", desc: '补充说明文本，最大宽度自动收敛为 340px。' },
   { name: 'compact', type: 'boolean', default: 'false', desc: '紧凑内边距模式，适用于弹窗、抽屉或子卡片内。' },
 ]
@@ -161,60 +284,76 @@ const LOGO_VARIANTS = [
 ]
 const LOGO_SIZES = [20, 28, 40]
 
-const codeCollapse = `<button type="button" class="m3-btn outlined sm" @click="open = !open">
-  {{ open ? '收起详情' : '展开详情' }}
-</button>
-
-<CollapsePanel :open="open">
-  <div class="detail-box">
-    折叠状态下会自动注入 aria-hidden 与 inert，避免键盘焦点落入不可见区域。
-  </div>
+const codeCollapse = `<CollapsePanel v-model:open="open">
+  <template #default="{ toggle }">
+    <div class="detail-box">
+      支持 v-model:open 与作用域插槽 { open, toggle, setOpen }，折叠态自动注入 inert。
+      <Button variant="tonal" size="sm" @click="toggle">收起</Button>
+    </div>
+  </template>
 </CollapsePanel>`
 
-const codeLogo = `<BrandLogo variant="grid" :size="20" label="示例工作台" />
-<BrandLogo variant="pad" :size="28" label="研发中心" />
-<BrandLogo variant="egg" :size="40" label="创意工坊" />`
+const codeLogo = `<!-- 内置 3 种纯几何变体：grid / pad / egg -->
+<BrandLogo variant="grid" :size="20" label="工作台" />
+<BrandLogo variant="pad" :size="28" label="协作空间" />
+<BrandLogo variant="egg" :size="40" label="创意工坊" />
+
+<!-- 通过默认插槽注入任意自定义 SVG 品牌标识 -->
+<BrandLogo :size="32" label="自定义品牌">
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+    <rect x="2" y="2" width="28" height="28" rx="8" fill="var(--ge-primary)" />
+    <path d="M10 16 L15 21 L22 11" stroke="var(--ge-on-primary)" stroke-width="2.5" stroke-linecap="round" />
+  </svg>
+</BrandLogo>`
 
 const collapsePropsRows = [
-  { name: 'open', type: 'boolean', default: 'false', desc: '控制面板展开与折叠；折叠时基于 CSS grid-template-rows: 0fr 平滑过渡并自动添加 inert。' },
+  { name: 'open', type: 'boolean', default: 'false', desc: '控制面板展开与折叠（支持 v-model:open）；折叠时自动注入 aria-hidden 与 inert。' },
+]
+
+const collapseEventsRows = [
+  { name: 'update:open', params: '(open: boolean)', desc: '通过插槽 toggle() / setOpen() 或外部调用变更状态时触发。' },
 ]
 
 const collapseSlotsRows = [
-  { name: 'default', desc: '需要平滑折叠/展开的任意内容区域。' },
+  { name: 'default', desc: '折叠容器主体，作用域参数 { open, toggle, setOpen }。' },
 ]
 
 const logoPropsRows = [
   { name: 'size', type: 'number | string', default: '28', desc: 'SVG 宽高像素尺寸（正方形 1:1）。' },
-  { name: 'variant', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '内置几何图形变体，自动响应 data-theme="dark" 明暗主题。' },
+  { name: 'variant', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '内置 3 种几何图形变体，自动响应明暗主题。' },
   { name: 'label', type: 'string', default: "''", desc: '无障碍标签；提供时设置 role="img" 与 aria-label，否则标记为 aria-hidden="true"。' },
+]
+
+const logoSlotsRows = [
+  { name: 'default', desc: '替换内置 SVG 的自定义品牌图形插槽，作用域参数 { size, variant }。' },
 ]
 
 // ── 4. MemberTable ──────────────────────────────────────────────────────────
 const INITIAL_MEMBERS = [
-  { id: 'm01', name: '林然', sub: 'linran@example.com', team: '核心引擎组', role: 'owner', status: 'active', projects: 5, joinedAt: '2024-02-12' },
-  { id: 'm02', name: '陈默', sub: 'chenmo@example.com', team: '核心引擎组', role: 'admin', status: 'active', projects: 4, joinedAt: '2024-03-08' },
-  { id: 'm03', name: '苏禾', sub: 'suhe@example.com', team: '设计体验组', role: 'admin', status: 'active', projects: 6, joinedAt: '2024-04-19' },
-  { id: 'm04', name: '周屿', sub: 'zhouyu@example.com', team: '客户端研发', role: 'member', status: 'active', projects: 3, joinedAt: '2024-05-03' },
-  { id: 'm05', name: '许知行', sub: 'xuzhixing@example.com', team: '产品策划组', role: 'admin', status: 'active', projects: 4, joinedAt: '2024-05-22' },
-  { id: 'm06', name: '沈清欢', sub: 'shenqinghuan@example.com', team: '设计体验组', role: 'member', status: 'active', projects: 2, joinedAt: '2024-06-11' },
-  { id: 'm07', name: '顾行舟', sub: 'guxingzhou@example.com', team: '工具链研发', role: 'member', status: 'active', projects: 3, joinedAt: '2024-07-04' },
-  { id: 'm08', name: '唐宁', sub: 'tangning@example.com', team: '测试保障组', role: 'member', status: 'active', projects: 5, joinedAt: '2024-07-18' },
-  { id: 'm09', name: '叶知秋', sub: 'yezhiqiu@example.com', team: '客户端研发', role: 'member', status: 'disabled', projects: 1, joinedAt: '2024-08-02' },
-  { id: 'm10', name: '陆景明', sub: 'lujingming@example.com', team: '数据平台组', role: 'admin', status: 'active', projects: 3, joinedAt: '2024-08-25' },
-  { id: 'm11', name: '温故', sub: 'wengu@example.com', team: '核心引擎组', role: 'member', status: 'active', projects: 4, joinedAt: '2024-09-09' },
-  { id: 'm12', name: '纪川', sub: 'jichuan@example.com', team: '测试保障组', role: 'member', status: 'active', projects: 2, joinedAt: '2024-09-21' },
-  { id: 'm13', name: '江白', sub: 'jiangbai@example.com', team: '设计体验组', role: 'member', status: 'active', projects: 3, joinedAt: '2024-10-14' },
-  { id: 'm14', name: '韩牧', sub: 'hanmu@example.com', team: '工具链研发', role: 'member', status: 'disabled', projects: 0, joinedAt: '2024-10-28' },
-  { id: 'm15', name: '谢临', sub: 'xielin@example.com', team: '产品策划组', role: 'member', status: 'active', projects: 2, joinedAt: '2024-11-06' },
-  { id: 'm16', name: '宋词', sub: 'songci@example.com', team: '客户端研发', role: 'member', status: 'active', projects: 3, joinedAt: '2024-11-19' },
-  { id: 'm17', name: '程远', sub: 'chengyuan@example.com', team: '数据平台组', role: 'member', status: 'active', projects: 2, joinedAt: '2024-12-03' },
-  { id: 'm18', name: '秦岚', sub: 'qinlan@example.com', team: '测试保障组', role: 'admin', status: 'active', projects: 5, joinedAt: '2025-01-08' },
-  { id: 'm19', name: '白露', sub: 'bailu@example.com', team: '设计体验组', role: 'member', status: 'active', projects: 2, joinedAt: '2025-01-22' },
-  { id: 'm20', name: '孟夏', sub: 'mengxia@example.com', team: '核心引擎组', role: 'member', status: 'active', projects: 3, joinedAt: '2025-02-11' },
-  { id: 'm21', name: '季风', sub: 'jifeng@example.com', team: '工具链研发', role: 'member', status: 'active', projects: 4, joinedAt: '2025-03-04' },
-  { id: 'm22', name: '方知', sub: 'fangzhi@example.com', team: '产品策划组', role: 'member', status: 'disabled', projects: 1, joinedAt: '2025-03-19' },
-  { id: 'm23', name: '何夕', sub: 'hexi@example.com', team: '数据平台组', role: 'member', status: 'active', projects: 2, joinedAt: '2025-04-07' },
-  { id: 'm24', name: '姜南', sub: 'jiangnan@example.com', team: '客户端研发', role: 'member', status: 'active', projects: 3, joinedAt: '2025-04-26' },
+  { id: 'm01', name: '林然', sub: 'linran@example.com', team: '核心引擎组', role: 'owner', status: 'active', projects: 5 },
+  { id: 'm02', name: '陈默', sub: 'chenmo@example.com', team: '核心引擎组', role: 'admin', status: 'active', projects: 4 },
+  { id: 'm03', name: '苏禾', sub: 'suhe@example.com', team: '设计体验组', role: 'admin', status: 'active', projects: 6 },
+  { id: 'm04', name: '周屿', sub: 'zhouyu@example.com', team: '客户端研发', role: 'member', status: 'active', projects: 3 },
+  { id: 'm05', name: '许知行', sub: 'xuzhixing@example.com', team: '产品策划组', role: 'admin', status: 'active', projects: 4 },
+  { id: 'm06', name: '沈清欢', sub: 'shenqinghuan@example.com', team: '设计体验组', role: 'member', status: 'active', projects: 2 },
+  { id: 'm07', name: '顾行舟', sub: 'guxingzhou@example.com', team: '工具链研发', role: 'member', status: 'active', projects: 3 },
+  { id: 'm08', name: '唐宁', sub: 'tangning@example.com', team: '测试保障组', role: 'member', status: 'active', projects: 5 },
+  { id: 'm09', name: '叶知秋', sub: 'yezhiqiu@example.com', team: '客户端研发', role: 'member', status: 'disabled', projects: 1 },
+  { id: 'm10', name: '陆景明', sub: 'lujingming@example.com', team: '数据平台组', role: 'admin', status: 'active', projects: 3 },
+  { id: 'm11', name: '温故', sub: 'wengu@example.com', team: '核心引擎组', role: 'member', status: 'active', projects: 4 },
+  { id: 'm12', name: '纪川', sub: 'jichuan@example.com', team: '测试保障组', role: 'member', status: 'active', projects: 2 },
+  { id: 'm13', name: '江白', sub: 'jiangbai@example.com', team: '设计体验组', role: 'member', status: 'active', projects: 3 },
+  { id: 'm14', name: '韩牧', sub: 'hanmu@example.com', team: '工具链研发', role: 'member', status: 'disabled', projects: 0 },
+  { id: 'm15', name: '谢临', sub: 'xielin@example.com', team: '产品策划组', role: 'member', status: 'active', projects: 2 },
+  { id: 'm16', name: '宋词', sub: 'songci@example.com', team: '客户端研发', role: 'member', status: 'active', projects: 3 },
+  { id: 'm17', name: '程远', sub: 'chengyuan@example.com', team: '数据平台组', role: 'member', status: 'active', projects: 2 },
+  { id: 'm18', name: '秦岚', sub: 'qinlan@example.com', team: '测试保障组', role: 'admin', status: 'active', projects: 5 },
+  { id: 'm19', name: '白露', sub: 'bailu@example.com', team: '设计体验组', role: 'member', status: 'active', projects: 2 },
+  { id: 'm20', name: '孟夏', sub: 'mengxia@example.com', team: '核心引擎组', role: 'member', status: 'active', projects: 3 },
+  { id: 'm21', name: '季风', sub: 'jifeng@example.com', team: '工具链研发', role: 'member', status: 'active', projects: 4 },
+  { id: 'm22', name: '方知', sub: 'fangzhi@example.com', team: '产品策划组', role: 'member', status: 'disabled', projects: 1 },
+  { id: 'm23', name: '何夕', sub: 'hexi@example.com', team: '数据平台组', role: 'member', status: 'active', projects: 2 },
+  { id: 'm24', name: '姜南', sub: 'jiangnan@example.com', team: '客户端研发', role: 'member', status: 'active', projects: 3 },
 ]
 
 function cloneInitialMembers() {
@@ -280,7 +419,7 @@ function bulkDisable(keys, clear) {
     return { ...m, status: 'disabled', dimmed: true, searchText: `${m.team} ${m.role} disabled` }
   })
   clear()
-  toast(`已停用 ${count} 名成员账号`, 'info')
+  toast(`已停用 ${count} 名成员账号`, 'warning')
 }
 
 function bulkRestore(keys, clear) {
@@ -337,13 +476,8 @@ const codeMemberTable = `<MemberTable
     <FilterChips v-model="roleFilter" :items="roleChips" />
   </template>
   <template #bulk-actions="{ keys, clear }">
-    <button type="button" class="m3-btn tonal sm" @click="bulkSetAdmin(keys, clear)">设为管理员</button>
-    <button type="button" class="m3-btn danger sm" @click="bulkDisable(keys, clear)">批量停用</button>
-  </template>
-  <template #cell-status="{ item }">
-    <StatusBadge :tone="item.status === 'active' ? 'success' : 'error'" dot size="sm">
-      {{ item.status === 'active' ? '正常' : '已停用' }}
-    </StatusBadge>
+    <Button variant="tonal" size="sm" @click="bulkSetAdmin(keys, clear)">设为管理员</Button>
+    <Button variant="danger" size="sm" @click="bulkDisable(keys, clear)">批量停用</Button>
   </template>
 </MemberTable>`
 
@@ -351,26 +485,12 @@ const memberTablePropsRows = [
   { name: 'items', type: 'Array<object>', default: '[]', desc: '成员数据列表；支持 name、sub、avatar、searchText、dimmed 等约定字段。' },
   { name: 'rowKey', type: 'string | (item, index) => string', default: "'id'", desc: '行唯一主键字段名或计算函数。' },
   { name: 'columns', type: 'Array<{ key, label, width?, align? }>', default: '[]', desc: '扩展列定义；align 支持 center / right。' },
-  { name: 'showMemberColumn', type: 'boolean', default: 'true', desc: '是否显示内置头像+姓名成员主列。' },
-  { name: 'memberLabel', type: 'string', default: "'成员'", desc: '成员主列表头文案。' },
-  { name: 'loading', type: 'boolean', default: 'false', desc: '加载态；当 loading 为 true 且 items 为空时渲染 5 行骨架屏。' },
-  { name: 'searchable', type: 'boolean', default: 'true', desc: '是否内置搜索框（自动按 name / sub / searchText / id 过滤）。' },
-  { name: 'search', type: 'string', default: 'undefined', desc: '受控搜索词，支持 v-model:search；省略时由组件内部管理。' },
-  { name: 'searchPlaceholder', type: 'string', default: "'搜索成员…'", desc: '搜索框占位文案。' },
-  { name: 'searchWidth', type: 'string', default: "'240px'", desc: '搜索框桌面端宽度。' },
-  { name: 'filterFn', type: '(item, query) => boolean', default: 'null', desc: '自定义搜索匹配函数。' },
-  { name: 'pageSize', type: 'number', default: '20', desc: '初始每页展示条数。' },
-  { name: 'pageSizeOptions', type: 'number[]', default: '[10, 20, 50, 100]', desc: '底部分页器「条/页」下拉选项。' },
-  { name: 'showPagination', type: 'boolean', default: 'true', desc: '是否启用内置前端分页。' },
-  { name: 'refreshable', type: 'boolean', default: 'false', desc: '是否在工具栏右侧展示刷新按钮。' },
-  { name: 'refreshing', type: 'boolean', default: 'false', desc: '刷新按钮旋转与禁用状态。' },
-  { name: 'emptyIcon / emptyTitle / emptyFilteredTitle / emptyDescription', type: 'string', default: "'group' / '暂无成员' / '没有匹配的成员' / ''", desc: '空态与筛选无结果时的 EmptyState 文案配置。' },
-  { name: 'compact', type: 'boolean', default: 'false', desc: '紧凑模式，同时移除表格外框阴影。' },
-  { name: 'rowClickable', type: 'boolean', default: 'false', desc: '启用整行可点击样式并派发 row-click。' },
-  { name: 'rowClass', type: '(item) => string | object', default: 'null', desc: '按行附加自定义 CSS 类名。' },
-  { name: 'selectable', type: 'boolean', default: 'false', desc: '开启多选复选框与顶部批量操作条。' },
-  { name: 'selectedKeys', type: 'Array<string | number>', default: 'undefined', desc: '受控已选主键数组，支持 v-model:selectedKeys。' },
-  { name: 'rowSelectable', type: '(item) => boolean', default: 'null', desc: '逐行控制是否允许勾选（例如禁止勾选负责人）。' },
+  { name: 'showMemberColumn / memberLabel', type: 'boolean / string', default: 'true / locale', desc: '是否显示内置 Avatar+姓名 成员主列及其表头文案。' },
+  { name: 'loading / searchable / search / searchPlaceholder / searchWidth / filterFn', type: '多类型', default: '见类型定义', desc: '骨架加载态与搜索框配置（支持 v-model:search）。' },
+  { name: 'pageSize / pageSizeOptions / showPagination', type: 'number / number[] / boolean', default: '20 / [10,20,50,100] / true', desc: '透传给底层 DataTable 与 Pagination 的分页参数。' },
+  { name: 'refreshable / refreshing', type: 'boolean', default: 'false / false', desc: '工具栏右侧刷新按钮显隐与旋转禁用态。' },
+  { name: 'selectable / selectedKeys / rowSelectable', type: 'boolean / Array / Function', default: 'false / undefined / null', desc: '开启 Checkbox 多选列与顶部批量操作条。' },
+  { name: 'compact / rowClickable / rowClass', type: 'boolean / boolean / Function', default: 'false / false / null', desc: '紧凑模式、整行点击与动态行类名。' },
 ]
 
 const memberTableEventsRows = [
@@ -381,15 +501,13 @@ const memberTableEventsRows = [
 ]
 
 const memberTableSlotsRows = [
-  { name: 'filters', desc: '工具栏左侧筛选区（例如 FilterChips），有该插槽时搜索框自动右移。' },
-  { name: 'toolbar-right', desc: '工具栏右侧扩展按钮区。' },
+  { name: 'filters / toolbar-right', desc: '工具栏左侧筛选区（如 FilterChips）与右侧扩展操作区。' },
   { name: 'bulk-actions', desc: '多选批量操作条右侧插槽，作用域参数：{ selected, keys, clear }。' },
-  { name: 'member-badges', desc: '成员姓名右侧追加徽标，作用域参数：{ item }。' },
-  { name: 'member-sub', desc: '自定义成员副标题行，作用域参数：{ item }。' },
-  { name: 'cell-<key>', desc: '自定义指定列单元格内容，作用域参数：{ item }。' },
+  { name: 'member-badges / member-sub', desc: '成员主列姓名旁追加徽标与自定义副标题行，作用域参数：{ item }。' },
+  { name: 'cell-<key> / empty / footer', desc: '透传至 DataTable 的自定义单元格、空态与页脚插槽。' },
 ]
 
-// ── 5. CompactMemberList & MemberRolesDialog ────────────────────────────────
+// ── 5. CompactMemberList ────────────────────────────────────────────────────
 const COMPACT_MEMBERS = [
   { id: 'c1', name: '林然', tag: '负责人', tagTone: 'accent' },
   { id: 'c2', name: '陈默', tag: '核心引擎', tagTone: 'success' },
@@ -408,36 +526,6 @@ function onCompactMore() {
   toast(`已响应 @more 事件，展开全部 ${COMPACT_MEMBERS.length} 名成员`, 'info')
 }
 
-const rolesDialogOpen = ref(false)
-const savingRoleId = ref('')
-
-const ROLE_OPTIONS = [
-  { value: 'admin', label: '管理员' },
-  { value: 'editor', label: '协作者' },
-  { value: 'viewer', label: '只读成员' },
-]
-
-const ROLE_LABELS = { admin: '管理员', editor: '协作者', viewer: '只读成员' }
-
-const roleUsers = ref([
-  { id: 'u1', name: '林然', role: 'admin', metaText: '核心引擎组 · 当前登录者', status: 'active' },
-  { id: 'u2', name: '许知行', role: 'admin', isSuperAdmin: true, metaText: '系统架构组 · 全局管理员', status: 'active' },
-  { id: 'u3', name: '陈默', role: 'admin', metaText: '核心引擎组 · 参与 4 个项目', status: 'active' },
-  { id: 'u4', name: '苏禾', role: 'editor', metaText: '设计体验组 · 参与 6 个项目', status: 'active' },
-  { id: 'u5', name: '周屿', role: 'viewer', metaText: '客户端研发 · 参与 3 个项目', status: 'active' },
-  { id: 'u6', name: '叶知秋', role: 'viewer', metaText: '客户端研发 · 已停用', status: 'disabled' },
-])
-
-function onChangeMemberRole(user, nextRole) {
-  if (!user || user.role === nextRole) return
-  savingRoleId.value = user.id
-  setTimeout(() => {
-    roleUsers.value = roleUsers.value.map((u) => (u.id === user.id ? { ...u, role: nextRole } : u))
-    savingRoleId.value = ''
-    toast(`已将「${user.name}」的角色修改为「${ROLE_LABELS[nextRole] || nextRole}」`, 'success')
-  }, 320)
-}
-
 const codeCompactList = `<CompactMemberList
   :items="members"
   :max-visible="expanded ? members.length : 4"
@@ -445,63 +533,128 @@ const codeCompactList = `<CompactMemberList
   @more="expanded = true"
 />`
 
-const codeRolesDialog = `<MemberRolesDialog
-  v-if="open"
-  title="项目 Alpha 成员角色"
-  description="本人与超级管理员行自动锁定，其余成员可即时切换角色。"
-  :users="users"
-  :role-options="roleOptions"
-  current-user-id="u1"
-  :saving-id="savingId"
-  @change-role="onChangeRole"
-  @close="open = false"
-/>`
-
 const compactListPropsRows = [
-  { name: 'items', type: 'Array<{ id, name, avatar?, tag?, tagTone? }>', default: '[]', desc: '紧凑成员项列表；tagTone 支持 accent / success 或留空默认中性态。' },
-  { name: 'maxVisible', type: 'number', default: '8', desc: '最多展示人数，超出部分折叠并显示「查看全部 N 名成员 →」按钮。' },
-  { name: 'emptyText', type: 'string', default: "'暂无成员'", desc: '列表为空时显示的轻量文本。' },
+  { name: 'items', type: 'Array<{ id, name, avatar?, tag?, tagTone? }>', default: '[]', desc: '紧凑成员项列表；内置 Avatar 头像与首字回退，tagTone 支持 accent / success / neutral。' },
+  { name: 'maxVisible', type: 'number', default: '8', desc: '最多展示人数，超出部分折叠并显示展开全部按钮。' },
+  { name: 'emptyText', type: 'string', default: 'locale.table.emptyTitle', desc: '列表为空时显示的轻量文本。' },
+  { name: 'moreLabel', type: 'string', default: 'locale 自动生成', desc: '覆写底部“查看全部 N 名成员 →”按钮文案。' },
 ]
 
 const compactListEventsRows = [
-  { name: 'more', params: '()', desc: '点击「查看全部 N 名成员 →」按钮时触发。' },
-]
-
-const rolesDialogPropsRows = [
-  { name: 'title', type: 'string', default: "'成员权限'", desc: '弹窗标题（右侧自动附加筛选计数徽章）。' },
-  { name: 'description', type: 'string', default: "''", desc: '顶部辅助说明文案。' },
-  { name: 'users', type: 'Array<{ id, name, role, avatar?, metaText?, isSuperAdmin?, status? }>', default: '[]', desc: '成员列表；isSuperAdmin 与 status === "disabled" 自动展示状态徽标。' },
-  { name: 'roleOptions', type: 'Array<{ value, label }>', default: '[]', desc: '角色下拉选项列表，同时驱动顶部按角色筛选下拉框。' },
-  { name: 'currentUserId', type: 'string', default: "''", desc: '当前登录用户 ID，匹配行显示「本人」徽标并禁止修改。' },
-  { name: 'loading', type: 'boolean', default: 'false', desc: '成员列表加载态。' },
-  { name: 'savingId', type: 'string', default: "''", desc: '正在保存角色的成员 ID，对应行下拉框自动置灰防重提交。' },
-  { name: 'width', type: 'string', default: "'540px'", desc: '内部 M3Dialog 宽度。' },
-  { name: 'searchPlaceholder', type: 'string', default: "'搜索成员姓名…'", desc: '弹窗内搜索框占位文案。' },
-]
-
-const rolesDialogEventsRows = [
-  { name: 'change-role', params: '(user: object, nextRole: string)', desc: '成员角色下拉选择变更时触发。' },
-  { name: 'close', params: '()', desc: '点击关闭按钮、遮罩或按 Esc 关闭弹窗时触发。' },
+  { name: 'more', params: '()', desc: '点击超出折叠展开按钮时触发。' },
 ]
 </script>
 
 <template>
+  <!-- 0. DataTable & Pagination -->
+  <template v-if="section === 'data-table-pagination'">
+    <DemoBlock
+      title="DataTable 通用数据表格（多选、自定义列、分页、骨架与空态）"
+      description="底层由 Checkbox、Skeleton、EmptyState 与 Pagination 组合而成；支持整页全选/半选、按行禁用勾选（已锁定行不可选）与自定义列插槽。"
+      :code="codeDataTable"
+    >
+      <template #controls>
+        <Switch v-model="dtCompact" size="sm" label="紧凑 compact" />
+        <Switch v-model="dtLoading" size="sm" label="加载骨架态" />
+        <Switch v-model="dtEmpty" size="sm" label="空状态" />
+      </template>
+
+      <div class="doc-col">
+        <div class="doc-row">
+          <span class="doc-state-pill">已选行 ({{ dtSelectedKeys.length }})：{{ dtSelectedKeys.join(', ') || '无' }}</span>
+          <Button v-if="dtSelectedKeys.length" variant="text" size="xs" @click="dtSelectedKeys = []">清空勾选</Button>
+        </div>
+
+        <DataTable
+          v-model:selected-keys="dtSelectedKeys"
+          :items="dtDisplayItems"
+          :columns="DT_COLUMNS"
+          :loading="dtLoading"
+          :compact="dtCompact"
+          :page-size="5"
+          :page-size-options="[5, 10, 20]"
+          selectable
+          :row-selectable="(item) => !item.locked"
+          row-clickable
+          empty-icon="table_chart"
+          empty-title="暂无服务运行记录"
+          empty-description="关闭上方「空状态」开关即可恢复 12 条示例服务数据。"
+          @row-click="onDtRowClick"
+        >
+          <template #cell-name="{ item }">
+            <div class="doc-row">
+              <strong class="ge-mono">{{ item.name }}</strong>
+              <StatusBadge v-if="item.locked" tone="neutral" size="sm">锁定</StatusBadge>
+            </div>
+          </template>
+          <template #cell-version="{ item }">
+            <span class="ge-mono">{{ item.version }}</span>
+          </template>
+          <template #cell-status="{ item }">
+            <StatusBadge
+              :tone="STATUS_META[item.status]?.tone || 'neutral'"
+              dot
+              size="sm"
+              :label="STATUS_META[item.status]?.label || item.status"
+            />
+          </template>
+          <template #cell-latency="{ item }">
+            <span class="ge-mono-num">{{ item.latency }}</span>
+          </template>
+          <template #footer>
+            <span class="doc-note">已锁定或归档行通过 <code class="ge-mono">:row-selectable</code> 自动禁用勾选。</span>
+          </template>
+        </DataTable>
+      </div>
+    </DemoBlock>
+
+    <DemoBlock
+      title="Pagination 独立分页器"
+      description="自动省略折叠长页码、支持每页条数切换与双语范围摘要（切换顶栏 中文 / EN 即可观察文案变化）。"
+      :code="codePagination"
+    >
+      <template #controls>
+        <FilterChips v-model="pgTotal" :items="pgTotalChips" size="sm" aria-label="总条数预设" />
+        <Switch v-model="pgShowSizeChanger" size="sm" label="条数切换" />
+        <Switch v-model="pgShowTotal" size="sm" label="范围摘要" />
+        <Switch v-model="pgCompact" size="sm" label="紧凑" />
+      </template>
+
+      <div class="doc-col">
+        <Pagination
+          v-model:page="pgPage"
+          v-model:page-size="pgPageSize"
+          :total="pgTotal"
+          :page-size-options="[10, 20, 50]"
+          :show-total="pgShowTotal"
+          :show-size-changer="pgShowSizeChanger"
+          :compact="pgCompact"
+          @change="onPgChange"
+        />
+        <div class="doc-row">
+          <span class="doc-state-pill">page={{ pgPage }} · pageSize={{ pgPageSize }} · total={{ pgTotal }}</span>
+          <span class="doc-state-pill">{{ pgLastEvent }}</span>
+        </div>
+      </div>
+    </DemoBlock>
+
+    <ApiTable title="DataTable Props" kind="props" :rows="dataTablePropsRows" />
+    <ApiTable title="DataTable Events" kind="events" :rows="dataTableEventsRows" />
+    <ApiTable title="DataTable Slots" kind="slots" :rows="dataTableSlotsRows" />
+    <ApiTable title="Pagination Props" kind="props" :rows="paginationPropsRows" />
+    <ApiTable title="Pagination Events" kind="events" :rows="paginationEventsRows" />
+  </template>
+
   <!-- 1. MetricStrip -->
-  <template v-if="section === 'metric-strip'">
+  <template v-else-if="section === 'metric-strip'">
     <DemoBlock
       title="标准 4 格指标带（compact / borderless 实时切换）"
       description="用单条细线分隔的横向 KPI 带替代臃肿的多卡片堆叠，支持 tone 语义着色与 sub 辅助说明。"
       :code="codeMetricBasic"
     >
       <template #controls>
-        <div class="dm-toggle-item">
-          <span class="dm-toggle-lbl">紧凑 compact</span>
-          <M3Switch v-model="stripCompact" size="sm" aria-label="切换紧凑模式" />
-        </div>
-        <div class="dm-toggle-item">
-          <span class="dm-toggle-lbl">无外框 borderless</span>
-          <M3Switch v-model="stripBorderless" size="sm" aria-label="切换无外框模式" />
-        </div>
+        <Switch v-model="stripCompact" size="sm" label="紧凑 compact" />
+        <Switch v-model="stripBorderless" size="sm" label="无外框 borderless" />
       </template>
 
       <MetricStrip
@@ -517,14 +670,9 @@ const rolesDialogEventsRows = [
       :code="codeMetricClickable"
     >
       <template #controls>
-        <button
-          v-if="metricFilterKey !== 'all'"
-          type="button"
-          class="m3-btn text sm"
-          @click="metricFilterKey = 'all'"
-        >
+        <Button v-if="metricFilterKey !== 'all'" variant="text" size="sm" @click="metricFilterKey = 'all'">
           重置筛选
-        </button>
+        </Button>
       </template>
 
       <div class="doc-col">
@@ -550,15 +698,12 @@ const rolesDialogEventsRows = [
       :code="codeBadge"
     >
       <template #controls>
-        <div class="dm-toggle-item">
-          <span class="dm-toggle-lbl">状态圆点 dot</span>
-          <M3Switch v-model="badgeDot" size="sm" aria-label="切换状态圆点" />
-        </div>
+        <Switch v-model="badgeDot" size="sm" label="状态圆点 dot" />
       </template>
 
       <div class="doc-col">
         <div class="dm-badge-row">
-          <span class="dm-row-tag mono">size="md"</span>
+          <span class="dm-row-tag ge-mono">size="md"</span>
           <div class="doc-row">
             <StatusBadge
               v-for="b in BADGE_TONES"
@@ -572,7 +717,7 @@ const rolesDialogEventsRows = [
           </div>
         </div>
         <div class="dm-badge-row">
-          <span class="dm-row-tag mono">size="sm"</span>
+          <span class="dm-row-tag ge-mono">size="sm"</span>
           <div class="doc-row">
             <StatusBadge
               v-for="b in BADGE_TONES"
@@ -603,21 +748,12 @@ const rolesDialogEventsRows = [
             description="创建首个项目后，可在此统一追踪阶段、排期与交付物。"
           >
             <template #action>
-              <button
-                type="button"
-                class="m3-btn filled sm"
-                @click="toast('已点击「新建示例项目」', 'success')"
-              >
-                <span class="ms sm" aria-hidden="true">add</span>
-                <span>新建示例项目</span>
-              </button>
-              <button
-                type="button"
-                class="m3-btn outlined sm"
-                @click="toast('已打开模板导入面板', 'info')"
-              >
+              <Button variant="filled" size="sm" icon="add" @click="toast('已点击「新建示例项目」', 'success')">
+                新建示例项目
+              </Button>
+              <Button variant="outlined" size="sm" @click="toast('已打开模板导入面板', 'info')">
                 导入模板
-              </button>
+              </Button>
             </template>
           </EmptyState>
         </div>
@@ -631,13 +767,9 @@ const rolesDialogEventsRows = [
             compact
           >
             <template #action>
-              <button
-                type="button"
-                class="m3-btn tonal sm"
-                @click="toast('已重置搜索与筛选条件', 'info')"
-              >
+              <Button variant="tonal" size="sm" @click="toast('已重置搜索与筛选条件', 'info')">
                 重置筛选
-              </button>
+              </Button>
             </template>
           </EmptyState>
         </div>
@@ -653,8 +785,8 @@ const rolesDialogEventsRows = [
   <!-- 3. CollapsePanel & BrandLogo -->
   <template v-else-if="section === 'collapse-logo'">
     <DemoBlock
-      title="CollapsePanel 平滑高度折叠容器"
-      description="利用 CSS Grid 0fr → 1fr 过渡实现无固定 max-height 限制的平滑展开/收起，关闭时自动设置 inert 防止 Tab 焦点误入。"
+      title="CollapsePanel 平滑高度折叠容器（支持 v-model:open）"
+      description="利用 CSS Grid 0fr → 1fr 过渡实现无固定 max-height 限制的平滑展开/收起，支持 v-model:open 与作用域插槽 { open, toggle }，关闭时自动设置 inert。"
       :code="codeCollapse"
     >
       <div class="doc-col">
@@ -674,23 +806,22 @@ const rolesDialogEventsRows = [
               <span class="ms sm" aria-hidden="true">{{ collapseOpen ? 'expand_less' : 'expand_more' }}</span>
             </span>
           </button>
-          <CollapsePanel :open="collapseOpen">
-            <div class="dm-collapse-body">
-              <p class="doc-note">
-                1. 确认核心单元测试全部通过且覆盖关键边界条件；<br />
-                2. 核对版本变更说明与构建产物体积无异常回退；<br />
-                3. 在预发环境验证明暗主题切换与移动端响应式排版。
-              </p>
-              <div class="doc-row">
-                <button
-                  type="button"
-                  class="m3-btn tonal sm"
-                  @click="toast('清单已标记为已复核', 'success')"
-                >
-                  标记已复核
-                </button>
+          <CollapsePanel v-model:open="collapseOpen">
+            <template #default="{ toggle }">
+              <div class="dm-collapse-body">
+                <p class="doc-note">
+                  1. 确认核心单元测试全部通过且覆盖关键边界条件；<br />
+                  2. 核对版本变更说明与构建产物体积无异常回退；<br />
+                  3. 在预发环境验证明暗主题切换与移动端响应式排版。
+                </p>
+                <div class="doc-row">
+                  <Button variant="tonal" size="sm" @click="toast('清单已标记为已复核', 'success')">
+                    标记已复核
+                  </Button>
+                  <Button variant="text" size="sm" @click="toggle">通过插槽 toggle() 收起</Button>
+                </div>
               </div>
-            </div>
+            </template>
           </CollapsePanel>
         </div>
 
@@ -707,7 +838,7 @@ const rolesDialogEventsRows = [
             </span>
             <span class="ms sm" aria-hidden="true">{{ collapseRuleOpen ? 'expand_less' : 'expand_more' }}</span>
           </button>
-          <CollapsePanel :open="collapseRuleOpen">
+          <CollapsePanel v-model:open="collapseRuleOpen">
             <div class="dm-collapse-body">
               <p class="doc-note">
                 支持在 prefers-reduced-motion: reduce 环境下自动关闭过渡动画，保证动效敏感用户的阅读体验。
@@ -719,23 +850,43 @@ const rolesDialogEventsRows = [
     </DemoBlock>
 
     <DemoBlock
-      title="BrandLogo 几何标识变体与多尺寸预览"
-      description="纯内联矢量 SVG 标识（使用 Vue useId 隔离 mask 编号，避免同页多实例冲突），自动适配当前主题明暗色。"
+      title="BrandLogo 3 种几何标识变体与自定义 #default SVG 插槽"
+      description="v1.0.0 收口为 grid / pad / egg 三种领域无关几何标识，同时开放默认插槽便于外部项目无缝注入自定义品牌 SVG。"
       :code="codeLogo"
       surface="subtle"
     >
-      <div class="doc-grid-3">
-        <div v-for="item in LOGO_VARIANTS" :key="item.variant" class="doc-preview-frame dm-logo-card">
-          <div class="dm-logo-meta">
-            <code class="dm-logo-key">{{ item.name }}</code>
-            <span class="dm-logo-desc">{{ item.desc }}</span>
-          </div>
-          <div class="dm-logo-sizes">
-            <div v-for="sz in LOGO_SIZES" :key="sz" class="dm-logo-cell">
-              <div class="dm-logo-stage">
-                <BrandLogo :variant="item.variant" :size="sz" :label="`${item.name} ${sz}px`" />
+      <div class="doc-col">
+        <div class="doc-grid-3">
+          <div v-for="item in LOGO_VARIANTS" :key="item.variant" class="doc-preview-frame dm-logo-card">
+            <div class="dm-logo-meta">
+              <code class="dm-logo-key">{{ item.name }}</code>
+              <span class="dm-logo-desc">{{ item.desc }}</span>
+            </div>
+            <div class="dm-logo-sizes">
+              <div v-for="sz in LOGO_SIZES" :key="sz" class="dm-logo-cell">
+                <div class="dm-logo-stage">
+                  <BrandLogo :variant="item.variant" :size="sz" :label="`${item.name} ${sz}px`" />
+                </div>
+                <span class="dm-logo-px ge-mono-num">{{ sz }}px</span>
               </div>
-              <span class="dm-logo-px mono-num">{{ sz }}px</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="doc-preview-frame dm-custom-logo-row">
+          <div class="doc-row">
+            <BrandLogo :size="36" label="自定义品牌 SVG">
+              <template #default="{ size }">
+                <svg :width="size" :height="size" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                  <rect x="2" y="2" width="32" height="32" rx="9" fill="var(--ge-primary)" />
+                  <circle cx="13" cy="18" r="4" fill="var(--ge-on-primary)" />
+                  <path d="M20 12 L27 18 L20 24" stroke="var(--ge-on-primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </template>
+            </BrandLogo>
+            <div class="dm-logo-meta">
+              <code class="dm-logo-key">#default 自定义 SVG 插槽</code>
+              <span class="dm-logo-desc">传入默认插槽即可替换内置几何图形，AppShell / BootScreen / LoginScreen 同样支持 #logo 插槽。</span>
             </div>
           </div>
         </div>
@@ -743,26 +894,24 @@ const rolesDialogEventsRows = [
     </DemoBlock>
 
     <ApiTable title="CollapsePanel Props" kind="props" :rows="collapsePropsRows" />
+    <ApiTable title="CollapsePanel Events" kind="events" :rows="collapseEventsRows" />
     <ApiTable title="CollapsePanel Slots" kind="slots" :rows="collapseSlotsRows" />
     <ApiTable title="BrandLogo Props" kind="props" :rows="logoPropsRows" />
+    <ApiTable title="BrandLogo Slots" kind="slots" :rows="logoSlotsRows" />
   </template>
 
   <!-- 4. MemberTable -->
   <template v-else-if="section === 'member-table'">
     <DemoBlock
       title="24 条成员数据完整交互演示"
-      description="支持搜索过滤、#filters 角色胶囊筛选、多选勾选与批量操作（负责人行锁定不可选）、6 条/页前端分页、刷新与骨架加载态。"
+      description="底层复用 DataTable、Pagination 与 Avatar，内置搜索、#filters 筛选插槽、多选勾选与批量操作条（负责人行锁定不可选）及骨架加载态。"
       :code="codeMemberTable"
     >
       <template #controls>
-        <div class="dm-toggle-item">
-          <span class="dm-toggle-lbl">骨架加载态</span>
-          <M3Switch v-model="memberSkeleton" size="sm" aria-label="切换骨架加载态" />
-        </div>
-        <button type="button" class="m3-btn outlined sm" @click="resetMembersDemo">
-          <span class="ms sm" aria-hidden="true">restart_alt</span>
-          <span>重置数据</span>
-        </button>
+        <Switch v-model="memberSkeleton" size="sm" label="骨架加载态" />
+        <Button variant="outlined" size="sm" icon="restart_alt" @click="resetMembersDemo">
+          重置数据
+        </Button>
       </template>
 
       <MemberTable
@@ -791,15 +940,9 @@ const rolesDialogEventsRows = [
         </template>
 
         <template #bulk-actions="{ keys, clear }">
-          <button type="button" class="m3-btn tonal sm" @click="bulkSetAdmin(keys, clear)">
-            批量设为管理员
-          </button>
-          <button type="button" class="m3-btn outlined sm" @click="bulkRestore(keys, clear)">
-            恢复启用
-          </button>
-          <button type="button" class="m3-btn danger sm" @click="bulkDisable(keys, clear)">
-            批量停用
-          </button>
+          <Button variant="tonal" size="sm" @click="bulkSetAdmin(keys, clear)">批量设为管理员</Button>
+          <Button variant="outlined" size="sm" @click="bulkRestore(keys, clear)">恢复启用</Button>
+          <Button variant="danger" size="sm" @click="bulkDisable(keys, clear)">批量停用</Button>
         </template>
 
         <template #member-badges="{ item }">
@@ -826,7 +969,7 @@ const rolesDialogEventsRows = [
         </template>
 
         <template #cell-projects="{ item }">
-          <span class="mono-num">{{ item.projects }} 个</span>
+          <span class="ge-mono-num">{{ item.projects }} 个</span>
         </template>
       </MemberTable>
     </DemoBlock>
@@ -836,22 +979,18 @@ const rolesDialogEventsRows = [
     <ApiTable title="MemberTable Slots" kind="slots" :rows="memberTableSlotsRows" />
   </template>
 
-  <!-- 5. CompactMemberList & MemberRolesDialog -->
-  <template v-else-if="section === 'member-compact'">
+  <!-- 5. CompactMemberList -->
+  <template v-else>
     <DemoBlock
       title="CompactMemberList 紧凑成员列表与超出折叠"
-      description="适用于详情侧栏（AsideCard）等窄容器，超出 max-visible 数量时自动折叠并派发 @more 事件。"
+      description="适用于 TwoColumnLayout 侧栏等窄容器，内置 Avatar 首字回退，超出 max-visible 数量时自动折叠并派发 @more 事件。"
       :code="codeCompactList"
       surface="subtle"
     >
       <template #controls>
-        <button
-          type="button"
-          class="m3-btn outlined sm"
-          @click="compactExpanded = !compactExpanded"
-        >
+        <Button variant="outlined" size="sm" @click="compactExpanded = !compactExpanded">
           {{ compactExpanded ? '折叠为前 4 人' : '展开全部 8 人' }}
-        </button>
+        </Button>
       </template>
 
       <div class="doc-grid-2">
@@ -877,83 +1016,21 @@ const rolesDialogEventsRows = [
       </div>
     </DemoBlock>
 
-    <DemoBlock
-      title="MemberRolesDialog 成员角色管理弹窗"
-      description="内置姓名搜索、角色筛选、本人与超管只读锁定及逐行保存禁用态。点击下方按钮打开弹窗并修改任意成员角色，列表状态会实时同步。"
-      :code="codeRolesDialog"
-    >
-      <template #controls>
-        <button type="button" class="m3-btn filled sm" @click="rolesDialogOpen = true">
-          <span class="ms sm" aria-hidden="true">manage_accounts</span>
-          <span>打开角色管理弹窗</span>
-        </button>
-      </template>
-
-      <div class="dm-role-preview">
-        <div v-for="u in roleUsers" :key="u.id" class="dm-role-item">
-          <div class="dm-role-left">
-            <span class="dm-role-ava">{{ u.name.slice(0, 1) }}</span>
-            <div class="dm-role-info">
-              <div class="doc-row">
-                <strong>{{ u.name }}</strong>
-                <StatusBadge v-if="u.id === 'u1'" tone="neutral" size="sm">本人</StatusBadge>
-                <StatusBadge v-if="u.isSuperAdmin" tone="accent" size="sm">超管</StatusBadge>
-                <StatusBadge v-if="u.status === 'disabled'" tone="error" size="sm">已停用</StatusBadge>
-              </div>
-              <span class="dm-role-sub">{{ u.metaText }}</span>
-            </div>
-          </div>
-          <StatusBadge
-            :tone="u.role === 'admin' ? 'info' : u.role === 'editor' ? 'success' : 'neutral'"
-            dot
-          >
-            {{ ROLE_LABELS[u.role] || u.role }}
-          </StatusBadge>
-        </div>
-      </div>
-
-      <MemberRolesDialog
-        v-if="rolesDialogOpen"
-        title="项目 Alpha 成员角色"
-        description="调整成员在当前工作空间的角色权限；当前登录者与超级管理员行自动锁定。"
-        :users="roleUsers"
-        :role-options="ROLE_OPTIONS"
-        current-user-id="u1"
-        :saving-id="savingRoleId"
-        @change-role="onChangeMemberRole"
-        @close="rolesDialogOpen = false"
-      />
-    </DemoBlock>
-
     <ApiTable title="CompactMemberList Props" kind="props" :rows="compactListPropsRows" />
     <ApiTable title="CompactMemberList Events" kind="events" :rows="compactListEventsRows" />
-    <ApiTable title="MemberRolesDialog Props" kind="props" :rows="rolesDialogPropsRows" />
-    <ApiTable title="MemberRolesDialog Events" kind="events" :rows="rolesDialogEventsRows" />
   </template>
 </template>
 
 <style scoped>
-.dm-toggle-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.dm-toggle-lbl {
-  font-size: 12.5px;
-  color: var(--md-sys-color-on-surface-variant);
-  white-space: nowrap;
-}
-
 .dm-feedback-bar {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 14px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
 }
 
 .dm-badge-row {
@@ -966,7 +1043,7 @@ const rolesDialogEventsRows = [
 .dm-row-tag {
   font-size: 12px;
   min-width: 78px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .dm-empty-box {
@@ -983,13 +1060,13 @@ const rolesDialogEventsRows = [
   left: 14px;
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .dm-collapse-card {
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-md);
-  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--ge-border);
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-surface-lowest);
   overflow: hidden;
 }
 
@@ -1002,7 +1079,7 @@ const rolesDialogEventsRows = [
   padding: 12px 16px;
   border: 0;
   background: transparent;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font: inherit;
   font-size: 13.5px;
   font-weight: 600;
@@ -1012,7 +1089,7 @@ const rolesDialogEventsRows = [
 }
 
 .dm-collapse-head:hover {
-  background: var(--ss-hover);
+  background: var(--ge-hover);
 }
 
 .dm-collapse-title,
@@ -1023,12 +1100,11 @@ const rolesDialogEventsRows = [
 }
 
 .dm-collapse-body {
-  padding: 0 16px 14px;
+  padding: 12px 16px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  border-top: 1px solid var(--ss-line);
-  padding-top: 12px;
+  border-top: 1px solid var(--ge-border);
 }
 
 .dm-logo-card {
@@ -1038,6 +1114,10 @@ const rolesDialogEventsRows = [
   gap: 14px;
 }
 
+.dm-custom-logo-row {
+  padding: 14px 16px;
+}
+
 .dm-logo-meta {
   display: flex;
   flex-direction: column;
@@ -1045,15 +1125,15 @@ const rolesDialogEventsRows = [
 }
 
 .dm-logo-key {
-  font-family: var(--ss-mono);
+  font-family: var(--ge-font-mono);
   font-size: 13px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .dm-logo-desc {
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .dm-logo-sizes {
@@ -1062,7 +1142,7 @@ const rolesDialogEventsRows = [
   justify-content: space-between;
   gap: 10px;
   padding-top: 8px;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
 }
 
 .dm-logo-cell {
@@ -1082,7 +1162,7 @@ const rolesDialogEventsRows = [
 
 .dm-logo-px {
   font-size: 11px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .dm-aside-mock {
@@ -1098,64 +1178,9 @@ const rolesDialogEventsRows = [
   justify-content: space-between;
   gap: 8px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
   font-size: 13px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
-}
-
-.dm-role-preview {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-md);
-  overflow: hidden;
-}
-
-.dm-role-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  background: var(--md-sys-color-surface-container-lowest);
-}
-
-.dm-role-item + .dm-role-item {
-  border-top: 1px solid var(--ss-line);
-}
-
-.dm-role-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.dm-role-ava {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.dm-role-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  font-size: 13px;
-}
-
-.dm-role-sub {
-  font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg);
 }
 </style>

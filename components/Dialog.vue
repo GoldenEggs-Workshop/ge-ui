@@ -1,27 +1,33 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
 import { closeActivePopover } from '../utils/floatingPopover.js'
+import { useLocale } from '../utils/locale.js'
 import { focusFirstInContainer, pushModal } from '../utils/modalStack.js'
 
 const props = defineProps({
+  open: { type: Boolean, default: true },
   title: { type: String, default: '' },
   width: { type: String, default: '520px' },
   closable: { type: Boolean, default: true },
   mobileSheet: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['update:open', 'close'])
+const locale = useLocale()
 const vBackdropClose = backdropClose
 const dialogEl = ref(null)
 
 let popModal = null
 
 function requestClose() {
-  if (props.closable) emit('close')
+  if (!props.closable) return
+  emit('update:open', false)
+  emit('close')
 }
 
-onMounted(() => {
+function enterModal() {
+  if (popModal) return
   closeActivePopover()
   popModal = pushModal({
     onEscape: requestClose,
@@ -30,27 +36,43 @@ onMounted(() => {
     restoreFocus: true,
   })
   nextTick(() => {
-    focusFirstInContainer(dialogEl.value)
+    if (props.open && dialogEl.value) {
+      focusFirstInContainer(dialogEl.value)
+    }
   })
-})
+}
 
-onBeforeUnmount(() => {
+function leaveModal() {
   popModal?.()
   popModal = null
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) enterModal()
+    else leaveModal()
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  leaveModal()
 })
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport v-if="open" to="body">
     <div
-      class="m3-scrim"
+      class="ge-scrim"
       :class="{ 'sheet-mobile': mobileSheet }"
       v-backdrop-close="requestClose"
     >
       <div
         ref="dialogEl"
         tabindex="-1"
-        class="m3-dialog ge-dlg"
+        class="ge-dialog ge-dlg"
+        data-ge-modal
         role="dialog"
         aria-modal="true"
         :aria-label="title || undefined"
@@ -61,8 +83,8 @@ onBeforeUnmount(() => {
           <button
             v-if="closable"
             type="button"
-            class="m3-icon-btn ge-dlg-close"
-            aria-label="关闭"
+            class="ge-icon-btn ge-dlg-close"
+            :aria-label="locale.common.close"
             @click="requestClose"
           >
             <span class="ms" aria-hidden="true">close</span>
@@ -80,13 +102,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.m3-scrim .m3-dialog.ge-dlg {
+.ge-scrim .ge-dialog.ge-dlg {
   display: flex;
   flex-direction: column;
   padding: 0;
   overflow: hidden;
 }
-.m3-scrim .m3-dialog.ge-dlg:focus {
+.ge-scrim .ge-dialog.ge-dlg:focus {
   outline: none;
 }
 .ge-dlg-head {
@@ -95,7 +117,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 .ge-dlg-title {
   margin: 0;
@@ -121,16 +143,16 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 20px;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
 }
 @media (max-width: 640px) {
-  .m3-scrim.sheet-mobile .m3-dialog.ge-dlg {
+  .ge-scrim.sheet-mobile .ge-dialog.ge-dlg {
     padding: 0;
   }
-  .m3-scrim.sheet-mobile .ge-dlg-foot {
+  .ge-scrim.sheet-mobile .ge-dlg-foot {
     padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
-  .m3-scrim.sheet-mobile .ge-dlg-body:last-child {
+  .ge-scrim.sheet-mobile .ge-dlg-body:last-child {
     padding-bottom: calc(18px + env(safe-area-inset-bottom));
   }
 }

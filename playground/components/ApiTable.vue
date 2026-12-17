@@ -9,8 +9,8 @@ defineProps({
 <template>
   <section class="doc-api">
     <h3 v-if="title" class="doc-api-title">{{ title }}</h3>
-    <div class="m3-table-wrap doc-api-wrap">
-      <table class="m3-table doc-api-table">
+    <div class="ge-table-wrap doc-api-wrap">
+      <table class="ge-table doc-api-table">
         <thead>
           <tr v-if="kind === 'props'">
             <th style="width: 170px">属性</th>
@@ -66,11 +66,11 @@ defineProps({
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .doc-api-wrap {
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ge-radius-md);
 }
 
 .doc-api-table {
@@ -88,34 +88,34 @@ defineProps({
 }
 
 .doc-code-inline {
-  font-family: var(--ss-mono);
+  font-family: var(--ge-font-mono);
   font-size: 12px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   white-space: nowrap;
 }
 
 .doc-code-type {
-  font-family: var(--ss-mono);
+  font-family: var(--ge-font-mono);
   font-size: 12px;
-  color: var(--md-sys-color-info);
+  color: var(--ge-info);
   word-break: break-word;
 }
 
 .doc-code-def {
-  font-family: var(--ss-mono);
+  font-family: var(--ge-font-mono);
   font-size: 12px;
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface-variant);
+  background: var(--ge-surface);
+  color: var(--ge-fg-muted);
 }
 
 .doc-api-desc {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .doc-muted {
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 </style>

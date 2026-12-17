@@ -1,14 +1,21 @@
 <script setup>
+import { computed } from 'vue'
+import { useLocale } from '../utils/locale.js'
+
 const props = defineProps({
   sections: { type: Array, required: true },
   modelValue: { type: String, default: '' },
   mobileDetail: { type: Boolean, default: false },
-  backLabel: { type: String, default: '返回设置分类' },
-  navLabel: { type: String, default: '设置分类' },
+  backLabel: { type: String, default: '' },
+  navLabel: { type: String, default: '' },
   navWidth: { type: String, default: '200px' },
 })
 
 const emit = defineEmits(['update:modelValue', 'update:mobileDetail', 'select'])
+const locale = useLocale()
+
+const resolvedBackLabel = computed(() => props.backLabel || locale.value.settings.backLabel)
+const resolvedNavLabel = computed(() => props.navLabel || locale.value.settings.navLabel)
 
 function chooseDesktop(id) {
   if (!id) return
@@ -35,7 +42,7 @@ function backToMobileList() {
     :style="{ '--ge-st-nav-w': navWidth }"
   >
     <!-- Desktop left section navigation -->
-    <nav class="ge-st-nav" :aria-label="navLabel">
+    <nav class="ge-st-nav" :aria-label="resolvedNavLabel">
       <button
         v-for="s in sections"
         :key="s.id"
@@ -53,14 +60,14 @@ function backToMobileList() {
           v-if="s.conflict || s.dirty"
           class="ge-st-dot"
           :class="s.conflict ? 'is-conflict' : 'is-dirty'"
-          :title="s.conflict ? '存在更新冲突' : '有未保存的修改'"
+          :title="s.statusTitle || undefined"
           aria-hidden="true"
         />
       </button>
     </nav>
 
     <!-- Mobile category summary list -->
-    <div class="ge-st-mobile-list" role="list" :aria-label="navLabel">
+    <div class="ge-st-mobile-list" role="list" :aria-label="resolvedNavLabel">
       <button
         v-for="s in sections"
         :key="`m-${s.id}`"
@@ -76,7 +83,7 @@ function backToMobileList() {
             v-if="s.conflict || s.dirty"
             class="ge-st-dot"
             :class="s.conflict ? 'is-conflict' : 'is-dirty'"
-            :title="s.conflict ? '存在更新冲突' : '有未保存的修改'"
+            :title="s.statusTitle || undefined"
             aria-hidden="true"
           />
         </span>
@@ -95,7 +102,7 @@ function backToMobileList() {
         @click="backToMobileList"
       >
         <span class="ms sm" aria-hidden="true">arrow_back</span>
-        <span>{{ backLabel }}</span>
+        <span>{{ resolvedBackLabel }}</span>
       </button>
       <slot />
     </div>
@@ -131,9 +138,9 @@ function backToMobileList() {
   min-height: 36px;
   padding: 7px 12px;
   border: 0;
-  border-radius: var(--ss-radius-md, 10px);
+  border-radius: var(--ge-radius-md);
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 500;
@@ -144,22 +151,22 @@ function backToMobileList() {
 }
 
 .ge-st-nav-item:hover {
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-low);
+  color: var(--ge-fg);
 }
 
 .ge-st-nav-item.active {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg);
   font-weight: 600;
 }
 
 .ge-st-nav-item.is-danger:not(.active) {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .ge-st-nav-item:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--ge-primary);
   outline-offset: -2px;
 }
 
@@ -178,17 +185,17 @@ function backToMobileList() {
 }
 
 .ge-st-dot.is-dirty {
-  background: var(--md-sys-color-warning, #b45309);
+  background: var(--ge-warning);
 }
 
 .ge-st-dot.is-conflict {
-  background: var(--md-sys-color-error, #b91c1c);
+  background: var(--ge-error);
 }
 
 .ge-st-pane {
   width: 100%;
   min-width: 0;
-  border-left: 1px solid var(--ss-line);
+  border-left: 1px solid var(--ge-border);
   padding: 2px 0 12px 32px;
 }
 
@@ -209,7 +216,7 @@ function backToMobileList() {
   .ge-st-mobile-list {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid var(--ss-line);
+    border-top: 1px solid var(--ge-border);
   }
 
   .ge-st-layout.is-mobile-detail .ge-st-mobile-list {
@@ -225,16 +232,16 @@ function backToMobileList() {
     min-height: 52px;
     padding: 13px 2px;
     border: 0;
-    border-bottom: 1px solid var(--ss-line);
+    border-bottom: 1px solid var(--ge-border);
     background: transparent;
-    color: var(--md-sys-color-on-surface);
+    color: var(--ge-fg);
     font-family: inherit;
     text-align: left;
     cursor: pointer;
   }
 
   .ge-st-mobile-row:active {
-    background: var(--md-sys-color-surface-container-low);
+    background: var(--ge-surface-low);
   }
 
   .ge-st-mobile-left {
@@ -256,12 +263,12 @@ function backToMobileList() {
     gap: 4px;
     min-width: 0;
     justify-content: flex-end;
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--ge-fg-muted);
   }
 
   .ge-st-mobile-sum {
     font-size: 13px;
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--ge-fg-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -269,7 +276,7 @@ function backToMobileList() {
   }
 
   .ge-st-mobile-arrow {
-    color: var(--md-sys-color-on-surface-faint);
+    color: var(--ge-fg-faint);
     flex: none;
   }
 
@@ -291,7 +298,7 @@ function backToMobileList() {
     padding: 4px 2px;
     border: 0;
     background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--ge-fg-muted);
     font-family: inherit;
     font-size: 13.5px;
     font-weight: 500;
@@ -299,7 +306,7 @@ function backToMobileList() {
   }
 
   .ge-st-mobile-back:hover {
-    color: var(--md-sys-color-on-surface);
+    color: var(--ge-fg);
   }
 }
 </style>

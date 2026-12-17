@@ -1,8 +1,10 @@
 <script setup>
 import { computed, getCurrentInstance, ref } from 'vue'
+import Avatar from './Avatar.vue'
 import BrandLogo from './BrandLogo.vue'
 import UserMenu from './UserMenu.vue'
 import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
+import { useLocale } from '../utils/locale.js'
 
 const props = defineProps({
   appName: { type: String, required: true },
@@ -17,14 +19,14 @@ const props = defineProps({
   primaryAction: { type: Object, default: null },
   user: { type: Object, default: null },
   accountUrl: { type: String, default: '' },
-  accountLabel: { type: String, default: '账号与设置' },
+  accountLabel: { type: String, default: '' },
   userMenuItems: { type: Array, default: () => [] },
   theme: { type: String, default: 'light' },
   showThemeToggle: { type: Boolean, default: true },
   showBrandSwitcher: { type: Boolean, default: true },
   showLogout: { type: Boolean, default: true },
   showSearch: { type: Boolean, default: false },
-  searchLabel: { type: String, default: '搜索' },
+  searchLabel: { type: String, default: '' },
   searchShortcut: { type: String, default: '⌘K' },
   collapsed: { type: Boolean, default: null },
   defaultCollapsed: { type: Boolean, default: true },
@@ -51,6 +53,10 @@ const emit = defineEmits([
 ])
 
 const instance = getCurrentInstance()
+const locale = useLocale()
+
+const resolvedAccountLabel = computed(() => props.accountLabel || locale.value.shell.accountCenter)
+const resolvedSearchLabel = computed(() => props.searchLabel || locale.value.shell.searchLabel)
 
 function hasListener(...names) {
   const vprops = instance?.vnode?.props
@@ -114,8 +120,6 @@ function formatBadge(badge) {
   return String(badge)
 }
 
-const userInitial = computed(() => String(props.user?.name || '?').trim().slice(0, 1) || '?')
-
 const crumbItems = computed(() => {
   if (Array.isArray(props.breadcrumbs)) {
     return props.breadcrumbs
@@ -177,21 +181,29 @@ defineExpose({ stageEl: contentEl, contentEl })
 <template>
   <div class="ge-shell" :class="{ 'is-collapsed': isCollapsed }">
     <!-- Desktop Collapsible Left Sidebar (fixed 44×40 icon axis: 0px X/Y jump on expand/collapse) -->
-    <aside class="ge-sidebar" aria-label="主导航">
+    <aside class="ge-sidebar" :aria-label="appName">
       <div class="ge-side-head">
         <button
           v-if="showBrandSwitcher"
           type="button"
           class="ge-brand-btn"
-          :title="isCollapsed ? `${appName} · 切换平台` : '切换平台'"
+          :title="isCollapsed ? `${appName} · ${locale.shell.switchPlatform}` : locale.shell.switchPlatform"
           @click="emit('switch-platform')"
         >
-          <span class="ge-slot-ico"><BrandLogo :variant="logo" :size="26" /></span>
+          <span class="ge-slot-ico">
+            <slot name="logo" :size="26">
+              <BrandLogo :variant="logo" :size="26" />
+            </slot>
+          </span>
           <span class="ge-brand-name">{{ appName }}</span>
           <span class="ms ge-brand-caret" aria-hidden="true">unfold_more</span>
         </button>
         <div v-else class="ge-brand-static" :title="appName">
-          <span class="ge-slot-ico"><BrandLogo :variant="logo" :size="26" /></span>
+          <span class="ge-slot-ico">
+            <slot name="logo" :size="26">
+              <BrandLogo :variant="logo" :size="26" />
+            </slot>
+          </span>
           <span class="ge-brand-name">{{ appName }}</span>
         </div>
       </div>
@@ -228,7 +240,7 @@ defineExpose({ stageEl: contentEl, contentEl })
             <span v-if="isCollapsed && formatBadge(item.badge)" class="ge-nav-dot" />
           </span>
           <span class="ge-nav-label">{{ item.label }}</span>
-          <span v-if="formatBadge(item.badge)" class="ge-nav-badge mono-num">{{ formatBadge(item.badge) }}</span>
+          <span v-if="formatBadge(item.badge)" class="ge-nav-badge ge-mono-num">{{ formatBadge(item.badge) }}</span>
         </component>
 
         <template v-if="secondaryNav.length">
@@ -250,7 +262,7 @@ defineExpose({ stageEl: contentEl, contentEl })
               <span v-if="isCollapsed && formatBadge(item.badge)" class="ge-nav-dot" />
             </span>
             <span class="ge-nav-label">{{ item.label }}</span>
-            <span v-if="formatBadge(item.badge)" class="ge-nav-badge mono-num">{{ formatBadge(item.badge) }}</span>
+            <span v-if="formatBadge(item.badge)" class="ge-nav-badge ge-mono-num">{{ formatBadge(item.badge) }}</span>
           </component>
         </template>
 
@@ -276,12 +288,12 @@ defineExpose({ stageEl: contentEl, contentEl })
         <button
           type="button"
           class="ge-collapse-btn"
-          :title="isCollapsed ? '展开侧栏' : '收起侧栏'"
-          :aria-label="isCollapsed ? '展开侧栏' : '收起侧栏'"
+          :title="isCollapsed ? locale.shell.expandSidebar : locale.shell.collapseSidebar"
+          :aria-label="isCollapsed ? locale.shell.expandSidebar : locale.shell.collapseSidebar"
           @click="toggleCollapsed"
         >
           <span class="ge-slot-ico"><span class="ms" aria-hidden="true">{{ isCollapsed ? 'left_panel_open' : 'left_panel_close' }}</span></span>
-          <span class="ge-collapse-label">收起侧栏</span>
+          <span class="ge-collapse-label">{{ locale.shell.collapseSidebar }}</span>
         </button>
       </div>
     </aside>
@@ -294,21 +306,23 @@ defineExpose({ stageEl: contentEl, contentEl })
             v-if="showBrandSwitcher"
             type="button"
             class="ge-mobile-brand"
-            title="切换平台"
+            :title="locale.shell.switchPlatform"
             @click="emit('switch-platform')"
           >
-            <BrandLogo :variant="logo" :size="22" />
+            <slot name="logo" :size="22">
+              <BrandLogo :variant="logo" :size="22" />
+            </slot>
             <span class="ms ge-mobile-caret" aria-hidden="true">unfold_more</span>
           </button>
           <slot name="topbar-left">
-            <nav class="ge-tb-crumbs" aria-label="面包屑导航">
+            <nav class="ge-tb-crumbs" :aria-label="locale.shell.breadcrumbLabel">
               <component
                 :is="resolvedHomeHref ? 'a' : homeInteractive ? 'button' : 'span'"
                 :href="resolvedHomeHref || undefined"
                 :type="!resolvedHomeHref && homeInteractive ? 'button' : undefined"
                 class="ge-tb-app"
                 :class="{ 'is-static': !homeInteractive, 'is-only': !crumbItems.length }"
-                :title="homeInteractive ? `返回${appName}主页` : undefined"
+                :title="homeInteractive ? appName : undefined"
                 @click="onGoHome"
               >
                 {{ appName }}
@@ -340,12 +354,12 @@ defineExpose({ stageEl: contentEl, contentEl })
             v-if="showSearch"
             type="button"
             class="ge-tb-search"
-            :title="`${searchLabel} (${searchShortcut})`"
-            :aria-label="searchLabel"
+            :title="`${resolvedSearchLabel} (${searchShortcut})`"
+            :aria-label="resolvedSearchLabel"
             @click="emit('search')"
           >
             <span class="ms sm" aria-hidden="true">search</span>
-            <span class="ge-tb-search-lbl">{{ searchLabel }}</span>
+            <span class="ge-tb-search-lbl">{{ resolvedSearchLabel }}</span>
             <kbd class="ge-tb-search-kbd">{{ searchShortcut }}</kbd>
           </button>
 
@@ -354,9 +368,9 @@ defineExpose({ stageEl: contentEl, contentEl })
           <button
             v-if="showThemeToggle"
             type="button"
-            class="m3-icon-btn"
-            :title="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
-            :aria-label="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
+            class="ge-icon-btn"
+            :title="theme === 'dark' ? locale.shell.lightMode : locale.shell.darkMode"
+            :aria-label="theme === 'dark' ? locale.shell.lightMode : locale.shell.darkMode"
             @click="emit('toggle-theme')"
           >
             <span class="ms" aria-hidden="true">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
@@ -366,7 +380,7 @@ defineExpose({ stageEl: contentEl, contentEl })
             v-if="user && (showLogout || accountUrl || userMenuItems.length)"
             :user="user"
             :account-url="accountUrl"
-            :account-label="accountLabel"
+            :account-label="resolvedAccountLabel"
             :items="userMenuItems"
             :show-logout="showLogout"
             @select="emit('user-menu-select', $event)"
@@ -379,8 +393,7 @@ defineExpose({ stageEl: contentEl, contentEl })
             class="ge-user-chip"
             @click="emit('user-click')"
           >
-            <img v-if="user.avatar" :src="user.avatar" referrerpolicy="no-referrer" alt="" class="ge-user-ava" />
-            <span v-else class="ge-user-ava ph">{{ userInitial }}</span>
+            <Avatar :src="user.avatar" :name="user.name" :size="26" />
             <span class="ge-user-meta">
               <span class="ge-user-name">{{ user.name }}</span>
               <span v-if="user.roleLabel" class="ge-user-role">{{ user.roleLabel }}</span>
@@ -398,8 +411,8 @@ defineExpose({ stageEl: contentEl, contentEl })
       </main>
     </div>
 
-    <!-- Mobile Bottom M3 Navigation Bar -->
-    <nav v-if="mobileNav.length" class="ge-mobile-nav" aria-label="底部导航">
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav v-if="mobileNav.length" class="ge-mobile-nav" :aria-label="appName">
       <component
         :is="item.href ? 'a' : 'button'"
         v-for="item in mobileNav"
@@ -413,7 +426,7 @@ defineExpose({ stageEl: contentEl, contentEl })
       >
         <span class="ge-mob-pill">
           <span class="ms" aria-hidden="true">{{ item.icon }}</span>
-          <span v-if="formatBadge(item.badge)" class="ge-mob-badge mono-num">{{ formatBadge(item.badge) }}</span>
+          <span v-if="formatBadge(item.badge)" class="ge-mob-badge ge-mono-num">{{ formatBadge(item.badge) }}</span>
         </span>
         <span class="ge-mob-label">{{ item.shortLabel || item.label }}</span>
       </component>
@@ -428,8 +441,8 @@ defineExpose({ stageEl: contentEl, contentEl })
   --ge-ico-slot: 44px;
   min-height: 100dvh;
   display: flex;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-bg);
+  color: var(--ge-fg);
 }
 .ge-shell.is-collapsed {
   --ge-side-w: 64px;
@@ -445,9 +458,9 @@ defineExpose({ stageEl: contentEl, contentEl })
   display: flex;
   flex-direction: column;
   padding: 12px 10px;
-  background: var(--md-sys-color-surface-container-lowest);
-  border-right: 1px solid var(--ss-line);
-  transition: width 0.2s var(--ss-ease);
+  background: var(--ge-surface-lowest);
+  border-right: 1px solid var(--ge-border);
+  transition: width 0.2s var(--ge-ease);
   z-index: 40;
   overflow-x: hidden;
 }
@@ -474,9 +487,10 @@ defineExpose({ stageEl: contentEl, contentEl })
   width: 100%;
   height: var(--ge-row-h);
   padding: 0;
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ge-radius-md);
   border: 1px solid transparent;
   background: transparent;
+  color: var(--ge-fg);
   display: flex;
   align-items: center;
   gap: 0;
@@ -489,7 +503,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: background-color 0.15s ease;
 }
 .ge-brand-btn:hover {
-  background: var(--ss-hover);
+  background: var(--ge-hover);
 }
 .ge-brand-name {
   flex: 1;
@@ -508,7 +522,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   width: 17px;
   height: 17px;
   margin-right: 8px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   flex: none;
   transition: opacity 0.14s ease;
 }
@@ -522,10 +536,10 @@ defineExpose({ stageEl: contentEl, contentEl })
   width: 100%;
   height: var(--ge-row-h);
   padding: 0;
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ge-radius-md);
   border: none;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--ge-primary);
+  color: var(--ge-on-primary);
   font-size: 13.5px;
   font-weight: 600;
   display: flex;
@@ -536,7 +550,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 .ge-primary-cta:hover {
-  background: var(--md-sys-color-primary-hover);
+  background: var(--ge-primary-hover);
 }
 .ge-primary-cta:active {
   transform: scale(0.98);
@@ -567,10 +581,10 @@ defineExpose({ stageEl: contentEl, contentEl })
   height: var(--ge-row-h);
   flex: none;
   padding: 0;
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ge-radius-md);
   border: none;
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   font-size: 13.5px;
   font-weight: 500;
   display: flex;
@@ -583,13 +597,13 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .ge-nav-item:hover:not(.active) {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 .ge-nav-item.active,
 .ge-nav-item.active:hover {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg);
   font-weight: 600;
 }
 .ge-nav-item.active .ge-nav-ico {
@@ -614,9 +628,9 @@ defineExpose({ stageEl: contentEl, contentEl })
   min-width: 19px;
   padding: 0 6px;
   margin-right: 10px;
-  border-radius: var(--ss-radius-pill);
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-surface-highest);
+  color: var(--ge-fg);
   font-size: 11px;
   font-weight: 600;
   display: inline-flex;
@@ -632,12 +646,12 @@ defineExpose({ stageEl: contentEl, contentEl })
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--md-sys-color-primary);
+  background: var(--ge-primary);
 }
 .ge-side-divider {
   height: 1px;
   flex: none;
-  background: var(--ss-line);
+  background: var(--ge-border);
   margin: 6px 6px;
 }
 
@@ -652,20 +666,20 @@ defineExpose({ stageEl: contentEl, contentEl })
   pointer-events: none;
 }
 .ge-shell.is-collapsed .ge-nav-item:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 .ge-shell.is-collapsed .ge-nav-item.active,
 .ge-shell.is-collapsed .ge-nav-item.active:hover {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg);
 }
 
 /* Sidebar footer */
 .ge-side-foot {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -676,10 +690,10 @@ defineExpose({ stageEl: contentEl, contentEl })
   height: var(--ge-row-h);
   flex: none;
   padding: 0;
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ge-radius-md);
   border: none;
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   font-size: 13px;
   font-weight: 500;
   display: flex;
@@ -692,8 +706,8 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .ge-collapse-btn:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 .ge-collapse-btn .ms {
   font-size: 20px;
@@ -729,9 +743,9 @@ defineExpose({ stageEl: contentEl, contentEl })
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
+  background: color-mix(in srgb, var(--ge-bg) 88%, transparent);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 .ge-tb-left,
 .ge-tb-right {
@@ -746,7 +760,7 @@ defineExpose({ stageEl: contentEl, contentEl })
 .ge-tb-right > :deep(*) {
   margin-left: 0 !important;
 }
-.ge-topbar > .ge-tb-right > .m3-icon-btn .ms {
+.ge-topbar > .ge-tb-right > .ge-icon-btn .ms {
   font-size: 20px;
   width: 20px;
   height: 20px;
@@ -754,10 +768,10 @@ defineExpose({ stageEl: contentEl, contentEl })
 .ge-tb-search {
   height: 32px;
   padding: 0 9px 0 10px;
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
+  color: var(--ge-fg-muted);
   font-size: 12.5px;
   display: inline-flex;
   align-items: center;
@@ -767,9 +781,9 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 .ge-tb-search:hover {
-  border-color: var(--ss-line-strong);
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 .ge-tb-search-kbd {
   font-family: inherit;
@@ -777,9 +791,9 @@ defineExpose({ stageEl: contentEl, contentEl })
   font-weight: 500;
   padding: 1px 5px;
   border-radius: 5px;
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface-faint);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface);
+  color: var(--ge-fg-faint);
   line-height: 1.2;
 }
 .ge-tb-crumbs {
@@ -797,12 +811,12 @@ defineExpose({ stageEl: contentEl, contentEl })
   height: 28px;
   padding: 0 6px;
   margin: 0 -6px;
-  border-radius: var(--ss-radius-sm);
+  border-radius: var(--ge-radius-sm);
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
   line-height: 28px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -810,8 +824,8 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .ge-tb-app:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 .ge-tb-app.is-static {
   cursor: default;
@@ -824,12 +838,12 @@ defineExpose({ stageEl: contentEl, contentEl })
   height: 28px;
   padding: 0 6px;
   margin: 0 -6px;
-  border-radius: var(--ss-radius-sm);
+  border-radius: var(--ge-radius-sm);
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
   line-height: 28px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   text-decoration: none;
   white-space: nowrap;
   max-width: 220px;
@@ -841,8 +855,8 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .ge-tb-crumb:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 .ge-tb-crumb.is-static {
   cursor: default;
@@ -853,7 +867,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   align-items: center;
   height: 28px;
   line-height: 28px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   font-size: 14px;
   user-select: none;
   flex: none;
@@ -866,7 +880,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -877,26 +891,27 @@ defineExpose({ stageEl: contentEl, contentEl })
   gap: 2px;
   padding: 4px 6px;
   border: none;
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ge-radius-md);
   background: transparent;
   cursor: pointer;
   flex: none;
 }
 .ge-mobile-brand:hover {
-  background: var(--ss-hover);
+  background: var(--ge-hover);
 }
 .ge-mobile-caret {
   font-size: 16px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
-/* User chip */
+/* User chip fallback (when UserMenu is hidden) */
 .ge-user-chip {
   height: 34px;
   padding: 0 10px 0 4px;
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container);
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface);
+  color: var(--ge-fg);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -906,24 +921,8 @@ defineExpose({ stageEl: contentEl, contentEl })
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .ge-user-chip:hover {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-high);
-}
-.ge-user-ava {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: none;
-}
-.ge-user-ava.ph {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
+  border-color: var(--ge-border-strong);
+  background: var(--ge-surface-high);
 }
 .ge-user-meta {
   display: inline-flex;
@@ -940,15 +939,9 @@ defineExpose({ stageEl: contentEl, contentEl })
 .ge-user-role {
   font-size: 11px;
   padding: 1px 6px;
-  border-radius: var(--ss-radius-pill);
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface-variant);
-}
-.ge-user-out {
-  font-size: 16px;
-  width: 16px;
-  height: 16px;
-  color: var(--md-sys-color-on-surface-faint);
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-surface-highest);
+  color: var(--ge-fg-muted);
 }
 
 /* Main content */
@@ -1001,8 +994,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   .ge-user-chip {
     padding: 3px;
   }
-  .ge-user-meta,
-  .ge-user-out {
+  .ge-user-meta {
     display: none;
   }
   .ge-main.padded {
@@ -1018,16 +1010,16 @@ defineExpose({ stageEl: contentEl, contentEl })
     align-items: stretch;
     justify-content: space-around;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent);
+    background: color-mix(in srgb, var(--ge-surface-lowest) 94%, transparent);
     backdrop-filter: blur(12px);
-    border-top: 1px solid var(--ss-line);
+    border-top: 1px solid var(--ge-border);
   }
   .ge-mob-item {
     flex: 1;
     min-width: 0;
     border: none;
     background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--ge-fg-muted);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1037,21 +1029,21 @@ defineExpose({ stageEl: contentEl, contentEl })
     text-decoration: none;
   }
   .ge-mob-item.active {
-    color: var(--md-sys-color-on-surface);
+    color: var(--ge-fg);
     font-weight: 600;
   }
   .ge-mob-pill {
     position: relative;
     width: 48px;
     height: 28px;
-    border-radius: var(--ss-radius-pill);
+    border-radius: var(--ge-radius-pill);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     transition: background-color 0.15s ease;
   }
   .ge-mob-item.active .ge-mob-pill {
-    background: var(--md-sys-color-surface-container-high);
+    background: var(--ge-surface-high);
   }
   .ge-mob-item.active .ge-mob-pill .ms {
     font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
@@ -1063,9 +1055,9 @@ defineExpose({ stageEl: contentEl, contentEl })
     min-width: 15px;
     height: 15px;
     padding: 0 4px;
-    border-radius: var(--ss-radius-pill);
-    background: var(--md-sys-color-error);
-    color: #ffffff;
+    border-radius: var(--ge-radius-pill);
+    background: var(--ge-error);
+    color: var(--ge-on-alert);
     font-size: 10px;
     font-weight: 700;
     display: inline-flex;

@@ -1,22 +1,33 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { backdropClose } from '../utils/backdropClose.js'
 import { filterCommandItems, groupCommandItems } from '../utils/commandPalette.js'
+import { closeActivePopover } from '../utils/floatingPopover.js'
+import { useLocale } from '../utils/locale.js'
+import { pushModal } from '../utils/modalStack.js'
 
 const props = defineProps({
   open: { type: Boolean, default: undefined },
   items: { type: Array, default: () => [] },
-  placeholder: { type: String, default: '搜索项目、页面或切换平台…' },
-  emptyText: { type: String, default: '未找到匹配结果' },
+  placeholder: { type: String, default: '' },
+  emptyText: { type: String, default: '' },
   shortcut: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:open', 'select', 'close'])
+const locale = useLocale()
+const vBackdropClose = backdropClose
+
+const resolvedPlaceholder = computed(() => props.placeholder || locale.value.commandPalette.placeholder)
+const resolvedEmptyText = computed(() => props.emptyText || locale.value.commandPalette.empty)
 
 const internalOpen = ref(false)
 const query = ref('')
 const activeIndex = ref(0)
+const panelEl = ref(null)
 const inputEl = ref(null)
 const listEl = ref(null)
+let popModal = null
 
 const isOpen = computed({
   get: () => (props.open !== undefined ? props.open : internalOpen.value),
@@ -74,16 +85,12 @@ function onInputKeydown(e) {
     choose(filtered.value[activeIndex.value])
   } else if (e.key === 'Escape') {
     e.preventDefault()
+    e.stopPropagation()
     closePalette()
   }
 }
 
 function onGlobalKeydown(e) {
-  if (e.key === 'Escape' && isOpen.value) {
-    e.preventDefault()
-    closePalette()
-    return
-  }
   if (!props.shortcut) return
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key || '').toLowerCase() === 'k') {
     e.preventDefault()
@@ -91,17 +98,42 @@ function onGlobalKeydown(e) {
   }
 }
 
+function enterModal() {
+  if (popModal) return
+  closeActivePopover()
+  popModal = pushModal({
+    onEscape: closePalette,
+    lockScroll: true,
+    container: () => panelEl.value,
+    restoreFocus: true,
+  })
+}
+
+function leaveModal() {
+  popModal?.()
+  popModal = null
+}
+
 watch(query, () => {
   activeIndex.value = 0
 })
 
-watch(isOpen, (val) => {
-  if (val) {
-    query.value = ''
-    activeIndex.value = 0
-    nextTick(() => inputEl.value?.focus())
-  }
-})
+watch(
+  isOpen,
+  (val) => {
+    if (val) {
+      query.value = ''
+      activeIndex.value = 0
+      enterModal()
+      nextTick(() => {
+        if (isOpen.value) inputEl.value?.focus()
+      })
+    } else {
+      leaveModal()
+    }
+  },
+  { immediate: true },
+)
 
 onMounted(() => {
   window.addEventListener('keydown', onGlobalKeydown)
@@ -109,6 +141,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKeydown)
+  leaveModal()
 })
 
 defineExpose({ open: openPalette, close: closePalette })
@@ -116,8 +149,21 @@ defineExpose({ open: openPalette, close: closePalette })
 
 <template>
   <Teleport to="body">
-    <div v-if="isOpen" class="ge-cmd-backdrop" role="dialog" aria-modal="true" aria-label="快捷搜索" @mousedown.self="closePalette">
-      <div class="ge-cmd-panel" @keydown="onInputKeydown">
+    <div
+      v-if="isOpen"
+      class="ge-cmd-backdrop"
+      v-backdrop-close="closePalette"
+    >
+      <div
+        ref="panelEl"
+        tabindex="-1"
+        class="ge-cmd-panel"
+        data-ge-modal
+        role="dialog"
+        aria-modal="true"
+        :aria-label="locale.shell.searchLabel"
+        @keydown="onInputKeydown"
+      >
         <div class="ge-cmd-head">
           <span class="ms ge-cmd-search-ic" aria-hidden="true">search</span>
           <input
@@ -125,18 +171,24 @@ defineExpose({ open: openPalette, close: closePalette })
             v-model="query"
             type="text"
             class="ge-cmd-input"
-            :placeholder="placeholder"
+            :placeholder="resolvedPlaceholder"
             autocomplete="off"
             spellcheck="false"
           />
-          <button v-if="query" type="button" class="ge-cmd-clear" aria-label="清空搜索" @click="query = ''; inputEl?.focus()">
+          <button
+            v-if="query"
+            type="button"
+            class="ge-cmd-clear"
+            :aria-label="locale.search.clear"
+            @click="query = ''; inputEl?.focus()"
+          >
             <span class="ms sm" aria-hidden="true">close</span>
           </button>
           <kbd class="ge-cmd-kbd">ESC</kbd>
         </div>
 
         <div ref="listEl" class="ge-cmd-body">
-          <div v-if="!filtered.length" class="ge-cmd-empty">{{ emptyText }}</div>
+          <div v-if="!filtered.length" class="ge-cmd-empty">{{ resolvedEmptyText }}</div>
           <template v-else>
             <div v-for="group in grouped" :key="group.name || '__default'" class="ge-cmd-group">
               <div v-if="group.name" class="ge-cmd-group-title">{{ group.name }}</div>
@@ -163,8 +215,9 @@ defineExpose({ open: openPalette, close: closePalette })
         </div>
 
         <div class="ge-cmd-foot">
-          <span><kbd class="ge-cmd-kbd">↑</kbd> <kbd class="ge-cmd-kbd">↓</kbd> 选择</span>
-          <span><kbd class="ge-cmd-kbd">↵</kbd> 打开</span>
+          <span><kbd class="ge-cmd-kbd">↑</kbd> <kbd class="ge-cmd-kbd">↓</kbd> {{ locale.commandPalette.hintSelect }}</span>
+          <span><kbd class="ge-cmd-kbd">↵</kbd> {{ locale.commandPalette.hintConfirm }}</span>
+          <span><kbd class="ge-cmd-kbd">ESC</kbd> {{ locale.commandPalette.hintClose }}</span>
         </div>
       </div>
     </div>
@@ -180,30 +233,33 @@ defineExpose({ open: openPalette, close: closePalette })
   align-items: flex-start;
   justify-content: center;
   padding: min(14vh, 110px) 16px 24px;
-  background: var(--ss-scrim, rgba(0, 0, 0, 0.42));
-  backdrop-filter: blur(2px);
+  background: var(--ge-scrim);
+  backdrop-filter: blur(4px);
 }
 .ge-cmd-panel {
   width: min(580px, 100%);
   max-height: min(520px, 76vh);
   display: flex;
   flex-direction: column;
-  background: var(--md-sys-color-surface-container-high, var(--md-sys-color-surface));
-  color: var(--md-sys-color-on-surface);
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-xl, 16px);
-  box-shadow: var(--ss-shadow-lg, 0 20px 50px rgba(0, 0, 0, 0.24));
+  background: var(--ge-surface-raised);
+  color: var(--ge-fg);
+  border: 1px solid var(--ge-border-strong);
+  border-radius: var(--ge-radius-xl);
+  box-shadow: var(--ge-shadow-float);
   overflow: hidden;
+}
+.ge-cmd-panel:focus {
+  outline: none;
 }
 .ge-cmd-head {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 .ge-cmd-search-ic {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   flex-shrink: 0;
 }
 .ge-cmd-input {
@@ -213,7 +269,7 @@ defineExpose({ open: openPalette, close: closePalette })
   outline: none;
   box-shadow: none;
   background: transparent;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-size: 14.5px;
   line-height: 1.4;
 }
@@ -224,7 +280,7 @@ defineExpose({ open: openPalette, close: closePalette })
   box-shadow: none;
 }
 .ge-cmd-input::placeholder {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-cmd-clear {
   width: 26px;
@@ -232,24 +288,24 @@ defineExpose({ open: openPalette, close: closePalette })
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   display: grid;
   place-items: center;
   cursor: pointer;
 }
 .ge-cmd-clear:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 .ge-cmd-kbd {
-  font-family: inherit;
+  font-family: var(--ge-font-mono);
   font-size: 11px;
   font-weight: 500;
   padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-sm);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface);
+  color: var(--ge-fg-muted);
   line-height: 1.2;
 }
 .ge-cmd-body {
@@ -261,18 +317,18 @@ defineExpose({ open: openPalette, close: closePalette })
   padding: 36px 16px;
   text-align: center;
   font-size: 13px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-cmd-group + .ge-cmd-group {
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
 }
 .ge-cmd-group-title {
   padding: 4px 10px 6px;
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-cmd-item {
   width: 100%;
@@ -281,23 +337,23 @@ defineExpose({ open: openPalette, close: closePalette })
   gap: 10px;
   padding: 9px 10px;
   border: none;
-  border-radius: var(--ss-radius-md, 10px);
+  border-radius: var(--ge-radius-md);
   background: transparent;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   text-align: left;
   cursor: pointer;
   transition: background 0.1s ease;
 }
 .ge-cmd-item.active {
-  background: var(--ss-hover);
+  background: var(--ge-hover);
 }
 .ge-cmd-item-ic {
   font-size: 18px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   flex-shrink: 0;
 }
 .ge-cmd-item.active .ge-cmd-item-ic {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-cmd-item-main {
   flex: 1;
@@ -315,7 +371,7 @@ defineExpose({ open: openPalette, close: closePalette })
 }
 .ge-cmd-item-sub {
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -323,13 +379,13 @@ defineExpose({ open: openPalette, close: closePalette })
 .ge-cmd-item-badge {
   font-size: 11px;
   padding: 2px 8px;
-  border-radius: var(--ss-radius-pill, 999px);
-  border: 1px solid var(--ss-line);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border);
+  color: var(--ge-fg-muted);
   flex-shrink: 0;
 }
 .ge-cmd-ext {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   flex-shrink: 0;
 }
 .ge-cmd-foot {
@@ -337,8 +393,8 @@ defineExpose({ open: openPalette, close: closePalette })
   align-items: center;
   gap: 14px;
   padding: 8px 14px;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 </style>

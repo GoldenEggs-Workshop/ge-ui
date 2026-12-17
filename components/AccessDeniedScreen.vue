@@ -1,34 +1,47 @@
 <script setup>
+import { computed } from 'vue'
+import Avatar from './Avatar.vue'
 import BrandLogo from './BrandLogo.vue'
+import { useLocale } from '../utils/locale.js'
 
-defineProps({
+const props = defineProps({
   logo: { type: String, default: 'grid' },
-  title: { type: String, default: '暂无访问权限' },
-  message: { type: String, default: '当前账号尚未开通本平台权限，请联系管理员处理。' },
+  title: { type: String, default: '' },
+  message: { type: String, default: undefined },
   user: { type: Object, default: null },
   platforms: { type: Array, default: () => [] },
   accountUrl: { type: String, default: '' },
-  accountLabel: { type: String, default: '账号中心' },
+  accountLabel: { type: String, default: '' },
+  logoutLabel: { type: String, default: '' },
   showLogout: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['logout', 'select-platform'])
+const locale = useLocale()
+
+const resolvedTitle = computed(() => props.title || locale.value.accessDenied.title)
+const resolvedMessage = computed(() =>
+  props.message !== undefined ? props.message : locale.value.accessDenied.message,
+)
+const resolvedAccountLabel = computed(() => props.accountLabel || locale.value.accessDenied.accountLabel)
+const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.accessDenied.logoutLabel)
 </script>
 
 <template>
   <main class="ge-deny-wrap">
-    <section class="m3-card ge-deny-card" aria-label="访问受限">
+    <section class="ge-card ge-deny-card" :aria-label="resolvedTitle">
       <div class="ge-deny-head">
         <div class="ge-deny-mark">
-          <BrandLogo :variant="logo" :size="34" />
+          <slot name="logo" :size="34">
+            <BrandLogo :variant="logo" :size="34" />
+          </slot>
         </div>
-        <h1 class="ge-deny-title">{{ title }}</h1>
-        <p v-if="message" class="ge-deny-msg">{{ message }}</p>
+        <h1 class="ge-deny-title">{{ resolvedTitle }}</h1>
+        <p v-if="resolvedMessage" class="ge-deny-msg">{{ resolvedMessage }}</p>
       </div>
 
       <div v-if="user?.name" class="ge-deny-user">
-        <img v-if="user.avatar" :src="user.avatar" referrerpolicy="no-referrer" alt="" class="ge-deny-avatar" />
-        <span v-else class="ge-deny-avatar">{{ user.name.slice(0, 1) }}</span>
+        <Avatar :src="user.avatar" :name="user.name" :size="22" />
         <span class="ge-deny-uname">{{ user.name }}</span>
       </div>
 
@@ -55,18 +68,18 @@ const emit = defineEmits(['logout', 'select-platform'])
       <slot />
 
       <div class="ge-deny-actions">
-        <a v-if="accountUrl" :href="accountUrl" class="m3-btn filled ge-deny-btn">
+        <a v-if="accountUrl" :href="accountUrl" class="ge-btn filled ge-deny-btn">
           <span class="ms sm" aria-hidden="true">manage_accounts</span>
-          <span>{{ accountLabel }}</span>
+          <span>{{ resolvedAccountLabel }}</span>
         </a>
         <button
           v-if="showLogout"
           type="button"
-          class="m3-btn outlined ge-deny-btn"
+          class="ge-btn outlined ge-deny-btn"
           @click="emit('logout')"
         >
           <span class="ms sm" aria-hidden="true">logout</span>
-          <span>退出登录</span>
+          <span>{{ resolvedLogoutLabel }}</span>
         </button>
       </div>
     </section>
@@ -80,15 +93,15 @@ const emit = defineEmits(['logout', 'select-platform'])
   align-items: center;
   justify-content: center;
   padding: 24px 18px;
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--ge-surface-low);
 }
 .ge-deny-card {
   width: 100%;
   max-width: 420px;
   padding: 30px 26px 26px;
-  border-radius: var(--ss-radius-xl);
-  background: var(--ss-raised);
-  box-shadow: var(--ss-shadow-lift);
+  border-radius: var(--ge-radius-xl);
+  background: var(--ge-surface-raised);
+  box-shadow: var(--ge-shadow-lift);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -103,9 +116,9 @@ const emit = defineEmits(['logout', 'select-platform'])
 .ge-deny-mark {
   width: 52px;
   height: 52px;
-  border-radius: var(--ss-radius-lg);
-  background: var(--md-sys-color-surface-container);
-  border: 1px solid var(--ss-line);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface);
+  border: 1px solid var(--ge-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -117,41 +130,29 @@ const emit = defineEmits(['logout', 'select-platform'])
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.02em;
+  color: var(--ge-fg);
 }
 .ge-deny-msg {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-deny-user {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--ss-radius-pill);
-  background: var(--md-sys-color-surface-container);
-  border: 1px solid var(--ss-line);
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-surface);
+  border: 1px solid var(--ge-border);
   align-self: center;
-}
-.ge-deny-avatar {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font-size: 11px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
 }
 .ge-deny-uname {
   font-size: 13px;
   font-weight: 500;
+  color: var(--ge-fg);
 }
 .ge-deny-list {
   display: flex;
@@ -163,23 +164,23 @@ const emit = defineEmits(['logout', 'select-platform'])
   align-items: center;
   gap: 12px;
   padding: 11px 13px;
-  border-radius: var(--ss-radius-lg);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
-  color: inherit;
+  border-radius: var(--ge-radius-lg);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
+  color: var(--ge-fg);
   text-decoration: none;
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 .ge-deny-plat:hover {
-  background: var(--md-sys-color-surface-container);
-  border-color: var(--ss-line-strong);
+  background: var(--ge-surface);
+  border-color: var(--ge-border-strong);
 }
 .ge-deny-plat-ico {
   width: 36px;
   height: 36px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-bg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -198,11 +199,11 @@ const emit = defineEmits(['logout', 'select-platform'])
 }
 .ge-deny-plat-desc {
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-deny-plat-go {
   font-size: 17px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 .ge-deny-actions {
   display: flex;

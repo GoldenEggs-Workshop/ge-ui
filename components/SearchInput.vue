@@ -1,17 +1,22 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useLocale } from '../utils/locale.js'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
-  placeholder: { type: String, default: '搜索…' },
+  placeholder: { type: String, default: '' },
   size: { type: String, default: 'sm' }, // 'sm' | 'md'
   width: { type: String, default: '' },
-  ariaLabel: { type: String, default: '搜索' },
+  ariaLabel: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'clear'])
+const locale = useLocale()
 const inputRef = ref(null)
+
+const resolvedPlaceholder = computed(() => props.placeholder || locale.value.search.placeholder)
+const resolvedAriaLabel = computed(() => props.ariaLabel || locale.value.common.search)
 
 function onInput(e) {
   emit('update:modelValue', e.target.value)
@@ -41,8 +46,8 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
       type="text"
       class="ge-search-in"
       :value="modelValue"
-      :placeholder="placeholder"
-      :aria-label="ariaLabel"
+      :placeholder="resolvedPlaceholder"
+      :aria-label="resolvedAriaLabel"
       :disabled="disabled"
       @input="onInput"
       @keydown="onKeydown"
@@ -51,7 +56,7 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
       v-if="modelValue && !disabled"
       type="button"
       class="ge-search-clear"
-      aria-label="清空搜索"
+      :aria-label="locale.search.clear"
       @click="clear"
     >
       <span class="ms" aria-hidden="true">close</span>
@@ -61,16 +66,17 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
 
 <style scoped>
 .ge-search {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 32px;
   min-width: 180px;
   padding: 0 8px 0 10px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-lowest);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border-strong);
+  background: var(--ge-surface-lowest);
+  color: var(--ge-fg);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .ge-search.size-md {
@@ -78,8 +84,8 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
   padding: 0 10px 0 12px;
 }
 .ge-search:focus-within {
-  border-color: var(--md-sys-color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+  border-color: var(--ge-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ge-primary) 12%, transparent);
 }
 .ge-search.disabled {
   opacity: 0.55;
@@ -87,7 +93,7 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
 }
 .ge-search-ico {
   font-size: 16px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   flex: none;
 }
 .ge-search-in {
@@ -109,7 +115,7 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
   box-shadow: none;
 }
 .ge-search-in::placeholder {
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 .ge-search-clear {
   width: 20px;
@@ -118,7 +124,7 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -127,8 +133,12 @@ defineExpose({ focus: () => inputRef.value?.focus?.() })
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 .ge-search-clear:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
+}
+.ge-search-clear:focus-visible {
+  outline: 2px solid var(--ge-primary);
+  outline-offset: 1px;
 }
 .ge-search-clear .ms {
   font-size: 14px;

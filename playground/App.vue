@@ -4,6 +4,7 @@ import pkg from '../package.json'
 import {
   BrandLogo,
   CommandPalette,
+  ConfigProvider,
   ConfirmDialog,
   PageTransition,
   SideSheet,
@@ -15,6 +16,7 @@ import { DOC_GROUPS, FLAT_NAV_ITEMS, buildPaletteItems, findNavItem } from './na
 
 const PAGE_COMPONENTS = {
   guide: defineAsyncComponent(() => import('./pages/GuideOverviewPage.vue')),
+  primitives: defineAsyncComponent(() => import('./pages/PrimitivesPage.vue')),
   forms: defineAsyncComponent(() => import('./pages/FormControlsPage.vue')),
   layout: defineAsyncComponent(() => import('./pages/NavigationLayoutPage.vue')),
   overlays: defineAsyncComponent(() => import('./pages/OverlaysFeedbackPage.vue')),
@@ -31,6 +33,7 @@ const ACCENT_PRESETS = [
 ]
 
 const { theme, toggleTheme } = useTheme('ge_ui_docs_theme')
+const locale = ref('zh-CN')
 const accent = ref('mono')
 const paletteOpen = ref(false)
 const mobileNavOpen = ref(false)
@@ -71,13 +74,13 @@ watch(
     const preset = ACCENT_PRESETS.find((p) => p.key === a) || ACCENT_PRESETS[0]
     const style = document.documentElement.style
     if (preset.primary) {
-      style.setProperty('--md-sys-color-primary', preset.primary)
-      style.setProperty('--md-sys-color-primary-hover', preset.hover)
-      style.setProperty('--md-sys-color-on-primary', preset.onPrimary)
+      style.setProperty('--ge-primary', preset.primary)
+      style.setProperty('--ge-primary-hover', preset.hover)
+      style.setProperty('--ge-on-primary', preset.onPrimary)
     } else {
-      style.removeProperty('--md-sys-color-primary')
-      style.removeProperty('--md-sys-color-primary-hover')
-      style.removeProperty('--md-sys-color-on-primary')
+      style.removeProperty('--ge-primary')
+      style.removeProperty('--ge-primary-hover')
+      style.removeProperty('--ge-on-primary')
     }
   },
   { immediate: true },
@@ -96,157 +99,184 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ToastStack />
-  <ConfirmDialog />
-  <CommandPalette
-    v-model:open="paletteOpen"
-    :items="paletteItems"
-    placeholder="搜索组件、Token、指南或工具函数…"
-    empty-text="未找到匹配的组件或文档"
-  />
+  <ConfigProvider :locale="locale">
+    <ToastStack />
+    <ConfirmDialog />
+    <CommandPalette
+      v-model:open="paletteOpen"
+      :items="paletteItems"
+      :placeholder="locale === 'en-US' ? 'Search components, tokens, guides…' : '搜索组件、Token、指南或工具函数…'"
+      :empty-text="locale === 'en-US' ? 'No matching component or guide' : '未找到匹配的组件或文档'"
+    />
 
-  <div class="docs-shell">
-    <header class="docs-topbar">
-      <div class="docs-topbar-inner">
-        <div class="docs-topbar-left">
-          <button
-            type="button"
-            class="m3-icon-btn sm docs-mobile-menu-btn"
-            aria-label="打开文档目录"
-            @click="mobileNavOpen = true"
-          >
-            <span class="ms" aria-hidden="true">menu</span>
-          </button>
-
-          <a href="#/getting-started" class="docs-brand" @click.prevent="navigate('getting-started')">
-            <BrandLogo variant="grid" :size="22" />
-            <strong>@goldeneggs/ui</strong>
-            <span class="docs-ver mono">v{{ pkg.version }}</span>
-          </a>
-        </div>
-
-        <div class="docs-topbar-right">
-          <button
-            type="button"
-            class="docs-search-trigger"
-            @click="paletteOpen = true"
-          >
-            <span class="ms sm" aria-hidden="true">search</span>
-            <span class="docs-search-placeholder">搜索组件 / 指南…</span>
-            <kbd class="doc-kbd">⌘K</kbd>
-          </button>
-
-          <div class="docs-accent-group" role="group" aria-label="品牌强调色预览">
+    <div class="docs-shell">
+      <header class="docs-topbar">
+        <div class="docs-topbar-inner">
+          <div class="docs-topbar-left">
             <button
-              v-for="p in ACCENT_PRESETS"
-              :key="p.key"
               type="button"
-              class="docs-accent-dot"
-              :class="{ active: accent === p.key }"
-              :title="`品牌色：${p.label}`"
-              :aria-label="`品牌色：${p.label}`"
-              :aria-pressed="accent === p.key"
-              @click="accent = p.key"
+              class="ge-icon-btn sm docs-mobile-menu-btn"
+              aria-label="打开文档目录"
+              @click="mobileNavOpen = true"
             >
-              <span class="docs-accent-swatch" :style="{ background: p.swatch }" />
+              <span class="ms" aria-hidden="true">menu</span>
             </button>
+
+            <a href="#/getting-started" class="docs-brand" @click.prevent="navigate('getting-started')">
+              <BrandLogo variant="grid" :size="22" />
+              <strong>@goldeneggs/ui</strong>
+              <span class="docs-ver ge-mono">v{{ pkg.version }}</span>
+            </a>
           </div>
 
-          <button
-            type="button"
-            class="m3-icon-btn sm"
-            :title="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
-            :aria-label="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
-            @click="toggleTheme"
-          >
-            <span class="ms" aria-hidden="true">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
-          </button>
+          <div class="docs-topbar-right">
+            <button
+              type="button"
+              class="docs-search-trigger"
+              @click="paletteOpen = true"
+            >
+              <span class="ms sm" aria-hidden="true">search</span>
+              <span class="docs-search-placeholder">搜索组件 / 指南…</span>
+              <kbd class="doc-kbd">⌘K</kbd>
+            </button>
 
-          <a
-            href="https://github.com/GoldenEggs-Workshop/ge-ui"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="m3-btn outlined sm docs-gh-link"
-          >
-            <span>GitHub</span>
-            <span class="ms sm" aria-hidden="true">open_in_new</span>
-          </a>
-        </div>
-      </div>
-    </header>
-
-    <div class="docs-body">
-      <aside class="docs-sidebar" aria-label="组件文档目录">
-        <div class="docs-sidebar-summary">
-          <span>{{ FLAT_NAV_ITEMS.length }} 篇文档</span>
-          <span>45 个组件</span>
-        </div>
-
-        <nav class="docs-nav">
-          <div v-for="group in DOC_GROUPS" :key="group.key" class="docs-nav-group">
-            <div class="docs-nav-heading">
-              <span class="ms sm" aria-hidden="true">{{ group.icon }}</span>
-              <span>{{ group.label }}</span>
+            <div class="docs-locale-switch" role="group" aria-label="组件语言包切换（ConfigProvider）">
+              <button
+                type="button"
+                class="docs-locale-btn"
+                :class="{ active: locale === 'zh-CN' }"
+                :aria-pressed="locale === 'zh-CN'"
+                title="切换全库内置文案为简体中文"
+                @click="locale = 'zh-CN'"
+              >
+                中文
+              </button>
+              <button
+                type="button"
+                class="docs-locale-btn"
+                :class="{ active: locale === 'en-US' }"
+                :aria-pressed="locale === 'en-US'"
+                title="Switch component built-in copy to English"
+                @click="locale = 'en-US'"
+              >
+                EN
+              </button>
             </div>
+
+            <div class="docs-accent-group" role="group" aria-label="品牌强调色预览">
+              <button
+                v-for="p in ACCENT_PRESETS"
+                :key="p.key"
+                type="button"
+                class="docs-accent-dot"
+                :class="{ active: accent === p.key }"
+                :title="`品牌色：${p.label}`"
+                :aria-label="`品牌色：${p.label}`"
+                :aria-pressed="accent === p.key"
+                @click="accent = p.key"
+              >
+                <span class="docs-accent-swatch" :style="{ background: p.swatch }" />
+              </button>
+            </div>
+
             <button
-              v-for="item in group.items"
-              :key="item.id"
               type="button"
-              class="docs-nav-item"
-              :class="{ active: activeId === item.id }"
-              :aria-current="activeId === item.id ? 'page' : undefined"
-              @click="navigate(item.id)"
+              class="ge-icon-btn sm"
+              :title="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
+              :aria-label="theme === 'dark' ? '切换浅色模式' : '切换深色模式'"
+              @click="toggleTheme"
             >
-              <span class="docs-nav-label">{{ item.title }}</span>
+              <span class="ms" aria-hidden="true">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
             </button>
+
+            <a
+              href="https://github.com/GoldenEggs-Workshop/ge-ui"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ge-btn outlined sm docs-gh-link"
+            >
+              <span>GitHub</span>
+              <span class="ms sm" aria-hidden="true">open_in_new</span>
+            </a>
           </div>
-        </nav>
-      </aside>
-
-      <main class="docs-main">
-        <PageTransition>
-          <DocPage :key="activeItem.id" :item="activeItem" @navigate="navigate">
-            <component
-              :is="activePageComp"
-              :section="activeItem.id"
-              :theme="theme"
-              :accent="accent"
-              @navigate="navigate"
-              @open-palette="paletteOpen = true"
-            />
-          </DocPage>
-        </PageTransition>
-      </main>
-    </div>
-  </div>
-
-  <SideSheet v-if="mobileNavOpen" title="文档目录" width="300px" @close="mobileNavOpen = false">
-    <nav class="docs-nav">
-      <div v-for="group in DOC_GROUPS" :key="group.key" class="docs-nav-group">
-        <div class="docs-nav-heading">
-          <span class="ms sm" aria-hidden="true">{{ group.icon }}</span>
-          <span>{{ group.label }}</span>
         </div>
-        <button
-          v-for="item in group.items"
-          :key="item.id"
-          type="button"
-          class="docs-nav-item"
-          :class="{ active: activeId === item.id }"
-          @click="navigate(item.id)"
-        >
-          <span class="docs-nav-label">{{ item.title }}</span>
-        </button>
+      </header>
+
+      <div class="docs-body">
+        <aside class="docs-sidebar" aria-label="组件文档目录">
+          <div class="docs-sidebar-summary">
+            <span>{{ FLAT_NAV_ITEMS.length }} 篇文档</span>
+            <span>53 个组件</span>
+          </div>
+
+          <nav class="docs-nav">
+            <div v-for="group in DOC_GROUPS" :key="group.key" class="docs-nav-group">
+              <div class="docs-nav-heading">
+                <span class="ms sm" aria-hidden="true">{{ group.icon }}</span>
+                <span>{{ group.label }}</span>
+              </div>
+              <button
+                v-for="item in group.items"
+                :key="item.id"
+                type="button"
+                class="docs-nav-item"
+                :class="{ active: activeId === item.id }"
+                :aria-current="activeId === item.id ? 'page' : undefined"
+                @click="navigate(item.id)"
+              >
+                <span class="docs-nav-label">{{ item.title }}</span>
+              </button>
+            </div>
+          </nav>
+        </aside>
+
+        <main class="docs-main">
+          <PageTransition>
+            <DocPage :key="activeItem.id" :item="activeItem" @navigate="navigate">
+              <component
+                :is="activePageComp"
+                :section="activeItem.id"
+                :theme="theme"
+                :accent="accent"
+                :locale="locale"
+                @navigate="navigate"
+                @open-palette="paletteOpen = true"
+                @update:locale="locale = $event"
+              />
+            </DocPage>
+          </PageTransition>
+        </main>
       </div>
-    </nav>
-  </SideSheet>
+    </div>
+
+    <SideSheet v-model:open="mobileNavOpen" title="文档目录" width="300px">
+      <nav class="docs-nav">
+        <div v-for="group in DOC_GROUPS" :key="group.key" class="docs-nav-group">
+          <div class="docs-nav-heading">
+            <span class="ms sm" aria-hidden="true">{{ group.icon }}</span>
+            <span>{{ group.label }}</span>
+          </div>
+          <button
+            v-for="item in group.items"
+            :key="item.id"
+            type="button"
+            class="docs-nav-item"
+            :class="{ active: activeId === item.id }"
+            @click="navigate(item.id)"
+          >
+            <span class="docs-nav-label">{{ item.title }}</span>
+          </button>
+        </div>
+      </nav>
+    </SideSheet>
+  </ConfigProvider>
 </template>
 
 <style scoped>
 .docs-shell {
   min-height: 100dvh;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-bg);
+  color: var(--ge-fg);
 }
 
 .docs-topbar {
@@ -254,8 +284,8 @@ onBeforeUnmount(() => {
   top: 0;
   z-index: 60;
   height: 56px;
-  border-bottom: 1px solid var(--ss-line);
-  background: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
+  border-bottom: 1px solid var(--ge-border);
+  background: color-mix(in srgb, var(--ge-bg) 88%, transparent);
   backdrop-filter: blur(12px);
 }
 
@@ -287,7 +317,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 9px;
   text-decoration: none;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-size: 14.5px;
   letter-spacing: -0.015em;
 }
@@ -295,10 +325,10 @@ onBeforeUnmount(() => {
 .docs-ver {
   font-size: 11.5px;
   padding: 1px 7px;
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
+  color: var(--ge-fg-muted);
 }
 
 .docs-search-trigger {
@@ -307,10 +337,10 @@ onBeforeUnmount(() => {
   gap: 8px;
   height: 32px;
   padding: 0 10px 0 11px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
+  color: var(--ge-fg-muted);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
@@ -318,13 +348,48 @@ onBeforeUnmount(() => {
 }
 
 .docs-search-trigger:hover {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-surface);
 }
 
 .docs-search-placeholder {
-  min-width: 116px;
+  min-width: 112px;
   text-align: left;
+}
+
+.docs-locale-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
+  gap: 2px;
+}
+
+.docs-locale-btn {
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--ge-radius-pill);
+  background: transparent;
+  color: var(--ge-fg-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.docs-locale-btn:hover:not(.active) {
+  color: var(--ge-fg);
+}
+
+.docs-locale-btn.active {
+  background: var(--ge-surface-lowest);
+  color: var(--ge-fg);
+  font-weight: 600;
+  box-shadow: var(--ge-shadow-card);
 }
 
 .docs-accent-group {
@@ -332,9 +397,9 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
   padding: 3px 5px;
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
 }
 
 .docs-accent-dot {
@@ -352,12 +417,12 @@ onBeforeUnmount(() => {
 }
 
 .docs-accent-dot:hover {
-  background: var(--ss-hover);
+  background: var(--ge-hover);
 }
 
 .docs-accent-dot.active {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-bg);
 }
 
 .docs-accent-swatch {
@@ -381,7 +446,7 @@ onBeforeUnmount(() => {
   height: calc(100dvh - 56px);
   overflow-y: auto;
   padding: 18px 14px 36px 20px;
-  border-right: 1px solid var(--ss-line);
+  border-right: 1px solid var(--ge-border);
 }
 
 .docs-sidebar-summary {
@@ -390,9 +455,9 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   padding: 0 8px 12px;
   margin-bottom: 12px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .docs-nav {
@@ -415,7 +480,7 @@ onBeforeUnmount(() => {
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .docs-nav-item {
@@ -424,9 +489,9 @@ onBeforeUnmount(() => {
   width: 100%;
   padding: 6px 10px;
   border: 0;
-  border-radius: var(--ss-radius-sm);
+  border-radius: var(--ge-radius-sm);
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -435,13 +500,13 @@ onBeforeUnmount(() => {
 }
 
 .docs-nav-item:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 
 .docs-nav-item.active {
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg);
   font-weight: 600;
 }
 

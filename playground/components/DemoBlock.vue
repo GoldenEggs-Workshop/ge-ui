@@ -75,9 +75,9 @@ async function copyCode() {
 
 <style scoped>
 .doc-demo {
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-lg);
-  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--ge-border);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface-lowest);
   overflow: hidden;
   min-width: 0;
 }
@@ -89,8 +89,8 @@ async function copyCode() {
   gap: 12px;
   flex-wrap: wrap;
   padding: 14px 18px;
-  border-bottom: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
 }
 
 .doc-demo-meta {
@@ -103,14 +103,14 @@ async function copyCode() {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .doc-demo-desc {
   margin: 3px 0 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .doc-demo-controls {
@@ -122,18 +122,18 @@ async function copyCode() {
 
 .doc-demo-canvas {
   padding: 22px 20px;
-  background: var(--md-sys-color-surface);
+  background: var(--ge-bg);
   min-width: 0;
 }
 
 .doc-demo-canvas.surface-subtle {
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--ge-surface-low);
 }
 
 .doc-demo-canvas.surface-stage {
   background:
-    radial-gradient(circle, var(--ss-line) 1px, transparent 1px) 0 0 / 16px 16px,
-    var(--md-sys-color-surface-container-low);
+    radial-gradient(circle, var(--ge-border) 1px, transparent 1px) 0 0 / 16px 16px,
+    var(--ge-surface-low);
 }
 
 .doc-demo-canvas.no-pad {
@@ -146,8 +146,8 @@ async function copyCode() {
   justify-content: flex-end;
   gap: 4px;
   padding: 6px 10px;
-  border-top: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-top: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
 }
 
 .doc-demo-btn {
@@ -157,9 +157,9 @@ async function copyCode() {
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: var(--ss-radius-sm);
+  border-radius: var(--ge-radius-sm);
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   font: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -168,23 +168,23 @@ async function copyCode() {
 }
 
 .doc-demo-btn:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 
 .doc-demo-code {
-  border-top: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container);
+  border-top: 1px solid var(--ge-border);
+  background: var(--ge-surface);
   overflow-x: auto;
 }
 
 .doc-demo-code pre {
   margin: 0;
   padding: 14px 18px;
-  font-family: var(--ss-mono);
+  font-family: var(--ge-font-mono);
   font-size: 12.5px;
   line-height: 1.65;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   tab-size: 2;
 }
 </style>

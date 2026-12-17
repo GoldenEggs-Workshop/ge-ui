@@ -2,17 +2,16 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   AppShell,
-  AsideCard,
   BackBar,
   BootScreen,
+  Button,
   InlineBanner,
-  M3Switch,
   PageHeader,
   PageTransition,
   SegmentedTabs,
   SettingsLayout,
-  SettingsSection,
   StatusBadge,
+  Switch,
   TwoColumnLayout,
   UnderlineTabs,
   pushModal,
@@ -25,9 +24,10 @@ const props = defineProps({
   section: { type: String, required: true },
   theme: { type: String, default: 'light' },
   accent: { type: String, default: 'mono' },
+  locale: { type: String, default: 'zh-CN' },
 })
 
-const emit = defineEmits(['navigate', 'open-palette'])
+const emit = defineEmits(['navigate', 'open-palette', 'update:locale'])
 
 // ---------------------------------------------------------------------------
 // 1. AppShell Demo State
@@ -140,7 +140,7 @@ function onShellSearch() {
 }
 
 function onShellSwitchPlatform() {
-  shellLastEvent.value = 'switch-platform → 打开平台切换弹窗'
+  shellLastEvent.value = 'switch-platform → 打开工作区切换弹窗'
   toast('触发品牌切换事件（switch-platform）', 'info')
 }
 
@@ -190,7 +190,7 @@ const appShellCode = `<AppShell
 
 const appShellPropsRows = [
   { name: 'appName', type: 'string', default: '必填', desc: '应用名称，展示在侧栏顶部与面包屑首段。' },
-  { name: 'logo', type: "'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'", default: "'grid'", desc: '传给内置 BrandLogo 的标识变体。' },
+  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '传给内置 BrandLogo 的几何标识变体（亦可通过 #logo 插槽完全替换）。' },
   { name: 'title', type: 'string', default: "''", desc: '未传入 breadcrumbs 时的单级页面标题。' },
   { name: 'breadcrumbs', type: 'Array<ShellBreadcrumbItem | string> | null', default: 'null', desc: '多级面包屑数组；末项为当前页，前序含 href/key/onClick 时可点击。' },
   { name: 'homeHref', type: 'string', default: "''", desc: '顶栏应用名称回主页链接；未传时回退至首条主导航 href。' },
@@ -200,23 +200,14 @@ const appShellPropsRows = [
   { name: 'activeKey', type: 'string', default: "''", desc: '当前高亮导航项的 key。' },
   { name: 'primaryAction', type: '{ label, icon?, title? } | null', default: 'null', desc: '侧栏顶部主操作 CTA 按钮配置。' },
   { name: 'user', type: '{ name, avatar?, roleLabel?, subtitle? } | null', default: 'null', desc: '顶栏当前用户信息；配合菜单项或退出按钮渲染 UserMenu。' },
-  { name: 'accountUrl', type: 'string', default: "''", desc: '透传给 UserMenu 的外部账号中心链接。' },
-  { name: 'accountLabel', type: 'string', default: "'账号与设置'", desc: '透传给 UserMenu 的账号入口文案。' },
+  { name: 'accountUrl / accountLabel', type: 'string', default: "'' / locale.shell.accountCenter", desc: '透传给 UserMenu 的外部账号中心链接与文案。' },
   { name: 'userMenuItems', type: 'UserMenuItem[]', default: '[]', desc: '透传给 UserMenu 的自定义下拉操作列表。' },
-  { name: 'theme', type: "'light' | 'dark'", default: "'light'", desc: '控制顶栏主题切换图标显示状态。' },
-  { name: 'showThemeToggle', type: 'boolean', default: 'true', desc: '是否显示顶栏明暗主题切换按钮。' },
-  { name: 'showBrandSwitcher', type: 'boolean', default: 'true', desc: '是否将品牌标识渲染为可点击的平台切换触发器。' },
-  { name: 'showLogout', type: 'boolean', default: 'true', desc: '是否在 UserMenu 中显示退出登录项。' },
-  { name: 'showSearch', type: 'boolean', default: 'false', desc: '是否显示顶栏快捷搜索入口按钮。' },
-  { name: 'searchLabel', type: 'string', default: "'搜索'", desc: '顶栏搜索按钮文案。' },
-  { name: 'searchShortcut', type: 'string', default: "'⌘K'", desc: '顶栏搜索按钮快捷键角标文本。' },
-  { name: 'collapsed', type: 'boolean | null', default: 'null', desc: '受控侧栏折叠态（支持 v-model:collapsed）；为 null 时由组件内部管理。' },
-  { name: 'defaultCollapsed', type: 'boolean', default: 'true', desc: '无持久化偏好时的默认折叠状态。' },
-  { name: 'collapseStorageKey', type: 'string', default: "'ge-ui-sidebar-v2'", desc: '折叠态 localStorage 持久化键名。' },
-  { name: 'collapseCookieName', type: 'string', default: "'ge_sidebar'", desc: '折叠态跨子域 Cookie 名称（空字符串可禁用 Cookie 写入）。' },
-  { name: 'cookieDomain', type: 'string', default: "''", desc: '折叠态共享 Cookie 作用域。' },
-  { name: 'maxWidth', type: 'string', default: "'1360px'", desc: '主内容区最大宽度，传入 "none" 可铺满容器。' },
-  { name: 'padded', type: 'boolean', default: 'true', desc: '主内容区是否带默认内边距。' },
+  { name: 'theme / showThemeToggle', type: "'light' | 'dark' / boolean", default: "'light' / true", desc: '控制顶栏主题切换图标显示状态与可见性。' },
+  { name: 'showBrandSwitcher / showLogout', type: 'boolean', default: 'true / true', desc: '是否将品牌标识渲染为可点击切换器，及是否显示退出登录。' },
+  { name: 'showSearch / searchLabel / searchShortcut', type: 'boolean / string / string', default: "false / locale / '⌘K'", desc: '是否显示顶栏快捷搜索入口按钮及其文案和快捷键角标。' },
+  { name: 'collapsed / defaultCollapsed', type: 'boolean | null / boolean', default: 'null / true', desc: '受控或非受控侧栏折叠态（支持 v-model:collapsed）。' },
+  { name: 'collapseStorageKey / collapseCookieName / cookieDomain', type: 'string', default: "'ge-ui-sidebar-v2' / 'ge_sidebar' / ''", desc: '侧栏折叠态持久化 localStorage 与可选跨子域 Cookie 配置。' },
+  { name: 'maxWidth / padded', type: 'string / boolean', default: "'1360px' / true", desc: '主内容区最大宽度（"none" 可铺满容器）与默认内边距。' },
 ]
 
 const appShellEventsRows = [
@@ -236,8 +227,9 @@ const appShellEventsRows = [
 
 const appShellSlotsRows = [
   { name: 'default', desc: '页面主体内容区域（位于 .ge-main-inner 内部）。' },
+  { name: 'logo', desc: '自定义品牌图标（作用域参数 { size }），覆写内置 BrandLogo。' },
   { name: 'before-content', desc: '位于默认插槽之前，常用于全局横幅或公告提示。' },
-  { name: 'overlay', desc: '位于 <main> 内部、.ge-main-inner 之后，适合放置相对主区定位的批注层等覆盖元素。' },
+  { name: 'overlay', desc: '位于 <main> 内部、.ge-main-inner 之后，适合放置相对主区定位的覆盖层。' },
   { name: 'sidebar-action', desc: '替换默认主 CTA 按钮，作用域参数 { collapsed }。' },
   { name: 'sidebar-extra', desc: '侧栏导航列表底部的扩展区域，作用域参数 { collapsed }。' },
   { name: 'sidebar-footer', desc: '侧栏底栏扩展区域（收起按钮上方），作用域参数 { collapsed }。' },
@@ -271,15 +263,15 @@ const pageHeaderCode = `<PageHeader
     <StatusBadge label="v2.4" tone="neutral" />
   </template>
   <template #actions>
-    <button type="button" class="m3-btn outlined sm">导出报告</button>
-    <button type="button" class="m3-btn filled sm">新建任务</button>
+    <Button variant="outlined" size="sm" icon="download">导出报告</Button>
+    <Button variant="filled" size="sm" icon="add">新建任务</Button>
   </template>
 </PageHeader>`
 
 const backBarCode = `<BackBar label="返回全部项目" @back="goBack">
   <template #extra>
     <StatusBadge label="已同步" tone="info" size="sm" />
-    <button type="button" class="m3-btn outlined sm">刷新</button>
+    <Button variant="outlined" size="sm" icon="refresh">刷新</Button>
   </template>
 </BackBar>`
 
@@ -301,7 +293,7 @@ const pageHeaderSlotsRows = [
 ]
 
 const backBarPropsRows = [
-  { name: 'label', type: 'string', default: "'返回列表'", desc: '返回按钮或链接展示文案。' },
+  { name: 'label', type: 'string', default: 'locale.common.back', desc: '返回按钮或链接展示文案（随语言包切换）。' },
   { name: 'href', type: 'string', default: "''", desc: '传入后渲染为原生 <a> 链接，否则渲染为触发 @back 的 <button>。' },
 ]
 
@@ -337,7 +329,7 @@ const utabHideIcons = ref(false)
 const utabItems = [
   { value: 'overview', label: '项目概览', icon: 'dashboard' },
   { value: 'board', label: '任务看板', icon: 'view_kanban', count: 12 },
-  { value: 'docs', label: '文档与批注', icon: 'description', count: 5 },
+  { value: 'docs', label: '文档与评审', icon: 'description', count: 5 },
   { value: 'releases', label: '版本发布', icon: 'rocket_launch' },
   { value: 'archive', label: '历史归档', icon: 'inbox', disabled: true },
 ]
@@ -369,7 +361,7 @@ const underlineTabsCode = `<UnderlineTabs
   :hide-icons="hideIcons"
 >
   <template #actions>
-    <button type="button" class="m3-btn outlined sm">新建记录</button>
+    <Button variant="outlined" size="sm" icon="add">新建记录</Button>
   </template>
 </UnderlineTabs>`
 
@@ -379,25 +371,23 @@ const segTabsPropsRows = [
   { name: 'label', type: 'string', default: "''", desc: '分段容器左侧的前置分组说明标签。' },
   { name: 'size', type: "'md' | 'sm'", default: "'md'", desc: '控件尺寸；sm 为 28px 高度适合筛选栏对齐。' },
   { name: 'scrollable', type: 'boolean', default: 'false', desc: '为 true 时禁止换行并开启横向平滑滚动。' },
-  { name: 'ariaLabel', type: 'string', default: "'分组导航'", desc: '外层 <nav> 的无障碍名称。' },
+  { name: 'ariaLabel', type: 'string', default: 'locale 适配', desc: 'role="tablist" 容器无障碍名称（支持 ←/→/Home/End 键盘漫游焦点）。' },
 ]
 
 const segTabsEventsRows = [
-  { name: 'update:modelValue', params: '(value: string | number)', desc: '切换至非当前且未禁用项时触发。' },
-  { name: 'change', params: '(value: string | number)', desc: '与 update:modelValue 同步触发，便于监听变更回调。' },
+  { name: 'update:modelValue / change', params: '(value: string | number)', desc: '点击或通过 ←/→/Home/End 切换至非禁用项时触发。' },
 ]
 
 const underlineTabsPropsRows = [
   { name: 'modelValue', type: 'string | number', default: "''", desc: '当前激活页签的 value（支持 v-model）。' },
   { name: 'items', type: 'UnderlineTabItem[]', default: '[]', desc: '页签列表，每项支持 { value, label, icon?, count?, disabled? }（count 为 0 时自动隐藏）。' },
-  { name: 'ariaLabel', type: 'string', default: "'模块切换'", desc: 'role="tablist" 导航容器无障碍标签。' },
+  { name: 'ariaLabel', type: 'string', default: 'locale 适配', desc: 'role="tablist" 导航容器无障碍标签。' },
   { name: 'hideIcons', type: 'boolean', default: 'false', desc: '设为 true 时隐藏所有页签图标，呈现纯文字简洁页签。' },
   { name: 'variant', type: "'default' | 'prominent'", default: "'default'", desc: 'prominent 为 44px 高度与 3px 底部指示条，适合详情页一级模块导航。' },
 ]
 
 const underlineTabsEventsRows = [
-  { name: 'update:modelValue', params: '(value: string | number)', desc: '点击或通过 ←/→/Home/End 键盘切换页签时触发。' },
-  { name: 'change', params: '(value: string | number)', desc: '页签变更时触发。' },
+  { name: 'update:modelValue / change', params: '(value: string | number)', desc: '点击或通过 ←/→/Home/End 键盘切换页签时触发。' },
 ]
 
 const underlineTabsSlotsRows = [
@@ -405,7 +395,7 @@ const underlineTabsSlotsRows = [
 ]
 
 // ---------------------------------------------------------------------------
-// 4. TwoColumnLayout & AsideCard Demo State
+// 4. TwoColumnLayout Demo State
 // ---------------------------------------------------------------------------
 const twoColSingle = ref(false)
 const twoColWidth = ref('280px')
@@ -417,24 +407,21 @@ const twoColWidthOptions = [
 
 const twoColumnCode = `<TwoColumnLayout :single-column="singleColumn" :sidebar-width="sidebarWidth">
   <template #main>
-    <section class="m3-card" style="padding: 16px">主栏内容区块</section>
+    <section class="ge-card" style="padding: 16px">主栏内容区块</section>
   </template>
 
   <template #aside>
-    <AsideCard title="项目信息" :count="4" action-label="编辑" @action="onEdit">
-      <dl>...</dl>
-    </AsideCard>
-
+    <!-- 推荐直接组合 patterns.css 的扁平侧栏类，杜绝多余套框 -->
     <div class="ge-aside-flat">
       <section class="ge-aside-sec">
         <div class="ge-aside-head">
           <div class="ge-aside-title-row">
-            <h3 class="ge-aside-title">关联成员</h3>
-            <span class="ge-aside-cnt mono-num">3</span>
+            <h3 class="ge-aside-title">项目信息</h3>
+            <span class="ge-aside-cnt ge-mono-num">4</span>
           </div>
-          <button type="button" class="ge-aside-act">管理</button>
+          <button type="button" class="ge-aside-act" @click="onEdit">编辑</button>
         </div>
-        <p>扁平无框侧栏区块，使用细线分隔。</p>
+        <dl>...</dl>
       </section>
     </div>
   </template>
@@ -443,32 +430,16 @@ const twoColumnCode = `<TwoColumnLayout :single-column="singleColumn" :sidebar-w
 const twoColPropsRows = [
   { name: 'sidebarWidth', type: 'string', default: "'280px'", desc: '右侧栏 CSS 宽度值（通过 --ge-aside-w 变量生效）。' },
   { name: 'singleColumn', type: 'boolean', default: 'false', desc: '为 true 时隐藏侧栏并将主栏扩展为单列全宽。' },
-  { name: 'asideLabel', type: 'string', default: "'侧栏概览'", desc: '侧栏 <aside> 区域的 aria-label。' },
+  { name: 'asideLabel', type: 'string', default: "''", desc: '侧栏 <aside> 区域的 aria-label。' },
 ]
 
 const twoColSlotsRows = [
-  { name: 'main', desc: '左侧主内容栏（未提供时自动回退至 default 插槽）。' },
-  { name: 'default', desc: 'main 插槽的默认简写形式。' },
-  { name: 'aside', desc: '右侧辅助栏；1020px 以下自动堆叠至主栏下方，空内容时自动退化为单列。' },
-]
-
-const asideCardPropsRows = [
-  { name: 'title', type: 'string', default: '必填', desc: '侧栏卡片标题。' },
-  { name: 'count', type: 'number | string | null', default: 'null', desc: '标题旁的可选计数胶囊。' },
-  { name: 'actionLabel', type: 'string', default: "''", desc: '标题右侧文字操作按钮（被 #header-extra 覆写时失效）。' },
-]
-
-const asideCardEventsRows = [
-  { name: 'action', params: '()', desc: '点击标题右侧 actionLabel 按钮时触发。' },
-]
-
-const asideCardSlotsRows = [
-  { name: 'default', desc: '卡片主体内容。' },
-  { name: 'header-extra', desc: '自定义标题栏右侧区域，替代默认 actionLabel 按钮。' },
+  { name: 'main / default', desc: '左侧主内容栏（未提供 #main 时自动回退至默认插槽）。' },
+  { name: 'aside', desc: '右侧辅助栏（推荐内部使用 .ge-aside-flat / .ge-aside-sec 扁平分割）；1020px 以下自动堆叠至主栏下方。' },
 ]
 
 // ---------------------------------------------------------------------------
-// 5. SettingsLayout & SettingsSection Demo State
+// 5. SettingsLayout Demo State
 // ---------------------------------------------------------------------------
 const stActive = ref('basic')
 const stMobileDetail = ref(false)
@@ -551,7 +522,7 @@ function toggleSyncConflict() {
   syncConflict.value = !syncConflict.value
   if (syncConflict.value) {
     stActive.value = 'sync'
-    toast('已为「同步配置」标记远端冲突状态', 'info')
+    toast('已为「同步配置」标记远端冲突状态', 'warning')
   } else {
     toast('已清除冲突标记', 'success')
   }
@@ -589,30 +560,24 @@ const settingsLayoutCode = `<SettingsLayout
     <div class="ge-st-grid">
       <label class="ge-st-field">
         <span class="ge-st-label">项目名称</span>
-        <input v-model="form.name" type="text" class="m3-input" />
+        <input v-model="form.name" type="text" class="ge-input" />
       </label>
     </div>
     <div class="ge-st-footer">
-      <span class="ge-st-footer-hint">支持全局 .ge-st-* 表单排版类</span>
+      <span class="ge-st-footer-hint">复用 patterns.css 的 .ge-st-* 表单排版类</span>
       <div class="ge-st-footer-acts">
-        <button type="button" class="m3-btn filled sm" :disabled="!isDirty" @click="save">保存设置</button>
+        <Button variant="filled" size="sm" :disabled="!isDirty" @click="save">保存设置</Button>
       </div>
     </div>
   </div>
-
-  <SettingsSection v-else-if="activeSection === 'danger'" title="危险操作" description="操作不可逆" danger>
-    <template #actions>
-      <button type="button" class="m3-btn danger sm">归档项目</button>
-    </template>
-  </SettingsSection>
 </SettingsLayout>`
 
 const settingsLayoutPropsRows = [
   { name: 'sections', type: 'SettingsLayoutSection[]', default: '必填', desc: '分区数组：{ id, label, summary?, dirty?, conflict?, danger? }。conflict 优先级高于 dirty。' },
   { name: 'modelValue', type: 'string', default: "''", desc: '当前选中的分区 id（支持 v-model）。' },
   { name: 'mobileDetail', type: 'boolean', default: 'false', desc: '移动端（≤768px）是否处于分区详情钻入态（支持 v-model:mobile-detail）。' },
-  { name: 'backLabel', type: 'string', default: "'返回设置分类'", desc: '移动端详情顶部的返回列表按钮文案。' },
-  { name: 'navLabel', type: 'string', default: "'设置分类'", desc: '导航栏无障碍 aria-label。' },
+  { name: 'backLabel', type: 'string', default: 'locale.settings.backLabel', desc: '移动端详情顶部的返回列表按钮文案。' },
+  { name: 'navLabel', type: 'string', default: 'locale.settings.navLabel', desc: '导航栏无障碍 aria-label。' },
   { name: 'navWidth', type: 'string', default: "'200px'", desc: '桌面端左侧导航栏宽度（--ge-st-nav-w）。' },
 ]
 
@@ -623,18 +588,7 @@ const settingsLayoutEventsRows = [
 ]
 
 const settingsLayoutSlotsRows = [
-  { name: 'default', desc: '右侧设置内容面板，推荐配合全局 .ge-st-panel / .ge-st-head / .ge-st-grid / .ge-st-footer / .ge-st-danger-zone 排版类使用。' },
-]
-
-const settingsSectionPropsRows = [
-  { name: 'title', type: 'string', default: '必填', desc: '设置区块标题。' },
-  { name: 'description', type: 'string', default: "''", desc: '标题下方的说明文案。' },
-  { name: 'danger', type: 'boolean', default: 'false', desc: '启用危险语义描边，适合独立卡片式危险区。' },
-]
-
-const settingsSectionSlotsRows = [
-  { name: 'default', desc: '设置区块主体表单或说明内容。' },
-  { name: 'actions', desc: '标题行右侧的操作按钮区域。' },
+  { name: 'default', desc: '右侧设置内容面板，推荐配合 patterns.css 的 .ge-st-panel / .ge-st-head / .ge-st-subblock / .ge-st-grid / .ge-st-footer / .ge-st-danger-zone 排版类使用。' },
 ]
 
 // ---------------------------------------------------------------------------
@@ -659,10 +613,10 @@ const bootSizeItems = [
   { value: 36, label: '36px' },
   { value: 48, label: '48px' },
 ]
-const bootLabel = ref('正在初始化工作区数据…')
+const bootLabel = ref('')
 
 const pageTransitionCode = `<PageTransition>
-  <section :key="activeTab" class="m3-card" style="padding: 18px">
+  <section :key="activeTab" class="ge-card" style="padding: 18px">
     <h3>{{ activeTab }}</h3>
     <p>仅执行 140ms–160ms 入场淡入与轻位移，离场 0ms 立即切换。</p>
   </section>
@@ -679,12 +633,15 @@ const pageTransitionSlotsRows = [
 ]
 
 const bootScreenPropsRows = [
-  { name: 'logo', type: "'grid' | 'pad' | 'egg' | 'oa' | 'indie' | 'rd' | 'mini'", default: "'grid'", desc: '居中展示的 BrandLogo 变体。' },
-  { name: 'label', type: 'string', default: "'正在加载…'", desc: 'Logo 下方的状态提示文本（位于 role="status" 区域内）。' },
+  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '居中展示的 BrandLogo 变体（亦支持 #logo 自定义插槽）。' },
+  { name: 'label', type: 'string', default: 'locale.common.loading', desc: 'Logo 下方的状态提示文本（位于 role="status" 区域内，留空跟随语言包）。' },
   { name: 'size', type: 'number', default: '36', desc: 'BrandLogo 像素尺寸。' },
 ]
 
-// Close fullscreen overlay if user navigates away from app-shell section
+const bootScreenSlotsRows = [
+  { name: 'logo', desc: '自定义启动图标内容，作用域参数 { size }。' },
+]
+
 watch(
   () => props.section,
   (next) => {
@@ -704,20 +661,19 @@ onBeforeUnmount(() => {
   <!-- 1. AppShell -->
   <template v-if="section === 'app-shell'">
     <DemoBlock
-      title="应用壳层交互预览"
+      title="应用壳层交互预览（logo='grid'）"
       description="支持 44×40 固定图标轴零跳动折叠侧栏、多级可点面包屑、顶栏搜索与用户菜单。点击右上角按钮可进入全屏沉浸预览。"
       :code="appShellCode"
       :padded="false"
     >
       <template #controls>
-        <M3Switch v-model="shellCollapsed" size="sm" label="折叠侧栏" />
-        <M3Switch v-model="shellMultiCrumb" size="sm" label="多级面包屑" />
-        <M3Switch v-model="shellShowPrimaryAction" size="sm" label="主 CTA" />
-        <M3Switch v-model="shellShowSearch" size="sm" label="搜索入口" />
-        <button type="button" class="m3-btn outlined sm" @click="openShellFullscreen">
-          <span class="ms sm" aria-hidden="true">zoom_in</span>
-          <span>全屏预览</span>
-        </button>
+        <Switch v-model="shellCollapsed" size="sm" label="折叠侧栏" />
+        <Switch v-model="shellMultiCrumb" size="sm" label="多级面包屑" />
+        <Switch v-model="shellShowPrimaryAction" size="sm" label="主 CTA" />
+        <Switch v-model="shellShowSearch" size="sm" label="搜索入口" />
+        <Button variant="outlined" size="sm" icon="zoom_in" @click="openShellFullscreen">
+          全屏预览
+        </Button>
       </template>
 
       <div class="shell-preview-frame">
@@ -757,7 +713,7 @@ onBeforeUnmount(() => {
                 <StatusBadge :label="shellCollapsed ? '侧栏已收起' : '侧栏已展开'" tone="info" size="sm" />
               </div>
               <p class="doc-note">
-                这是一个完全隔离在预览框架内的真实 <code class="mono">AppShell</code> 实例，展开/收起侧栏时图标保持 0px 偏移。
+                这是一个完全隔离在预览框架内的真实 <code class="ge-mono">AppShell</code> 实例，展开/收起侧栏时图标保持 0px 偏移。
               </p>
               <div class="doc-state-pill">
                 <span class="ms sm" aria-hidden="true">bolt</span>
@@ -766,14 +722,14 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="doc-grid-2">
-              <div class="m3-card shell-demo-card">
+              <div class="ge-card shell-demo-card">
                 <div class="shell-demo-k">活跃项目</div>
-                <div class="shell-demo-v mono-num">6</div>
+                <div class="shell-demo-v ge-mono-num">6</div>
                 <span class="doc-note">项目 Alpha · 本周完成 14 项任务</span>
               </div>
-              <div class="m3-card shell-demo-card">
+              <div class="ge-card shell-demo-card">
                 <div class="shell-demo-k">待评审事项</div>
-                <div class="shell-demo-v mono-num">3</div>
+                <div class="shell-demo-v ge-mono-num">3</div>
                 <span class="doc-note">林然、陈默已参与最新评审</span>
               </div>
             </div>
@@ -813,20 +769,19 @@ onBeforeUnmount(() => {
           @logout="onShellLogout"
         >
           <template #topbar-actions>
-            <button type="button" class="m3-btn tonal sm" @click="closeShellFullscreen">
-              <span class="ms sm" aria-hidden="true">close</span>
-              <span>退出全屏预览</span>
-            </button>
+            <Button variant="tonal" size="sm" icon="close" @click="closeShellFullscreen">
+              退出全屏预览
+            </Button>
           </template>
 
-          <div class="m3-page-stack">
+          <div class="ge-page-stack">
             <InlineBanner
               tone="info"
               title="当前处于 AppShell 全屏沉浸预览"
               description="可按 Esc 或点击右上角「退出全屏预览」返回组件文档页，也可在窗口缩放后验证移动端底栏行为。"
             >
               <template #actions>
-                <button type="button" class="m3-btn filled sm" @click="closeShellFullscreen">退出全屏</button>
+                <Button variant="filled" size="sm" @click="closeShellFullscreen">退出全屏</Button>
               </template>
             </InlineBanner>
 
@@ -858,7 +813,7 @@ onBeforeUnmount(() => {
       :code="pageHeaderCode"
     >
       <template #controls>
-        <M3Switch v-model="phShowBack" size="sm" label="显示返回按钮" />
+        <Switch v-model="phShowBack" size="sm" label="显示返回按钮" />
       </template>
 
       <div class="ph-demo-wrap">
@@ -873,14 +828,12 @@ onBeforeUnmount(() => {
             <StatusBadge label="v2.4" tone="neutral" />
           </template>
           <template #actions>
-            <button type="button" class="m3-btn outlined sm" @click="toast('已开始导出项目报告', 'info')">
-              <span class="ms sm" aria-hidden="true">download</span>
-              <span>导出报告</span>
-            </button>
-            <button type="button" class="m3-btn filled sm" @click="toast('点击了新建任务', 'success')">
-              <span class="ms sm" aria-hidden="true">add</span>
-              <span>新建任务</span>
-            </button>
+            <Button variant="outlined" size="sm" icon="download" @click="toast('已开始导出项目报告', 'info')">
+              导出报告
+            </Button>
+            <Button variant="filled" size="sm" icon="add" @click="toast('点击了新建任务', 'success')">
+              新建任务
+            </Button>
           </template>
         </PageHeader>
       </div>
@@ -895,10 +848,9 @@ onBeforeUnmount(() => {
         <BackBar label="返回全部项目" @back="onBackBarClick">
           <template #extra>
             <StatusBadge label="已同步" tone="info" size="sm" />
-            <button type="button" class="m3-btn outlined sm" @click="toast('已刷新当前详情', 'success')">
-              <span class="ms sm" aria-hidden="true">refresh</span>
-              <span>刷新</span>
-            </button>
+            <Button variant="outlined" size="sm" icon="refresh" @click="toast('已刷新当前详情', 'success')">
+              刷新
+            </Button>
           </template>
         </BackBar>
 
@@ -918,19 +870,27 @@ onBeforeUnmount(() => {
 
   <!-- 3. SegmentedTabs & UnderlineTabs -->
   <template v-else-if="section === 'tabs'">
+    <InlineBanner
+      tone="info"
+      compact
+      icon="keyboard"
+      title="WAI-ARIA Tabs 键盘漫游导航"
+      description="SegmentedTabs 与 UnderlineTabs 均实现 role='tablist' / role='tab' 与 roving tabindex：聚焦任意页签后，使用 ← / → 循环切换（自动跳过禁用项），Home / End 直达首尾。"
+    />
+
     <DemoBlock
       title="SegmentedTabs 分段选项卡"
-      description="提供 md 标准与 sm 紧凑（28px）两种规格，支持前缀 label、图标、数字角标、徽章标签与禁用态。"
+      description="提供 md 标准与 sm 紧凑（28px）两种规格，支持前缀 label、图标、数字角标、徽章标签、禁用态与方向键切换。"
       :code="segTabsCode"
     >
       <div class="doc-col">
         <div class="doc-col">
-          <span class="m3-label">标准尺寸（md · 含图标 / count / tag / disabled）</span>
+          <span class="ge-label">标准尺寸（md · 含图标 / count / tag / disabled，点击后可按 ← / → 切换）</span>
           <SegmentedTabs v-model="segMain" label="状态" :items="segMainItems" />
         </div>
 
         <div class="doc-col">
-          <span class="m3-label">紧凑尺寸（sm · 适合与筛选栏并排）</span>
+          <span class="ge-label">紧凑尺寸（sm · 适合与筛选栏并排）</span>
           <SegmentedTabs v-model="segRange" size="sm" :items="segRangeItems" />
         </div>
 
@@ -947,8 +907,8 @@ onBeforeUnmount(() => {
       :code="underlineTabsCode"
     >
       <template #controls>
-        <M3Switch v-model="utabProminent" size="sm" label="prominent 突出样式" />
-        <M3Switch v-model="utabHideIcons" size="sm" label="hide-icons 隐藏图标" />
+        <Switch v-model="utabProminent" size="sm" label="prominent 突出样式" />
+        <Switch v-model="utabHideIcons" size="sm" label="hide-icons 隐藏图标" />
       </template>
 
       <div class="doc-col">
@@ -959,10 +919,9 @@ onBeforeUnmount(() => {
           :hide-icons="utabHideIcons"
         >
           <template #actions>
-            <button type="button" class="m3-btn outlined sm" @click="toast('点击了页签栏右侧操作', 'info')">
-              <span class="ms sm" aria-hidden="true">add</span>
-              <span>新建记录</span>
-            </button>
+            <Button variant="outlined" size="sm" icon="add" @click="toast('点击了页签栏右侧操作', 'info')">
+              新建记录
+            </Button>
           </template>
         </UnderlineTabs>
 
@@ -979,69 +938,71 @@ onBeforeUnmount(() => {
     <ApiTable title="UnderlineTabs Slots" kind="slots" :rows="underlineTabsSlotsRows" />
   </template>
 
-  <!-- 4. TwoColumnLayout & AsideCard -->
+  <!-- 4. TwoColumnLayout -->
   <template v-else-if="section === 'two-column'">
     <DemoBlock
-      title="TwoColumnLayout 双栏布局与侧栏容器"
-      description="左侧主栏自适应剩余宽度，右侧侧栏通过 sidebar-width 控制（1020px 以下自动单列堆叠）；支持 AsideCard 卡片与 .ge-aside-flat 扁平侧栏混排。"
+      title="TwoColumnLayout 双栏布局与 .ge-aside-flat 扁平侧栏"
+      description="左侧主栏自适应剩余宽度，右侧栏通过 sidebar-width 控制（1020px 以下自动单列堆叠）；推荐配合 patterns.css 的 .ge-aside-flat 减少视觉套框。"
       :code="twoColumnCode"
       surface="subtle"
     >
       <template #controls>
-        <M3Switch v-model="twoColSingle" size="sm" label="single-column 单栏" />
+        <Switch v-model="twoColSingle" size="sm" label="single-column 单栏" />
         <SegmentedTabs v-model="twoColWidth" size="sm" label="侧栏宽度" :items="twoColWidthOptions" />
       </template>
 
       <TwoColumnLayout :single-column="twoColSingle" :sidebar-width="twoColWidth" aside-label="项目侧栏">
         <template #main>
-          <section class="m3-card two-col-card">
+          <section class="ge-card two-col-card">
             <div class="two-col-head">
               <strong>迭代目标 · 项目 Alpha</strong>
               <StatusBadge label="阶段 3 / 5" tone="info" size="sm" />
             </div>
             <p class="doc-note">
-              完成核心组件 API 梳理、无障碍焦点闭环验收，并上线在线交互文档站，确保各应用团队按统一规范复用组件。
+              完成核心组件 API 梳理、CSS @layer 样式分层与无障碍焦点闭环验收，确保各应用团队按统一规范复用组件。
             </p>
           </section>
 
-          <section class="m3-card two-col-card">
+          <section class="ge-card two-col-card">
             <div class="two-col-head">
               <strong>近期交付记录</strong>
-              <span class="doc-note mono-num">3 条</span>
+              <span class="doc-note ge-mono-num">3 条</span>
             </div>
             <ul class="two-col-list">
-              <li><span>林然 合并了焦点圈禁单测补强</span><span class="mono-num two-col-time">10 分钟前</span></li>
-              <li><span>陈默 更新了 acme/web-app 主题 Token</span><span class="mono-num two-col-time">2 小时前</span></li>
-              <li><span>苏禾 归档了 Q2 设计评审快照</span><span class="mono-num two-col-time">昨天</span></li>
+              <li><span>林然 合并了焦点圈禁单测补强</span><span class="ge-mono-num two-col-time">10 分钟前</span></li>
+              <li><span>陈默 更新了 acme/web-app 主题 Token</span><span class="ge-mono-num two-col-time">2 小时前</span></li>
+              <li><span>苏禾 归档了 Q2 设计评审快照</span><span class="ge-mono-num two-col-time">昨天</span></li>
             </ul>
           </section>
         </template>
 
         <template #aside>
-          <AsideCard
-            title="项目信息"
-            :count="4"
-            action-label="编辑"
-            @action="toast('点击了 AsideCard 编辑操作', 'info')"
-          >
-            <dl class="aside-kv">
-              <div class="aside-kv-row"><dt>负责人</dt><dd>林然</dd></div>
-              <div class="aside-kv-row"><dt>核心协作</dt><dd>陈默</dd></div>
-              <div class="aside-kv-row"><dt>代码仓库</dt><dd class="mono">acme/web-app</dd></div>
-              <div class="aside-kv-row"><dt>发布周期</dt><dd>双周迭代</dd></div>
-            </dl>
-          </AsideCard>
-
           <div class="ge-aside-flat">
             <section class="ge-aside-sec">
               <div class="ge-aside-head">
                 <div class="ge-aside-title-row">
+                  <h3 class="ge-aside-title">项目信息</h3>
+                  <span class="ge-aside-cnt ge-mono-num">4</span>
+                </div>
+                <button type="button" class="ge-aside-act" @click="toast('点击了编辑项目信息', 'info')">编辑</button>
+              </div>
+              <dl class="aside-kv">
+                <div class="aside-kv-row"><dt>负责人</dt><dd>林然</dd></div>
+                <div class="aside-kv-row"><dt>核心协作</dt><dd>陈默</dd></div>
+                <div class="aside-kv-row"><dt>代码仓库</dt><dd class="ge-mono">acme/web-app</dd></div>
+                <div class="aside-kv-row"><dt>发布周期</dt><dd>双周迭代</dd></div>
+              </dl>
+            </section>
+
+            <section class="ge-aside-sec">
+              <div class="ge-aside-head">
+                <div class="ge-aside-title-row">
                   <h3 class="ge-aside-title">关联成员</h3>
-                  <span class="ge-aside-cnt mono-num">3</span>
+                  <span class="ge-aside-cnt ge-mono-num">3</span>
                 </div>
                 <button type="button" class="ge-aside-act" @click="toast('打开成员管理', 'info')">管理</button>
               </div>
-              <p class="doc-note">林然（负责人）、陈默（研发）、苏禾（设计）。使用 <code class="mono">.ge-aside-flat</code> 扁平无框侧栏样式减少视觉套框。</p>
+              <p class="doc-note">林然（负责人）、陈默（研发）、苏禾（设计）。细线分隔清晰克制，无额外边框嵌套。</p>
             </section>
 
             <section class="ge-aside-sec">
@@ -1051,8 +1012,8 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div class="doc-row">
-                <button type="button" class="m3-btn outlined sm" @click="toast('已复制项目链接', 'success')">复制链接</button>
-                <button type="button" class="m3-btn tonal sm" @click="toast('已发起同步', 'info')">同步仓库</button>
+                <Button variant="outlined" size="sm" @click="toast('已复制项目链接', 'success')">复制链接</Button>
+                <Button variant="tonal" size="sm" @click="toast('已发起同步', 'info')">同步仓库</Button>
               </div>
             </section>
           </div>
@@ -1062,24 +1023,20 @@ onBeforeUnmount(() => {
 
     <ApiTable title="TwoColumnLayout Props" kind="props" :rows="twoColPropsRows" />
     <ApiTable title="TwoColumnLayout Slots" kind="slots" :rows="twoColSlotsRows" />
-    <ApiTable title="AsideCard Props" kind="props" :rows="asideCardPropsRows" />
-    <ApiTable title="AsideCard Events" kind="events" :rows="asideCardEventsRows" />
-    <ApiTable title="AsideCard Slots" kind="slots" :rows="asideCardSlotsRows" />
   </template>
 
-  <!-- 5. SettingsLayout & SettingsSection -->
+  <!-- 5. SettingsLayout -->
   <template v-else-if="section === 'settings-layout'">
     <DemoBlock
-      title="SettingsLayout 全宽设置布局与 SettingsSection"
+      title="SettingsLayout 全宽设置布局（搭配 .ge-st-* 排版体系）"
       description="修改表单内容可实时观察左侧导航的琥珀色 dirty 圆点；点击「模拟冲突」可查看红色 conflict 标记（冲突优先级高于未保存）。"
       :code="settingsLayoutCode"
     >
       <template #controls>
-        <button type="button" class="m3-btn outlined sm" @click="toggleSyncConflict">
-          <span class="ms sm" aria-hidden="true">warning</span>
-          <span>{{ syncConflict ? '清除冲突标记' : '模拟冲突标记' }}</span>
-        </button>
-        <button type="button" class="m3-btn text sm" @click="resetAllSettingsDemo">恢复默认</button>
+        <Button variant="outlined" size="sm" icon="warning" @click="toggleSyncConflict">
+          {{ syncConflict ? '清除冲突标记' : '模拟冲突标记' }}
+        </Button>
+        <Button variant="text" size="sm" @click="resetAllSettingsDemo">恢复默认</Button>
       </template>
 
       <SettingsLayout
@@ -1103,24 +1060,24 @@ onBeforeUnmount(() => {
           <div class="ge-st-grid">
             <label class="ge-st-field">
               <span class="ge-st-label">项目名称</span>
-              <input v-model="basicDraft.name" type="text" class="m3-input" placeholder="输入项目名称" />
+              <input v-model="basicDraft.name" type="text" class="ge-input" placeholder="输入项目名称" />
             </label>
             <label class="ge-st-field">
               <span class="ge-st-label">主要负责人</span>
-              <input v-model="basicDraft.owner" type="text" class="m3-input" placeholder="输入负责人姓名" />
+              <input v-model="basicDraft.owner" type="text" class="ge-input" placeholder="输入负责人姓名" />
             </label>
             <label class="ge-st-field full">
               <span class="ge-st-label">项目简介</span>
-              <textarea v-model="basicDraft.summary" class="m3-textarea" rows="2" />
+              <textarea v-model="basicDraft.summary" class="ge-textarea" rows="2" />
               <span class="ge-st-hint">简述该工作区的目标与交付边界，建议不超过 80 字。</span>
             </label>
           </div>
 
           <div class="ge-st-footer">
-            <span class="ge-st-footer-hint">使用共享 <code class="mono">.ge-st-panel / .ge-st-grid / .ge-st-footer</code> 排版</span>
+            <span class="ge-st-footer-hint">使用共享 <code class="ge-mono">.ge-st-panel / .ge-st-grid / .ge-st-footer</code> 排版</span>
             <div class="ge-st-footer-acts">
-              <button type="button" class="m3-btn outlined sm" :disabled="!basicDirty" @click="resetBasicSettings">撤销</button>
-              <button type="button" class="m3-btn filled sm" :disabled="!basicDirty" @click="saveBasicSettings">保存设置</button>
+              <Button variant="outlined" size="sm" :disabled="!basicDirty" @click="resetBasicSettings">撤销</Button>
+              <Button variant="filled" size="sm" :disabled="!basicDirty" @click="saveBasicSettings">保存设置</Button>
             </div>
           </div>
         </div>
@@ -1142,57 +1099,61 @@ onBeforeUnmount(() => {
             description="左侧导航已亮起红色 conflict 标记；请先确认变更再保存。"
           >
             <template #actions>
-              <button type="button" class="m3-btn outlined sm" @click="syncConflict = false">标为已解决</button>
+              <Button variant="outlined" size="sm" @click="syncConflict = false">标为已解决</Button>
             </template>
           </InlineBanner>
 
-          <div class="ge-st-repo-bar">
-            <div class="ge-st-repo-main">
+          <div class="ge-st-resource-bar">
+            <div class="ge-st-resource-main">
               <span class="ms sm" aria-hidden="true">code</span>
-              <span class="ge-st-repo-slug mono">{{ syncDraft.repo }}</span>
+              <span class="ge-st-resource-slug ge-mono">{{ syncDraft.repo }}</span>
               <StatusBadge :label="syncDraft.branch" tone="neutral" size="sm" />
             </div>
-            <div class="ge-st-repo-acts">
-              <button type="button" class="m3-btn outlined sm" @click="toast('已触发一次手动同步', 'success')">
-                <span class="ms sm" aria-hidden="true">sync</span>
-                <span>立即同步</span>
-              </button>
+            <div class="ge-st-resource-acts">
+              <Button variant="outlined" size="sm" icon="sync" @click="toast('已触发一次手动同步', 'success')">
+                立即同步
+              </Button>
             </div>
           </div>
 
           <div class="ge-st-grid">
             <label class="ge-st-field">
               <span class="ge-st-label">仓库标识</span>
-              <input v-model="syncDraft.repo" type="text" class="m3-input mono" />
+              <input v-model="syncDraft.repo" type="text" class="ge-input ge-mono" />
             </label>
             <label class="ge-st-field">
               <span class="ge-st-label">追踪分支</span>
-              <input v-model="syncDraft.branch" type="text" class="m3-input mono" />
+              <input v-model="syncDraft.branch" type="text" class="ge-input ge-mono" />
             </label>
           </div>
 
-          <div class="ge-st-row-list">
-            <div class="ge-st-row-item">
-              <div>
-                <div class="ge-st-subtitle">自动拉取提交记录</div>
-                <p class="ge-st-desc">每小时增量拉取默认分支提交与标签信息。</p>
-              </div>
-              <M3Switch v-model="syncDraft.autoPull" aria-label="自动拉取提交记录" />
+          <div class="ge-st-subblock">
+            <div class="ge-st-subhead">
+              <h4 class="ge-st-subtitle">自动化触发策略</h4>
             </div>
-            <div class="ge-st-row-item">
-              <div>
-                <div class="ge-st-subtitle">生成每日进度摘要</div>
-                <p class="ge-st-desc">工作日结束前自动整理关键变更摘要。</p>
+            <div class="ge-st-row-list">
+              <div class="ge-st-row-item">
+                <div>
+                  <div class="ge-st-subtitle">自动拉取提交记录</div>
+                  <p class="ge-st-desc">每小时增量拉取默认分支提交与标签信息。</p>
+                </div>
+                <Switch v-model="syncDraft.autoPull" aria-label="自动拉取提交记录" />
               </div>
-              <M3Switch v-model="syncDraft.dailyDigest" aria-label="生成每日进度摘要" />
+              <div class="ge-st-row-item">
+                <div>
+                  <div class="ge-st-subtitle">生成每日进度摘要</div>
+                  <p class="ge-st-desc">工作日结束前自动整理关键变更摘要。</p>
+                </div>
+                <Switch v-model="syncDraft.dailyDigest" aria-label="生成每日进度摘要" />
+              </div>
             </div>
           </div>
 
           <div class="ge-st-footer">
             <span class="ge-st-footer-hint">{{ syncDirty ? '配置已修改，等待保存' : '与服务端一致' }}</span>
             <div class="ge-st-footer-acts">
-              <button type="button" class="m3-btn outlined sm" :disabled="!syncDirty" @click="resetSyncSettings">撤销</button>
-              <button type="button" class="m3-btn filled sm" :disabled="!syncDirty && !syncConflict" @click="saveSyncSettings">保存配置</button>
+              <Button variant="outlined" size="sm" :disabled="!syncDirty" @click="resetSyncSettings">撤销</Button>
+              <Button variant="filled" size="sm" :disabled="!syncDirty && !syncConflict" @click="saveSyncSettings">保存配置</Button>
             </div>
           </div>
         </div>
@@ -1202,7 +1163,7 @@ onBeforeUnmount(() => {
           <div class="ge-st-head">
             <div class="ge-st-head-text">
               <h3 class="ge-st-title">高级与危险区</h3>
-              <p class="ge-st-desc">支持内联 <code class="mono">.ge-st-danger-zone</code> 或独立 <code class="mono">SettingsSection</code> 卡片。</p>
+              <p class="ge-st-desc">使用 <code class="ge-mono">.ge-st-danger-zone</code> 与 <code class="ge-mono">.ge-st-subblock</code> 区分破坏性操作。</p>
             </div>
           </div>
 
@@ -1211,22 +1172,18 @@ onBeforeUnmount(() => {
               <div class="ge-st-subtitle">归档当前工作区</div>
               <p class="ge-st-desc">归档后变为只读状态，成员仍可检索历史文档与记录。</p>
             </div>
-            <button type="button" class="m3-btn danger sm" @click="toast('演示操作：已触发归档确认流', 'info')">归档项目</button>
+            <Button variant="danger" size="sm" @click="toast('演示操作：已触发归档确认流', 'warning')">归档项目</Button>
           </div>
 
-          <SettingsSection
-            title="清理本地缓存与快照（SettingsSection danger）"
-            description="用于需要卡片边界强调的独立设置分组，danger 属性会自动叠加错误语义描边。"
-            danger
-          >
-            <template #actions>
-              <button type="button" class="m3-btn danger-filled sm" @click="toast('演示操作：缓存快照已重置', 'success')">
-                <span class="ms sm" aria-hidden="true">delete_sweep</span>
-                <span>清空快照</span>
-              </button>
-            </template>
-            <p class="doc-note">该操作仅清除本工作区的临时索引缓存，不会删除已归档版本产物。</p>
-          </SettingsSection>
+          <div class="ge-st-danger-zone">
+            <div>
+              <div class="ge-st-subtitle">清理本地缓存与索引快照</div>
+              <p class="ge-st-desc">仅清除当前工作区的临时索引缓存，不会影响已归档产物。</p>
+            </div>
+            <Button variant="danger-filled" size="sm" icon="delete_sweep" @click="toast('演示操作：缓存快照已重置', 'success')">
+              清空快照
+            </Button>
+          </div>
         </div>
       </SettingsLayout>
     </DemoBlock>
@@ -1234,8 +1191,6 @@ onBeforeUnmount(() => {
     <ApiTable title="SettingsLayout Props" kind="props" :rows="settingsLayoutPropsRows" />
     <ApiTable title="SettingsLayout Events" kind="events" :rows="settingsLayoutEventsRows" />
     <ApiTable title="SettingsLayout Slots" kind="slots" :rows="settingsLayoutSlotsRows" />
-    <ApiTable title="SettingsSection Props" kind="props" :rows="settingsSectionPropsRows" />
-    <ApiTable title="SettingsSection Slots" kind="slots" :rows="settingsSectionSlotsRows" />
   </template>
 
   <!-- 6. PageTransition & BootScreen -->
@@ -1249,7 +1204,7 @@ onBeforeUnmount(() => {
         <SegmentedTabs v-model="transTab" :items="transTabItems" />
 
         <PageTransition>
-          <section v-if="transTab === 'overview'" key="overview" class="m3-card trans-card">
+          <section v-if="transTab === 'overview'" key="overview" class="ge-card trans-card">
             <div class="two-col-head">
               <strong>概览视图</strong>
               <StatusBadge label="视图 1 / 3" tone="info" size="sm" />
@@ -1259,7 +1214,7 @@ onBeforeUnmount(() => {
             </p>
           </section>
 
-          <section v-else-if="transTab === 'activity'" key="activity" class="m3-card trans-card">
+          <section v-else-if="transTab === 'activity'" key="activity" class="ge-card trans-card">
             <div class="two-col-head">
               <strong>最近动态</strong>
               <StatusBadge label="视图 2 / 3" tone="success" size="sm" />
@@ -1269,7 +1224,7 @@ onBeforeUnmount(() => {
             </p>
           </section>
 
-          <section v-else key="metrics" class="m3-card trans-card">
+          <section v-else key="metrics" class="ge-card trans-card">
             <div class="two-col-head">
               <strong>交付指标</strong>
               <StatusBadge label="视图 3 / 3" tone="accent" size="sm" />
@@ -1284,7 +1239,7 @@ onBeforeUnmount(() => {
 
     <DemoBlock
       title="BootScreen 启动骨架页"
-      description="默认占满 100dvh 视口用于应用冷启动鉴权与初始化阶段；此处在 220px 固定高度舞台容器中展示内联预览。"
+      description="默认占满 100dvh 视口用于应用冷启动鉴权与初始化阶段；label 留空时自动跟随 ConfigProvider 双语切换。"
       :code="bootScreenCode"
       surface="subtle"
     >
@@ -1297,27 +1252,26 @@ onBeforeUnmount(() => {
         <div class="boot-stage">
           <BootScreen :logo="bootLogo" :size="bootSize" :label="bootLabel" />
         </div>
-        <label class="m3-field boot-label-field">
-          <span class="m3-label">自定义加载提示文案（label）</span>
-          <input v-model="bootLabel" type="text" class="m3-input" placeholder="输入加载提示…" />
+        <label class="ge-field boot-label-field">
+          <span class="ge-label">自定义加载提示文案（留空则使用语言包默认值）</span>
+          <input v-model="bootLabel" type="text" class="ge-input" placeholder="例如：正在初始化工作区数据…" />
         </label>
       </div>
     </DemoBlock>
 
     <ApiTable title="PageTransition Slots" kind="slots" :rows="pageTransitionSlotsRows" />
     <ApiTable title="BootScreen Props" kind="props" :rows="bootScreenPropsRows" />
+    <ApiTable title="BootScreen Slots" kind="slots" :rows="bootScreenSlotsRows" />
   </template>
 </template>
 
 <style scoped>
-/* Isolated AppShell inline preview frame: transform creates a containing block
-   so even mobile fixed bottom nav stays strictly trapped inside the preview box. */
 .shell-preview-frame {
   height: 460px;
   overflow: hidden;
   position: relative;
   transform: translateZ(0);
-  background: var(--md-sys-color-surface);
+  background: var(--ge-bg);
 }
 
 .shell-preview-frame :deep(.ge-shell) {
@@ -1339,7 +1293,7 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: 850;
   overflow-y: auto;
-  background: var(--md-sys-color-surface);
+  background: var(--ge-bg);
 }
 
 .shell-demo-banner {
@@ -1347,9 +1301,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
 }
 
 .shell-demo-head {
@@ -1363,7 +1317,7 @@ onBeforeUnmount(() => {
 .shell-demo-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .shell-demo-card {
@@ -1375,14 +1329,14 @@ onBeforeUnmount(() => {
 
 .shell-demo-k {
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .shell-demo-v {
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .ph-demo-wrap :deep(.ge-page-head) {
@@ -1391,9 +1345,9 @@ onBeforeUnmount(() => {
 
 .utab-panel {
   padding: 12px 14px;
-  border-radius: var(--ss-radius-md);
-  background: var(--md-sys-color-surface-container-low);
-  border: 1px solid var(--ss-line);
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-surface-low);
+  border: 1px solid var(--ge-border);
 }
 
 .two-col-card {
@@ -1425,9 +1379,9 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
   font-size: 13px;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .two-col-list li:last-child {
@@ -1437,7 +1391,7 @@ onBeforeUnmount(() => {
 
 .two-col-time {
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   flex: none;
 }
 
@@ -1457,13 +1411,13 @@ onBeforeUnmount(() => {
 }
 
 .aside-kv-row dt {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .aside-kv-row dd {
   margin: 0;
   font-weight: 500;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .trans-card {
@@ -1474,9 +1428,9 @@ onBeforeUnmount(() => {
 }
 
 .boot-stage {
-  border: 1px dashed var(--ss-line-strong);
-  border-radius: var(--ss-radius-md);
-  background: var(--md-sys-color-surface);
+  border: 1px dashed var(--ge-border-strong);
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-bg);
   overflow: hidden;
 }
 

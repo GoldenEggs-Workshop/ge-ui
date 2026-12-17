@@ -1,7 +1,7 @@
 <script setup>
 defineProps({
   label: { type: String, default: '' },
-  tone: { type: String, default: 'neutral' }, // 'neutral' | 'success' | 'warning' | 'error' | 'info' | 'accent'
+  tone: { type: String, default: 'neutral' }, // 'neutral' | 'info' | 'success' | 'warning' | 'error' | 'accent'
   dot: { type: Boolean, default: false },
   size: { type: String, default: 'md' }, // 'sm' | 'md'
 })
@@ -21,13 +21,13 @@ defineProps({
   gap: 5px;
   height: 22px;
   padding: 0 8px;
-  border-radius: var(--ss-radius-pill);
+  border-radius: var(--ge-radius-pill);
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg-muted);
 }
 .ge-badge.size-sm {
   height: 19px;
@@ -42,26 +42,23 @@ defineProps({
   flex: none;
 }
 .ge-badge.tone-success {
-  background: var(--md-sys-color-success-soft);
-  color: var(--md-sys-color-success);
+  background: var(--ge-success-soft);
+  color: var(--ge-success);
 }
 .ge-badge.tone-warning {
-  background: var(--md-sys-color-warning-soft);
-  color: var(--md-sys-color-warning);
+  background: var(--ge-warning-soft);
+  color: var(--ge-warning);
 }
 .ge-badge.tone-error {
-  background: var(--md-sys-color-error-soft);
-  color: var(--md-sys-color-error);
-}
-.ge-badge.tone-accent {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--ge-error-soft);
+  color: var(--ge-error);
 }
 .ge-badge.tone-info {
-  background: color-mix(in srgb, #6366f1 14%, transparent);
-  color: #4f46e5;
+  background: var(--ge-info-soft);
+  color: var(--ge-info);
 }
-:global([data-theme='dark']) .ge-badge.tone-info {
-  color: #a5b4fc;
+.ge-badge.tone-accent {
+  background: var(--ge-primary);
+  color: var(--ge-on-primary);
 }
 </style>

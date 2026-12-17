@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-  tone: { type: String, default: 'default' }, // 'default' | 'alert' | 'info'
+  tone: { type: String, default: 'neutral' }, // 'neutral' | 'info' | 'error'
   kicker: { type: String, default: '' },
   title: { type: String, required: true },
   description: { type: String, default: '' },
@@ -18,10 +18,10 @@ const props = defineProps({
 const emit = defineEmits(['action'])
 
 const btnClass = computed(() => {
-  const t = props.actionTone || (props.tone === 'alert' ? 'danger' : 'primary')
-  if (t === 'danger') return 'm3-btn danger-filled'
-  if (t === 'outlined') return 'm3-btn outlined'
-  return 'm3-btn filled'
+  const t = props.actionTone || (props.tone === 'error' ? 'danger' : 'primary')
+  if (t === 'danger') return 'ge-btn danger-filled'
+  if (t === 'outlined') return 'ge-btn outlined'
+  return 'ge-btn filled'
 })
 </script>
 
@@ -63,22 +63,22 @@ const btnClass = computed(() => {
   align-items: center;
   gap: 16px;
   padding: 16px 20px;
-  border-radius: 12px;
-  border: 1px solid var(--ge-next-edge, var(--ss-line-strong));
-  background: var(--ge-next-bg, var(--md-sys-color-surface-container-low));
+  border-radius: var(--ge-radius-lg);
+  border: 1px solid var(--ge-next-edge);
+  background: var(--ge-next-bg);
   min-width: 0;
 }
 .ge-pc:not(:has(.ge-pc-lead)) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.ge-pc.is-alert {
-  border-color: var(--ge-alert-edge, var(--md-sys-color-error));
-  border-left: 4px solid var(--md-sys-color-error);
-  background: var(--ge-alert-bg, var(--md-sys-color-error-soft));
+.ge-pc.is-error {
+  border-color: var(--ge-alert-edge);
+  border-left: 4px solid var(--ge-error);
+  background: var(--ge-alert-bg);
 }
 .ge-pc.is-info {
-  border-color: var(--ge-info-edge, var(--ss-line-strong));
-  background: var(--ge-info-surface, var(--md-sys-color-surface-container-low));
+  border-color: var(--ge-info-edge);
+  background: var(--ge-info-surface);
 }
 .ge-pc-lead {
   display: flex;
@@ -88,30 +88,30 @@ const btnClass = computed(() => {
 .ge-pc-ico {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-bg);
+  color: var(--ge-fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
 }
-.ge-pc.is-alert .ge-pc-ico {
-  border-color: var(--ge-alert-edge, var(--md-sys-color-error));
-  color: var(--md-sys-color-error);
+.ge-pc.is-error .ge-pc-ico {
+  border-color: var(--ge-alert-edge);
+  color: var(--ge-error);
 }
 .ge-pc.is-info .ge-pc-ico {
-  border-color: var(--ge-info-edge, var(--ss-line-strong));
-  color: var(--ge-info-ink, var(--md-sys-color-on-surface));
+  border-color: var(--ge-info-edge);
+  color: var(--ge-info-ink);
 }
 .ge-pc-thumb {
   position: relative;
   width: 72px;
   height: 46px;
   border-radius: 8px;
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-bg);
   flex: none;
 }
 .ge-pc-thumb img {
@@ -128,14 +128,14 @@ const btnClass = computed(() => {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--md-sys-color-error);
-  color: var(--ge-on-alert, #ffffff);
+  background: var(--ge-error);
+  color: var(--ge-on-alert);
   font-size: 11px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 2px var(--ge-alert-bg, var(--md-sys-color-surface));
+  box-shadow: 0 0 0 2px var(--ge-alert-bg);
 }
 .ge-pc-body {
   min-width: 0;
@@ -146,27 +146,27 @@ const btnClass = computed(() => {
 .ge-pc-kicker {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
-.ge-pc.is-alert .ge-pc-kicker {
-  color: var(--md-sys-color-error);
+.ge-pc.is-error .ge-pc-kicker {
+  color: var(--ge-error);
 }
 .ge-pc.is-info .ge-pc-kicker {
-  color: var(--ge-info-ink, var(--md-sys-color-on-surface-variant));
+  color: var(--ge-info-ink);
 }
 .ge-pc-title {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.35;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   overflow-wrap: anywhere;
 }
 .ge-pc-desc {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.5;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   overflow-wrap: anywhere;
 }
 .ge-pc-act {
@@ -175,8 +175,8 @@ const btnClass = computed(() => {
   gap: 8px;
   flex: none;
 }
-.ge-pc-act .m3-btn {
-  border-radius: 10px;
+.ge-pc-act .ge-btn {
+  border-radius: var(--ge-radius-md);
   font-weight: 600;
 }
 @media (max-width: 680px) {
@@ -191,7 +191,7 @@ const btnClass = computed(() => {
   .ge-pc-act {
     width: 100%;
   }
-  .ge-pc-act .m3-btn {
+  .ge-pc-act .ge-btn {
     width: 100%;
   }
 }

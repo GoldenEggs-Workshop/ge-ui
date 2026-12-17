@@ -1,21 +1,21 @@
 <script setup>
 import { computed, ref, useSlots, watch } from 'vue'
+import Avatar from './Avatar.vue'
+import DataTable from './DataTable.vue'
 import FilterBar from './FilterBar.vue'
 import SearchInput from './SearchInput.vue'
-import M3Select from './M3Select.vue'
-import EmptyState from './EmptyState.vue'
-import { buildPageNumbers, paginateItems } from '../utils/pagination.js'
+import { useLocale } from '../utils/locale.js'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
   rowKey: { type: [String, Function], default: 'id' },
   columns: { type: Array, default: () => [] },
   showMemberColumn: { type: Boolean, default: true },
-  memberLabel: { type: String, default: '成员' },
+  memberLabel: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   searchable: { type: Boolean, default: true },
   search: { type: String, default: undefined },
-  searchPlaceholder: { type: String, default: '搜索成员…' },
+  searchPlaceholder: { type: String, default: '' },
   searchWidth: { type: String, default: '240px' },
   filterFn: { type: Function, default: null },
   pageSize: { type: Number, default: 20 },
@@ -24,8 +24,8 @@ const props = defineProps({
   refreshable: { type: Boolean, default: false },
   refreshing: { type: Boolean, default: false },
   emptyIcon: { type: String, default: 'group' },
-  emptyTitle: { type: String, default: '暂无成员' },
-  emptyFilteredTitle: { type: String, default: '没有匹配的成员' },
+  emptyTitle: { type: String, default: '' },
+  emptyFilteredTitle: { type: String, default: '' },
   emptyDescription: { type: String, default: '' },
   compact: { type: Boolean, default: false },
   rowClickable: { type: Boolean, default: false },
@@ -37,19 +37,16 @@ const props = defineProps({
 
 const emit = defineEmits(['update:search', 'update:selectedKeys', 'refresh', 'row-click'])
 const slots = useSlots()
+const locale = useLocale()
 
 const localSearch = ref('')
 const localSelected = ref([])
-const currentPage = ref(1)
-const currentSize = ref(Math.max(1, Number(props.pageSize) || 20))
+const tableRef = ref(null)
 
-watch(
-  () => props.pageSize,
-  (val) => {
-    const n = Math.max(1, Number(val) || 20)
-    if (n !== currentSize.value) currentSize.value = n
-  },
-)
+const resolvedMemberLabel = computed(() => props.memberLabel || locale.value.table.memberColumn)
+const resolvedSearchPlaceholder = computed(() => props.searchPlaceholder || locale.value.table.searchPlaceholder)
+const resolvedEmptyTitle = computed(() => props.emptyTitle || locale.value.table.emptyTitle)
+const resolvedEmptyFilteredTitle = computed(() => props.emptyFilteredTitle || locale.value.table.emptyFilteredTitle)
 
 const query = computed({
   get: () => (props.search !== undefined ? props.search : localSearch.value),
@@ -99,26 +96,9 @@ const filteredItems = computed(() => {
 
 const hasActiveFilter = computed(() => Boolean(String(query.value || '').trim()))
 
-const paged = computed(() => {
-  if (!props.showPagination) {
-    return {
-      page: 1,
-      pageSize: Math.max(1, filteredItems.value.length),
-      total: filteredItems.value.length,
-      totalPages: 1,
-      start: filteredItems.value.length ? 1 : 0,
-      end: filteredItems.value.length,
-      slice: filteredItems.value,
-    }
-  }
-  return paginateItems(filteredItems.value, currentPage.value, currentSize.value)
+watch(query, () => {
+  tableRef.value?.resetPage?.()
 })
-
-const pageNumbers = computed(() => buildPageNumbers(paged.value.page, paged.value.totalPages))
-
-const sizeSelectOptions = computed(() =>
-  props.pageSizeOptions.map((n) => ({ value: Number(n), label: `${n} 条/页` })),
-)
 
 // Prune stale selections when underlying items change
 watch(
@@ -135,93 +115,52 @@ watch(
   },
 )
 
-watch(query, () => {
-  currentPage.value = 1
-})
-
-watch(
-  () => [filteredItems.value.length, currentSize.value, query.value],
-  () => {
-    const maxPage = Math.max(1, Math.ceil(filteredItems.value.length / Math.max(1, currentSize.value)))
-    if (currentPage.value > maxPage) currentPage.value = maxPage
-  },
-)
-
-const pageOffset = computed(() => Math.max(0, paged.value.start - 1))
-
-const pageSelectableKeys = computed(() => {
-  if (!props.selectable) return []
-  return paged.value.slice
-    .map((item, idx) => ({ item, key: keyOf(item, pageOffset.value + idx) }))
-    .filter(({ item }) => canSelectRow(item))
-    .map(({ key }) => key)
-})
-
-const allPageSelected = computed(
-  () => pageSelectableKeys.value.length > 0 && pageSelectableKeys.value.every((k) => selectedSet.value.has(k)),
-)
-
-const somePageSelected = computed(
-  () => pageSelectableKeys.value.some((k) => selectedSet.value.has(k)) && !allPageSelected.value,
-)
-
 const selectedItems = computed(() => {
   if (!props.selectable || !selectedSet.value.size) return []
   return (props.items || []).filter((item, idx) => selectedSet.value.has(keyOf(item, idx)))
 })
 
-function toggleSelectAllPage() {
-  if (!pageSelectableKeys.value.length) return
-  const next = new Set(selectedList.value)
-  if (allPageSelected.value) {
-    for (const k of pageSelectableKeys.value) next.delete(k)
-  } else {
-    for (const k of pageSelectableKeys.value) next.add(k)
+const filteredKeySet = computed(() => {
+  const set = new Set()
+  const list = filteredItems.value
+  for (let i = 0; i < list.length; i += 1) {
+    set.add(keyOf(list[i], i))
   }
-  selectedList.value = [...next]
-}
+  return set
+})
 
-function toggleSelectRow(item, idx) {
-  if (!canSelectRow(item)) return
-  const k = keyOf(item, idx)
-  const next = new Set(selectedList.value)
-  if (next.has(k)) next.delete(k)
-  else next.add(k)
-  selectedList.value = [...next]
+const visibleSelectedKeys = computed(() =>
+  selectedList.value.filter((k) => filteredKeySet.value.has(k)),
+)
+
+function onSelectedKeysChange(nextFiltered) {
+  const incoming = Array.isArray(nextFiltered) ? nextFiltered : []
+  const kept = selectedList.value.filter((k) => !filteredKeySet.value.has(k))
+  const merged = [...new Set([...kept, ...incoming])]
+  const unchanged =
+    merged.length === selectedList.value.length &&
+    merged.every((k, i) => k === selectedList.value[i])
+  if (!unchanged) selectedList.value = merged
 }
 
 function clearSelection() {
   selectedList.value = []
 }
 
+const tableColumns = computed(() => {
+  const cols = Array.isArray(props.columns) ? props.columns : []
+  if (!props.showMemberColumn) return cols
+  return [{ key: '__member', label: resolvedMemberLabel.value }, ...cols]
+})
+
+function displayNameOf(item) {
+  return item?.name || item?.open_id || item?.id || '—'
+}
+
 const hasLeftFilters = computed(() => Boolean(slots.filters))
 const showToolbar = computed(
   () => props.searchable || props.refreshable || hasLeftFilters.value || Boolean(slots['toolbar-right']),
 )
-
-const showPagerFooter = computed(
-  () =>
-    props.showPagination &&
-    !props.loading &&
-    filteredItems.value.length > 0 &&
-    (paged.value.totalPages > 1 || filteredItems.value.length > Math.min(...props.pageSizeOptions)),
-)
-
-function initialOf(item) {
-  const raw = String(item?.name || item?.id || item?.open_id || '?').trim()
-  return raw ? raw.slice(0, 1).toUpperCase() : '?'
-}
-
-function goPage(p) {
-  if (typeof p !== 'number') return
-  const clamped = Math.min(Math.max(1, p), paged.value.totalPages)
-  currentPage.value = clamped
-}
-
-function onRowClick(item) {
-  if (!props.rowClickable) return
-  emit('row-click', item)
-}
 </script>
 
 <template>
@@ -235,8 +174,8 @@ function onRowClick(item) {
           v-if="searchable"
           v-model="query"
           :width="searchWidth"
-          :placeholder="searchPlaceholder"
-          aria-label="搜索成员"
+          :placeholder="resolvedSearchPlaceholder"
+          :aria-label="resolvedSearchPlaceholder"
         />
         <slot name="toolbar-right" />
       </template>
@@ -248,17 +187,17 @@ function onRowClick(item) {
             v-if="searchable"
             v-model="query"
             :width="searchWidth"
-            :placeholder="searchPlaceholder"
-            aria-label="搜索成员"
+            :placeholder="resolvedSearchPlaceholder"
+            :aria-label="resolvedSearchPlaceholder"
           />
         </template>
         <button
           v-if="refreshable"
           type="button"
-          class="m3-icon-btn sm"
+          class="ge-icon-btn sm"
           :disabled="refreshing || loading"
-          title="刷新列表"
-          aria-label="刷新列表"
+          :title="locale.table.refresh"
+          :aria-label="locale.table.refresh"
           @click="emit('refresh')"
         >
           <span class="ms" :class="{ 'ge-mt-spin': refreshing || loading }" aria-hidden="true">refresh</span>
@@ -266,158 +205,71 @@ function onRowClick(item) {
       </template>
     </FilterBar>
 
-    <div v-if="selectable && selectedItems.length > 0" class="ge-mt-bulk" role="region" aria-label="批量操作">
+    <div
+      v-if="selectable && selectedItems.length > 0"
+      class="ge-mt-bulk"
+      role="region"
+      :aria-label="locale.common.selectedCount(selectedItems.length)"
+    >
       <div class="ge-mt-bulk-info">
-        <span class="ge-mt-bulk-cnt mono-num">已选 {{ selectedItems.length }} 人</span>
-        <button type="button" class="m3-btn text sm" @click="clearSelection">取消选择</button>
+        <span class="ge-mt-bulk-cnt ge-mono-num">{{ locale.common.selectedCount(selectedItems.length) }}</span>
+        <button type="button" class="ge-btn text sm" @click="clearSelection">
+          {{ locale.common.clear }}
+        </button>
       </div>
       <div class="ge-mt-bulk-acts">
         <slot name="bulk-actions" :selected="selectedItems" :keys="selectedList" :clear="clearSelection" />
       </div>
     </div>
 
-    <div v-if="loading && !items.length" class="ge-mt-skel" aria-busy="true">
-      <span v-for="i in 5" :key="i" class="m3-skel ge-mt-skel-row" />
-    </div>
-
-    <EmptyState
-      v-else-if="!filteredItems.length"
-      :icon="emptyIcon"
-      :title="items.length || hasActiveFilter ? emptyFilteredTitle : emptyTitle"
-      :description="emptyDescription"
-      compact
-    />
-
-    <div v-else class="m3-table-wrap" :class="{ 'ge-mt-flat': compact }">
-      <table class="m3-table ge-mt-table">
-        <thead>
-          <tr>
-            <th v-if="selectable" class="ge-mt-chk-col">
-              <input
-                type="checkbox"
-                class="ge-mt-chk"
-                :checked="allPageSelected"
-                :indeterminate.prop="somePageSelected"
-                :disabled="!pageSelectableKeys.length"
-                aria-label="全选当前页"
-                @change="toggleSelectAllPage"
-              />
-            </th>
-            <th v-if="showMemberColumn">{{ memberLabel }}</th>
-            <th
-              v-for="col in columns"
-              :key="col.key"
-              :style="col.width ? { width: col.width } : undefined"
-              :class="col.align ? `align-${col.align}` : undefined"
-            >
-              {{ col.label }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="(item, idx) in paged.slice"
-            :key="keyOf(item, pageOffset + idx)"
-            :class="[
-              {
-                'is-clickable': rowClickable,
-                'is-dimmed': Boolean(item?.dimmed),
-                'is-selected': selectable && selectedSet.has(keyOf(item, pageOffset + idx)),
-              },
-              rowClass ? rowClass(item) : null,
-            ]"
-            @click="onRowClick(item)"
-          >
-            <td v-if="selectable" class="ge-mt-chk-col" @click.stop>
-              <input
-                type="checkbox"
-                class="ge-mt-chk"
-                :checked="selectedSet.has(keyOf(item, pageOffset + idx))"
-                :disabled="!canSelectRow(item)"
-                :aria-label="`选择 ${item?.name || item?.open_id || item?.id || '该成员'}`"
-                @change="toggleSelectRow(item, pageOffset + idx)"
-              />
-            </td>
-            <td v-if="showMemberColumn" class="ge-mt-member-td">
-              <div class="ge-mt-user">
-                <img
-                  v-if="item?.avatar"
-                  :src="item.avatar"
-                  referrerpolicy="no-referrer"
-                  alt=""
-                  class="ge-mt-ava"
-                />
-                <span v-else class="ge-mt-ava ph">{{ initialOf(item) }}</span>
-                <div class="ge-mt-meta">
-                  <div class="ge-mt-name-row">
-                    <span class="ge-mt-name">{{ item?.name || item?.open_id || item?.id || '未命名' }}</span>
-                    <slot name="member-badges" :item="item" />
-                  </div>
-                  <div v-if="$slots['member-sub'] || item?.sub" class="ge-mt-sub">
-                    <slot name="member-sub" :item="item">{{ item.sub }}</slot>
-                  </div>
-                </div>
-              </div>
-            </td>
-            <td
-              v-for="col in columns"
-              :key="col.key"
-              :class="col.align ? `align-${col.align}` : undefined"
-            >
-              <slot :name="`cell-${col.key}`" :item="item">{{ item?.[col.key] ?? '' }}</slot>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div v-if="showPagerFooter" class="ge-mt-pager">
-      <div class="ge-mt-summary mono-num">
-        第 {{ paged.start }}–{{ paged.end }} 条，共 {{ paged.total }} 条
-      </div>
-      <div class="ge-mt-pager-ctrl">
-        <M3Select
-          v-model="currentSize"
-          :options="sizeSelectOptions"
-          size="xs"
-          inline
-          aria-label="每页显示条数"
-        />
-        <div v-if="paged.totalPages > 1" class="ge-mt-pages" role="navigation" aria-label="分页">
-          <button
-            type="button"
-            class="ge-pg-btn"
-            :disabled="paged.page <= 1"
-            aria-label="上一页"
-            @click="goPage(paged.page - 1)"
-          >
-            <span class="ms sm" aria-hidden="true">chevron_left</span>
-          </button>
-          <template v-for="(p, idx) in pageNumbers" :key="`${p}-${idx}`">
-            <span v-if="p === '…'" class="ge-pg-ellipsis" aria-hidden="true">…</span>
-            <button
-              v-else
-              type="button"
-              class="ge-pg-btn mono-num"
-              :class="{ active: p === paged.page }"
-              :aria-current="p === paged.page ? 'page' : undefined"
-              @click="goPage(p)"
-            >
-              {{ p }}
-            </button>
-          </template>
-          <button
-            type="button"
-            class="ge-pg-btn"
-            :disabled="paged.page >= paged.totalPages"
-            aria-label="下一页"
-            @click="goPage(paged.page + 1)"
-          >
-            <span class="ms sm" aria-hidden="true">chevron_right</span>
-          </button>
+    <DataTable
+      ref="tableRef"
+      :items="filteredItems"
+      :row-key="keyOf"
+      :columns="tableColumns"
+      :loading="loading && !items.length"
+      :page-size="pageSize"
+      :page-size-options="pageSizeOptions"
+      :show-pagination="showPagination"
+      :selectable="selectable"
+      :selected-keys="visibleSelectedKeys"
+      :row-selectable="rowSelectable"
+      :compact="compact"
+      :row-clickable="rowClickable"
+      :row-class="rowClass"
+      :empty-icon="emptyIcon || 'group'"
+      :empty-title="items.length || hasActiveFilter ? resolvedEmptyFilteredTitle : resolvedEmptyTitle"
+      :empty-description="emptyDescription"
+      @update:selected-keys="onSelectedKeysChange"
+      @row-click="(item, idx) => emit('row-click', item, idx)"
+    >
+      <template v-if="showMemberColumn" #cell-__member="{ item }">
+        <div class="ge-mt-user">
+          <Avatar :src="item?.avatar" :name="displayNameOf(item)" :size="32" />
+          <div class="ge-mt-meta">
+            <div class="ge-mt-name-row">
+              <span class="ge-mt-name">{{ displayNameOf(item) }}</span>
+              <slot name="member-badges" :item="item" />
+            </div>
+            <div v-if="$slots['member-sub'] || item?.sub" class="ge-mt-sub">
+              <slot name="member-sub" :item="item">{{ item.sub }}</slot>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </template>
+
+      <template v-for="col in columns" :key="col.key" #[`cell-${col.key}`]="slotProps">
+        <slot :name="`cell-${col.key}`" v-bind="slotProps">{{ slotProps.item?.[col.key] ?? '' }}</slot>
+      </template>
+
+      <template v-if="$slots.empty" #empty>
+        <slot name="empty" />
+      </template>
+
+      <template v-if="$slots.footer" #footer>
+        <slot name="footer" />
+      </template>
+    </DataTable>
   </div>
 </template>
 
@@ -434,9 +286,9 @@ function onRowClick(item) {
   gap: 10px 14px;
   flex-wrap: wrap;
   padding: 9px 14px;
-  border-radius: var(--ss-radius-lg);
-  border: 1px solid var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--ge-radius-lg);
+  border: 1px solid var(--ge-border-strong);
+  background: var(--ge-surface-low);
 }
 .ge-mt-bulk-info {
   display: inline-flex;
@@ -446,7 +298,7 @@ function onRowClick(item) {
 .ge-mt-bulk-cnt {
   font-size: 13px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-mt-bulk-acts {
   display: inline-flex;
@@ -454,78 +306,14 @@ function onRowClick(item) {
   gap: 8px;
   flex-wrap: wrap;
 }
-.ge-mt-chk-col {
-  width: 40px;
-  padding-right: 0 !important;
-  text-align: center;
-}
-.ge-mt-chk {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  vertical-align: middle;
-  accent-color: var(--md-sys-color-primary);
-  cursor: pointer;
-}
-.ge-mt-chk:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-.ge-mt-skel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ge-mt-skel-row {
-  height: 48px;
-  border-radius: var(--ss-radius-md);
-}
-.ge-mt-flat {
-  box-shadow: none;
-}
-.ge-mt-table th.align-right,
-.ge-mt-table td.align-right {
-  text-align: right;
-}
-.ge-mt-table th.align-center,
-.ge-mt-table td.align-center {
-  text-align: center;
-}
-.ge-mt-table tr.is-dimmed {
+.ge-mt :deep(tr.is-dimmed) {
   opacity: 0.54;
-}
-.ge-mt-table tr.is-selected {
-  background: color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent);
-}
-.ge-mt-table tr.is-clickable {
-  cursor: pointer;
-}
-.ge-mt-member-td {
-  min-width: 190px;
 }
 .ge-mt-user {
   display: flex;
   align-items: center;
   gap: 11px;
-  min-width: 0;
-}
-.ge-mt-ava {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: none;
-  box-shadow: 0 0 0 1px var(--ss-line);
-}
-.ge-mt-ava.ph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12.5px;
-  font-weight: 600;
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  box-shadow: none;
+  min-width: 170px;
 }
 .ge-mt-meta {
   display: flex;
@@ -542,82 +330,17 @@ function onRowClick(item) {
 .ge-mt-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ge-mt-sub {
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ge-mt-pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 2px 2px 0;
-}
-.ge-mt-summary {
-  font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
-}
-.ge-mt-pager-ctrl {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.ge-mt-pages {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.ge-pg-btn {
-  min-width: 28px;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: var(--ss-radius-sm);
-  border: 1px solid var(--ss-line);
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 12px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-}
-.ge-pg-btn:hover:not(:disabled):not(.active) {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
-}
-.ge-pg-btn.active {
-  background: var(--md-sys-color-primary);
-  border-color: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  font-weight: 600;
-}
-.ge-pg-btn.active:hover:not(:disabled) {
-  background: var(--md-sys-color-primary-hover);
-  border-color: var(--md-sys-color-primary-hover);
-  color: var(--md-sys-color-on-primary);
-}
-.ge-pg-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.ge-pg-ellipsis {
-  min-width: 20px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--md-sys-color-on-surface-faint);
-  user-select: none;
 }
 .ge-mt-spin {
   animation: ge-mt-spin 0.9s linear infinite;
@@ -625,11 +348,6 @@ function onRowClick(item) {
 @keyframes ge-mt-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@media (max-width: 640px) {
-  .ge-mt-pager {
-    justify-content: flex-start;
   }
 }
 </style>

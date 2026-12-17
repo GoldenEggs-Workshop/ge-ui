@@ -257,14 +257,16 @@ test('[A3] 嵌套弹窗：Esc 仅关闭最上层，关闭后焦点回到下层�
   }
 })
 
-test('[A3] 静态源码守卫：M3Dialog / SideSheet / PlatformSwitcherDialog / ConfirmDialog 接入焦点管理与浮层协调', () => {
-  const dlg = readFileSync(resolve(ROOT, 'components/M3Dialog.vue'), 'utf8')
+test('[A3] 静态源码守卫：Dialog / SideSheet / PlatformSwitcherDialog / ConfirmDialog 接入焦点管理与浮层协调', () => {
+  const dlg = readFileSync(resolve(ROOT, 'components/Dialog.vue'), 'utf8')
   const sheet = readFileSync(resolve(ROOT, 'components/SideSheet.vue'), 'utf8')
   const ps = readFileSync(resolve(ROOT, 'components/PlatformSwitcherDialog.vue'), 'utf8')
   const cfm = readFileSync(resolve(ROOT, 'components/ConfirmDialog.vue'), 'utf8')
-  const sel = readFileSync(resolve(ROOT, 'components/M3Select.vue'), 'utf8')
-  const dp = readFileSync(resolve(ROOT, 'components/M3DatePicker.vue'), 'utf8')
-  const tp = readFileSync(resolve(ROOT, 'components/M3TimePicker.vue'), 'utf8')
+  const sel = readFileSync(resolve(ROOT, 'components/Select.vue'), 'utf8')
+  const dp = readFileSync(resolve(ROOT, 'components/DatePicker.vue'), 'utf8')
+  const tp = readFileSync(resolve(ROOT, 'components/TimePicker.vue'), 'utf8')
+  const pop = readFileSync(resolve(ROOT, 'components/Popover.vue'), 'utf8')
+  const dd = readFileSync(resolve(ROOT, 'components/DropdownMenu.vue'), 'utf8')
 
   assert.ok(dlg.includes('focusFirstInContainer') && dlg.includes('container: () => dialogEl.value') && dlg.includes('tabindex="-1"'))
   assert.ok(sheet.includes('container: () => panelEl.value'))
@@ -273,4 +275,6 @@ test('[A3] 静态源码守卫：M3Dialog / SideSheet / PlatformSwitcherDialog / 
   assert.ok(sel.includes('registerActivePopover(close, () => panelRef.value)'))
   assert.ok(dp.includes('registerActivePopover(close, () => panelRef.value)'))
   assert.ok(tp.includes('registerActivePopover(close, () => panelRef.value)'))
+  assert.ok(pop.includes('registerActivePopover(close, () => panelRef.value)'))
+  assert.ok(dd.includes('registerActivePopover(close, () => panelRef.value)'))
 })

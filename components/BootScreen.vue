@@ -1,17 +1,24 @@
 <script setup>
+import { computed } from 'vue'
 import BrandLogo from './BrandLogo.vue'
+import { useLocale } from '../utils/locale.js'
 
-defineProps({
+const props = defineProps({
   logo: { type: String, default: 'grid' },
-  label: { type: String, default: '正在加载…' },
+  label: { type: String, default: '' },
   size: { type: Number, default: 36 },
 })
+
+const locale = useLocale()
+const resolvedLabel = computed(() => props.label || locale.value.common.loading)
 </script>
 
 <template>
   <div class="ge-boot-screen" role="status" aria-live="polite">
-    <BrandLogo :variant="logo" :size="size" />
-    <span class="ge-boot-label">{{ label }}</span>
+    <slot name="logo" :size="size">
+      <BrandLogo :variant="logo" :size="size" />
+    </slot>
+    <span class="ge-boot-label">{{ resolvedLabel }}</span>
   </div>
 </template>
 
@@ -24,7 +31,7 @@ defineProps({
   justify-content: center;
   gap: 12px;
   padding: 24px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-boot-label {
   font-size: 13.5px;

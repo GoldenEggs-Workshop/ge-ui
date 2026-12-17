@@ -1,13 +1,25 @@
 <script setup>
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['update:open'])
+
+function setOpen(next) {
+  emit('update:open', Boolean(next))
+}
+
+function toggle() {
+  emit('update:open', !props.open)
+}
+
+defineExpose({ setOpen, toggle })
 </script>
 
 <template>
   <div class="ge-collapse" :class="{ open }" :aria-hidden="!open" :inert="!open">
     <div class="ge-collapse-in">
-      <slot />
+      <slot :open="open" :toggle="toggle" :set-open="setOpen" />
     </div>
   </div>
 </template>
@@ -18,7 +30,7 @@ defineProps({
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 0.28s var(--ss-ease, cubic-bezier(0.2, 0, 0, 1)),
+    grid-template-rows 0.28s var(--ge-ease),
     opacity 0.2s ease;
 }
 .ge-collapse.open {

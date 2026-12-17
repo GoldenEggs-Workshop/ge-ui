@@ -3,12 +3,14 @@ import { computed, onMounted, ref, watch } from 'vue'
 import pkg from '../../package.json'
 import iconManifest from '../iconfont-manifest.json'
 import {
+  Button,
   EmptyState,
+  FilterChips,
   InlineBanner,
-  M3Switch,
   MetricStrip,
   SearchInput,
   StatusBadge,
+  Switch,
   buildPageNumbers,
   formatRelativeTime,
   paginateItems,
@@ -21,9 +23,10 @@ const props = defineProps({
   section: { type: String, required: true },
   theme: { type: String, default: 'light' },
   accent: { type: String, default: 'mono' },
+  locale: { type: String, default: 'zh-CN' },
 })
 
-const emit = defineEmits(['navigate', 'open-palette'])
+const emit = defineEmits(['navigate', 'open-palette', 'update:locale'])
 
 // ---------------------------------------------------------------------------
 // Shared clipboard helper
@@ -41,19 +44,19 @@ async function copyText(text, successMsg = '已复制到剪贴板') {
 // 1. Getting Started
 // ---------------------------------------------------------------------------
 const OVERVIEW_METRICS = [
-  { key: 'components', label: '内置组件', value: 45, sub: '表单、布局、弹窗、成员与详情' },
+  { key: 'components', label: '内置组件', value: 53, sub: '基础原语、表单、表格、浮层与详情' },
   { key: 'deps', label: '运行时第三方依赖', value: 0, sub: '仅依赖 vue ^3.5 对等包' },
-  { key: 'esm', label: '纯源码直出', value: 'Vue 3.5+', sub: '原生 ESM，Vite 自动 Tree-Shake', mono: false },
-  { key: 'layer', label: '浮层渲染引擎', value: 'Top-Layer', sub: 'Popover API + Teleport 不裁切', mono: false },
+  { key: 'layer', label: 'CSS 样式架构', value: '@layer', sub: 'tokens / reset / base / patterns 分层', mono: false },
+  { key: 'i18n', label: '内置国际化', value: 'zh / EN', sub: 'ConfigProvider 实时切换全库文案', mono: false },
 ]
 
 const QUICK_LINKS = [
-  { id: 'm3-select', title: 'M3Select', icon: 'unfold_more', desc: 'Top-Layer 下拉选择器，键盘导航与 >10 项自动搜索' },
-  { id: 'm3-dialog', title: 'M3Dialog', icon: 'web_asset', desc: '模态对话框，内置焦点圈禁、关闭回焦与移动端底抽屉' },
-  { id: 'settings-layout', title: 'SettingsLayout', icon: 'settings', desc: '全宽无框左分割线设置布局，支持脏状态与移动端钻入' },
-  { id: 'metric-strip', title: 'MetricStrip', icon: 'bar_chart', desc: '单条细线分隔 KPI 指标带，替代冗余多卡片堆叠' },
-  { id: 'member-table', title: 'MemberTable', icon: 'group', desc: '统一成员列表，内置搜索、筛选插槽、分页与多选批量栏' },
-  { id: 'detail-hero', title: 'DetailHero', icon: 'linear_scale', desc: '详情页统一头部与离散步数阶段进度轨' },
+  { id: 'button', title: 'Button', icon: 'smart_button', desc: '全变体按钮与链接按钮，支持四档尺寸、图标与加载态' },
+  { id: 'select', title: 'Select', icon: 'unfold_more', desc: 'Top-Layer 下拉选择器，键盘导航与 >10 项自动搜索' },
+  { id: 'data-table-pagination', title: 'DataTable & Pagination', icon: 'table_chart', desc: '通用数据表格与分页器，支持多选、插槽、骨架与空态' },
+  { id: 'tooltip-popover-menu', title: 'Tooltip / Popover / Menu', icon: 'more_vert', desc: '原生 Top-Layer 提示气泡、浮层卡片与键盘下拉菜单' },
+  { id: 'dialog', title: 'Dialog', icon: 'web_asset', desc: '双模式模态框，内置焦点圈禁、回焦与移动端底抽屉' },
+  { id: 'config-provider', title: 'ConfigProvider', icon: 'language', desc: '全局中/英双语与局部自定义语言包实时注入' },
 ]
 
 const INSTALL_PKG_CODE = `{
@@ -64,15 +67,19 @@ const INSTALL_PKG_CODE = `{
 }`
 
 const MAIN_JS_CODE = `import { createApp } from 'vue'
-import '@goldeneggs/ui/styles' // 等价于 tokens.css + base.css
-import './iconfont.css'         // 由 npm run icons 自动生成
+// 声明 @layer ge.tokens, ge.reset, ge.base, ge.patterns
+import '@goldeneggs/ui/styles'
+import './iconfont.css' // 由 npm run icons 自动生成
 import GeUI from '@goldeneggs/ui'
 import App from './App.vue'
 
 createApp(App).use(GeUI).mount('#app')`
 
 const APP_VUE_CODE = `<script setup>
-import { ConfirmDialog, ToastStack, toast } from '@goldeneggs/ui'
+import { ref } from 'vue'
+import { Button, ConfigProvider, ConfirmDialog, ToastStack, toast } from '@goldeneggs/ui'
+
+const locale = ref('zh-CN') // 支持 'zh-CN' | 'en-US' | 自定义对象
 
 function onSave() {
   toast('配置已保存', 'success')
@@ -80,15 +87,14 @@ function onSave() {
 <\/script>
 
 <template>
-  <ToastStack />
-  <ConfirmDialog />
+  <ConfigProvider :locale="locale">
+    <ToastStack />
+    <ConfirmDialog />
 
-  <main class="m3-page-stack">
-    <button type="button" class="m3-btn filled" @click="onSave">
-      <span class="ms sm" aria-hidden="true">check</span>
-      <span>保存草稿</span>
-    </button>
-  </main>
+    <main class="ge-page-stack">
+      <Button variant="filled" icon="check" @click="onSave">保存草稿</Button>
+    </main>
+  </ConfigProvider>
 </template>`
 
 // ---------------------------------------------------------------------------
@@ -97,31 +103,35 @@ function onSave() {
 const TOKEN_GROUPS = [
   {
     key: 'surface',
-    title: 'Surface 容器层级（6 级 + 浮层）',
+    title: 'Surface 容器层级（7 级）',
     desc: '通过轻微明度差建立空间层次，替代厚重阴影与多余嵌套边框。',
     tokens: [
-      { name: '--md-sys-color-surface', role: '页面画布底层' },
-      { name: '--md-sys-color-surface-container-lowest', role: '卡片 / 表格 / 输入容器' },
-      { name: '--md-sys-color-surface-container-low', role: '次级区块 / 表头底色' },
-      { name: '--md-sys-color-surface-container', role: '分段轨道 / 代码块底色' },
-      { name: '--md-sys-color-surface-container-high', role: 'Tonal 按钮 / 选中态' },
-      { name: '--md-sys-color-surface-container-highest', role: '进度条底轨 / 开关轨道' },
-      { name: '--ss-raised', role: '弹窗 / 抽屉 / 浮层表面' },
+      { name: '--ge-bg', role: '页面画布底层' },
+      { name: '--ge-surface-lowest', role: '卡片 / 表格 / 输入容器' },
+      { name: '--ge-surface-low', role: '次级区块 / 表头底色' },
+      { name: '--ge-surface', role: '分段轨道 / 代码块底色' },
+      { name: '--ge-surface-high', role: 'Tonal 按钮 / 选中态' },
+      { name: '--ge-surface-highest', role: '进度条底轨 / 开关轨道' },
+      { name: '--ge-surface-raised', role: '弹窗 / 抽屉 / 浮层表面' },
     ],
   },
   {
-    key: 'primary-ink',
-    title: 'Primary & Ink（主色、文字与分割线）',
-    desc: '单色高对比文字体系，配合顶部品牌色切换实时预览主色变化。',
+    key: 'brand-ink',
+    title: 'Brand & Ink（主色、文字、边框与交互态）',
+    desc: '单命名空间高对比体系，配合顶栏品牌色切换实时预览主色变化。',
     tokens: [
-      { name: '--md-sys-color-primary', role: '主操作与选中强调色' },
-      { name: '--md-sys-color-primary-hover', role: '主色悬停态' },
-      { name: '--md-sys-color-on-primary', role: '主色背景上文字' },
-      { name: '--md-sys-color-on-surface', role: '正文主文字' },
-      { name: '--md-sys-color-on-surface-variant', role: '说明 / 副标题文字' },
-      { name: '--md-sys-color-on-surface-faint', role: '弱提示 / 占位文字' },
-      { name: '--ss-line', role: '常规分割线' },
-      { name: '--ss-line-strong', role: '输入框与按钮边框线' },
+      { name: '--ge-primary', role: '主操作与选中强调色' },
+      { name: '--ge-primary-hover', role: '主色悬停态' },
+      { name: '--ge-on-primary', role: '主色背景上文字' },
+      { name: '--ge-fg', role: '正文主文字' },
+      { name: '--ge-fg-muted', role: '说明 / 副标题文字' },
+      { name: '--ge-fg-faint', role: '弱提示 / 占位文字' },
+      { name: '--ge-border-faint', role: '极淡分隔线' },
+      { name: '--ge-border', role: '常规分割线' },
+      { name: '--ge-border-strong', role: '输入框与按钮边框线' },
+      { name: '--ge-hover', role: '悬停叠加层' },
+      { name: '--ge-active', role: '按压叠加层' },
+      { name: '--ge-scrim', role: '弹窗背景遮罩' },
     ],
   },
   {
@@ -129,20 +139,20 @@ const TOKEN_GROUPS = [
     title: 'Semantic 语义状态色（含 -soft 柔底）',
     desc: '明暗主题及 prefers-color-scheme: dark 三套同步，严禁在业务侧硬编码 hex。',
     tokens: [
-      { name: '--md-sys-color-success', role: '成功 / 已通过' },
-      { name: '--md-sys-color-success-soft', role: '成功柔底' },
-      { name: '--md-sys-color-warning', role: '警示 / 待确认' },
-      { name: '--md-sys-color-warning-soft', role: '警示柔底' },
-      { name: '--md-sys-color-error', role: '错误 / 危险操作' },
-      { name: '--md-sys-color-error-soft', role: '错误柔底' },
-      { name: '--md-sys-color-info', role: '信息 / 类型标记' },
-      { name: '--md-sys-color-info-soft', role: '信息柔底' },
-      { name: '--md-sys-color-accent', role: '辅助高亮色' },
+      { name: '--ge-success', role: '成功 / 已通过' },
+      { name: '--ge-success-soft', role: '成功柔底' },
+      { name: '--ge-warning', role: '警示 / 待确认' },
+      { name: '--ge-warning-soft', role: '警示柔底' },
+      { name: '--ge-error', role: '错误 / 危险操作' },
+      { name: '--ge-error-soft', role: '错误柔底' },
+      { name: '--ge-info', role: '信息 / 类型标记' },
+      { name: '--ge-info-soft', role: '信息柔底' },
+      { name: '--ge-accent', role: '辅助高亮色' },
     ],
   },
   {
     key: 'detail',
-    title: 'Detail Surfaces（详情与阶段轨专用表面）',
+    title: 'Detail Surfaces（详情、阶段轨与高亮专用表面）',
     desc: '供 DetailHero、StageRail、PriorityCard 与聚焦脉冲共享的语义表面色。',
     tokens: [
       { name: '--ge-done-ink', role: '已完成文字' },
@@ -155,24 +165,27 @@ const TOKEN_GROUPS = [
       { name: '--ge-alert-bg', role: '告警卡片底色' },
       { name: '--ge-alert-edge', role: '告警卡片边框' },
       { name: '--ge-on-alert', role: '危险实心按钮字色' },
+      { name: '--ge-next-bg', role: '常规行动卡片底色' },
+      { name: '--ge-next-edge', role: '常规行动卡片边框' },
       { name: '--ge-focus-bg', role: '定位脉冲高亮底色' },
       { name: '--ge-track-line', role: '阶段轨连线' },
+      { name: '--ge-group-bg', role: '分组区块底色' },
     ],
   },
 ]
 
 const RADIUS_TOKENS = [
-  { name: '--ss-radius-sm', size: '6px', role: '小徽标 / 导航项' },
-  { name: '--ss-radius-md', size: '10px', role: '输入框 / 筛选控件' },
-  { name: '--ss-radius-lg', size: '14px', role: '卡片 / 表格 / 指标带' },
-  { name: '--ss-radius-xl', size: '18px', role: '模态对话框容器' },
-  { name: '--ss-radius-pill', size: '9999px', role: '按钮 / 胶囊 / 徽标' },
+  { name: '--ge-radius-sm', size: '6px', role: '小徽标 / 导航项' },
+  { name: '--ge-radius-md', size: '10px', role: '输入框 / 筛选控件' },
+  { name: '--ge-radius-lg', size: '14px', role: '卡片 / 表格 / 指标带' },
+  { name: '--ge-radius-xl', size: '18px', role: '模态对话框容器' },
+  { name: '--ge-radius-pill', size: '9999px', role: '按钮 / 胶囊 / 徽标' },
 ]
 
 const SHADOW_TOKENS = [
-  { name: '--ss-shadow-card', role: '静态容器细描边 + 微投影' },
-  { name: '--ss-shadow-lift', role: '悬浮卡片 / 下拉菜单' },
-  { name: '--ss-shadow-float', role: 'Top-Layer 弹窗与日期面板' },
+  { name: '--ge-shadow-card', role: '静态容器细描边 + 微投影' },
+  { name: '--ge-shadow-lift', role: '悬浮卡片 / 下拉菜单' },
+  { name: '--ge-shadow-float', role: 'Top-Layer 弹窗与浮层面板' },
 ]
 
 const resolvedTokens = ref({})
@@ -200,12 +213,12 @@ watch(
   },
 )
 
-const THEME_OVERRIDE_CODE = `/* 1. 在引入 @goldeneggs/ui/styles 之后覆盖品牌色与圆角 */
+const THEME_OVERRIDE_CODE = `/* 1. 业务侧未分层样式自动优先于 @layer ge.tokens，覆盖主色与圆角即可换肤 */
 :root {
-  --md-sys-color-primary: #4f46e5;
-  --md-sys-color-primary-hover: #4338ca;
-  --md-sys-color-on-primary: #ffffff;
-  --ss-radius-md: 10px;
+  --ge-primary: #4f46e5;
+  --ge-primary-hover: #4338ca;
+  --ge-on-primary: #ffffff;
+  --ge-radius-md: 10px;
 }
 
 /* 2. 在根组件使用 useTheme 统一管理明暗切换与持久化 */
@@ -218,12 +231,12 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 })`
 
 // ---------------------------------------------------------------------------
-// 3. Base Utility Classes & Buttons
+// 3. Base Utility Classes & Shared Patterns
 // ---------------------------------------------------------------------------
 const fieldProject = ref('项目 Alpha')
 const fieldRepo = ref('acme/design-system')
 const fieldErrorVal = ref('invalid slug!')
-const fieldNote = ref('用于验证表单焦点态与多行输入自适应高度。')
+const fieldNote = ref('用于验证 .ge-textarea 焦点态与自适应编辑体验。')
 const stackCompact = ref(false)
 const pulseActive = ref(false)
 let pulseTimer = null
@@ -239,14 +252,14 @@ function triggerPulse() {
   })
 }
 
-const SAMPLE_PJ_ROWS = [
+const SAMPLE_LIST_ROWS = [
   {
     name: '项目 Alpha',
     tag: '核心管线',
     summary: '统一前端基础设施升级与交互式文档站建设',
     pips: ['past', 'past', 'now', ''],
     stage: '集成验证',
-    pct: '72%',
+    step: '3 / 4',
     owner: '林然',
     ownerSub: '架构组 · 6 人参与',
     badge: '推进正常',
@@ -254,12 +267,12 @@ const SAMPLE_PJ_ROWS = [
     updated: '12 分钟前更新',
   },
   {
-    name: '设计系统 2.0',
+    name: '设计系统 1.0',
     tag: '组件库',
-    summary: '明暗主题 Token 收口与无障碍焦点管理',
+    summary: '单命名空间 --ge-* Token 收口与无障碍焦点管理',
     pips: ['past', 'now', '', ''],
     stage: '视觉评审',
-    pct: '48%',
+    step: '2 / 4',
     owner: '陈默',
     ownerSub: '体验设计 · 4 人参与',
     badge: '待评审',
@@ -272,7 +285,7 @@ const SAMPLE_PJ_ROWS = [
     summary: '离线图标子集校验与自动化发版工作流',
     pips: ['past', 'past', 'past', 'now'],
     stage: '已交付',
-    pct: '100%',
+    step: '4 / 4',
     owner: '周予安',
     ownerSub: '工程效率 · 3 人参与',
     badge: '已上线',
@@ -282,58 +295,59 @@ const SAMPLE_PJ_ROWS = [
   },
 ]
 
-const BUTTONS_CODE = `<!-- 按钮变体 -->
-<button type="button" class="m3-btn filled">主要操作</button>
-<button type="button" class="m3-btn tonal">次要填充</button>
-<button type="button" class="m3-btn outlined">描边按钮</button>
-<button type="button" class="m3-btn text">文本按钮</button>
-<button type="button" class="m3-btn danger">危险柔底</button>
-<button type="button" class="m3-btn danger-filled">危险确认</button>
+const BUTTONS_CODE = `<!-- 原子按钮类（推荐直接使用 <Button> 原语组件） -->
+<button type="button" class="ge-btn filled">主要操作</button>
+<button type="button" class="ge-btn tonal">次要填充</button>
+<button type="button" class="ge-btn outlined">描边按钮</button>
+<button type="button" class="ge-btn text">文本按钮</button>
+<button type="button" class="ge-btn danger">危险柔底</button>
+<button type="button" class="ge-btn danger-filled">危险确认</button>
 
-<!-- 小尺寸（32px）与带图标按钮 -->
-<button type="button" class="m3-btn filled sm">
+<!-- 尺寸修饰符 xs / sm / lg 与图标按钮 -->
+<button type="button" class="ge-btn filled sm">
   <span class="ms sm" aria-hidden="true">add</span>
   <span>新建条目</span>
 </button>
-
-<!-- 图标按钮 -->
-<button type="button" class="m3-icon-btn" aria-label="编辑">
-  <span class="ms" aria-hidden="true">edit</span>
-</button>
-<button type="button" class="m3-icon-btn sm active" aria-label="设置">
+<button type="button" class="ge-icon-btn sm active" aria-label="设置">
   <span class="ms" aria-hidden="true">settings</span>
 </button>`
 
-const INPUTS_CODE = `<div class="m3-field">
-  <label class="m3-label" for="demo-project">项目名称</label>
-  <input id="demo-project" v-model="name" class="m3-input" placeholder="输入项目名称" />
+const INPUTS_CODE = `<div class="ge-field">
+  <label class="ge-label" for="demo-project">项目名称</label>
+  <input id="demo-project" v-model="name" class="ge-input" placeholder="输入项目名称" />
 </div>
 
-<div class="m3-field">
-  <label class="m3-label" for="demo-note">补充说明</label>
-  <textarea id="demo-note" v-model="note" class="m3-textarea" rows="3" />
+<div class="ge-field">
+  <label class="ge-label" for="demo-err">校验失败态</label>
+  <input id="demo-err" v-model="slug" class="ge-input is-invalid" aria-invalid="true" />
+</div>
+
+<div class="ge-field">
+  <label class="ge-label" for="demo-note">补充说明</label>
+  <textarea id="demo-note" v-model="note" class="ge-textarea" rows="3" />
 </div>`
 
 const LAYOUT_HELPERS_CODE = `<!-- 页面纵向堆叠：默认 20px，.compact 为 16px -->
-<div class="m3-page-stack compact">
-  <!-- 扁平实体列表行 -->
-  <div class="m3-card ge-pj-list">
-    <div class="ge-pj-thead">
-      <span>项目</span><span>阶段</span><span>负责人</span><span style="text-align:right">状态</span>
+<div class="ge-page-stack compact">
+  <!-- 扁平实体列表行（patterns.css） -->
+  <div class="ge-card ge-list">
+    <div class="ge-list-head">
+      <span>名称</span><span>阶段</span><span>负责人</span><span style="text-align:right">状态</span>
     </div>
-    <div class="ge-pj-row">...</div>
+    <div class="ge-list-row">...</div>
   </div>
 
-  <!-- 图例说明条 + 复制胶囊 -->
+  <!-- 设置面板共享排版 .ge-st-panel / .ge-st-head / .ge-st-grid / .ge-st-footer -->
+  <!-- 图例说明条 + 复制胶囊 + 脉冲定位 .ge-focus-pulse -->
   <div class="ge-legend-bar">
     <span class="ge-legend-item"><StatusBadge tone="success" dot label="正常" />按计划推进</span>
     <button type="button" class="ge-copy-pill">acme/design-system</button>
   </div>
 
-  <!-- 骨架屏占位 -->
-  <div class="m3-skel" style="height: 16px; width: 60%" />
-  <div class="m3-skel m3-skel-pill" style="height: 22px; width: 88px" />
-  <div class="m3-skel m3-skel-circle" style="width: 32px; height: 32px" />
+  <!-- 骨架屏占位（推荐使用 <Skeleton> 组件） -->
+  <div class="ge-skel" style="height: 16px; width: 60%" />
+  <div class="ge-skel ge-skel-pill" style="height: 22px; width: 88px" />
+  <div class="ge-skel ge-skel-circle" style="width: 32px; height: 32px" />
 </div>`
 
 // ---------------------------------------------------------------------------
@@ -342,113 +356,106 @@ const LAYOUT_HELPERS_CODE = `<!-- 页面纵向堆叠：默认 20px，.compact �
 const ANTI_DRIFT_RULES = [
   {
     num: '01',
+    title: '利用 CSS @layer 分层与按需跳过 reset.css',
+    reason: 'v1.0.0 将全量样式拆分为 @layer ge.tokens, ge.reset, ge.base, ge.patterns。未分层的宿主应用 CSS 天然高于任何 @layer，可安全覆盖 Token 与组件样式；接入 Tailwind 或存量系统时可跳过 reset.css 零冲突引入。',
+    badTitle: '反例（强行 !important 覆盖或重复 reset）',
+    badCode: `/* 不推荐：全量引入后再用 !important 强改 */
+@import '@goldeneggs/ui/styles';
+body { font-size: 15px !important; }`,
+    goodTitle: '正例（按需组合分层，宿主规则自然生效）',
+    goodCode: `/* 全量引入（新项目推荐） */
+import '@goldeneggs/ui/styles'
+
+/* 或跳过 reset.css，与 Tailwind / 既有重置和平共存 */
+import '@goldeneggs/ui/styles/tokens.css'
+import '@goldeneggs/ui/styles/base.css'
+import '@goldeneggs/ui/styles/patterns.css'`,
+  },
+  {
+    num: '02',
     title: '零优先级重置（使用 :where() 避免压死组件样式）',
-    reason: '业务样式表通常后置于 @goldeneggs/ui/styles。带类名前缀的重置（优先级 0,1,0）会直接覆盖组件内单类外边距规则（如 .ge-st-desc、.ge-ph-sub）。',
-    badTitle: '反例（优先级 0,1,0 压死组件）',
-    badCode: `/* 危险：.page 前缀使选择器优先级变为 (0,1,0) */
+    reason: '业务样式表若处于未分层上下文，带类名前缀的重置选择器（优先级 0,1,0）会直接覆盖组件内单类外边距规则（如 .ge-st-desc、.ge-ph-sub）。全局重置务必使用零优先级 :where(...) 或独立低优先级层。',
+    badTitle: '反例（带前缀压死子组件外边距）',
+    badCode: `/* 危险：.page 前缀使优先级变为 (0,1,0) */
 .page :where(h1, h2, p) {
   margin: 0;
 }
 /* 结果：.ge-st-desc { margin: 4px 0 0 } 被无声清零 */`,
-    goodTitle: '正例（零优先级 0,0,0）',
-    goodCode: `/* 安全：整个选择器包裹在 :where() 内，优先级为 (0,0,0) */
+    goodTitle: '正例（零优先级或局部 scoped 样式）',
+    goodCode: `/* 安全：整条选择器包裹在 :where() 内，优先级为 (0,0,0) */
 :where(.page) :where(h1, h2, p) {
   margin: 0;
 }
-/* 或仅在 scoped 样式中对自身元素设置 margin: 0 */`,
+/* 或仅在 <style scoped> 中设置业务自身元素 */`,
   },
   {
-    num: '02',
+    num: '03',
     title: '不覆写共享原子类语义，不复制 base.css 规则',
-    reason: '.mono、.m3-card、.m3-input:focus 等原子类在所有页面间保持契约一致；全局覆写会导致引入新组件时发生不可预期的内边距或字号畸变。',
+    reason: '.ge-mono、.ge-card、.ge-input:focus 等原子类在所有页面间保持契约一致；全局覆写会导致引入新组件时发生不可预期的内边距或字号畸变。',
     badTitle: '反例（污染全局基座类）',
     badCode: `/* 禁止：全局改动共享基座类 */
-.mono { font-size: 11px; }
-.m3-card { padding: 20px; } /* 破坏 .m3-card.ge-pj-list 零内边距 */
-
-/* 禁止：复制 base.css 已提供的 .m3-input:focus 规则 */`,
+.ge-mono { font-size: 11px; }
+.ge-card { padding: 20px; } /* 破坏 .ge-card.ge-list 零内边距 */`,
     goodTitle: '正例（页面局部私有类扩展）',
     goodCode: `/* 仅给业务私有容器增加内边距或字号 */
 .summary-panel {
   padding: 18px 20px;
 }
 .commit-sha {
-  font-size: 12px; /* 搭配 .mono 使用 */
+  font-size: 12px; /* 搭配 .ge-mono 使用 */
 }`,
   },
   {
-    num: '03',
-    title: '零手写弹窗 / 抽屉 / 遗留按钮',
-    reason: 'M3Dialog 与 SideSheet 内置 modalStack 焦点圈禁、关闭回焦、防拖选误关与 Top-Layer 浮层 Esc/Tab 协调；手写遮罩极易产生键盘陷阱与层级错乱。',
+    num: '04',
+    title: '零手写弹窗 / 抽屉 / 原生浏览器选择器',
+    reason: 'Dialog、SideSheet 与 Top-Layer 浮层原语内置 modalStack 焦点圈禁、关闭回焦、防拖选误关与 Esc/Tab 协调；手写遮罩极易产生键盘陷阱与层级错乱。',
     badTitle: '反例（私有遮罩与遗留按钮类）',
     badCode: `<div class="overlay" @click="close">
   <div class="drawer">
     <button class="btn btn-ink">提交</button>
   </div>
 </div>`,
-    goodTitle: '正例（统一原语组件与 .m3-btn）',
-    goodCode: `<M3Dialog v-if="open" title="编辑配置" @close="open = false">
+    goodTitle: '正例（统一原语组件）',
+    goodCode: `<Dialog v-model:open="open" title="编辑配置">
   <!-- 表单内容 -->
   <template #foot>
-    <button type="button" class="m3-btn outlined" @click="open = false">取消</button>
-    <button type="button" class="m3-btn filled" @click="save">提交</button>
+    <Button variant="outlined" @click="open = false">取消</Button>
+    <Button variant="filled" @click="save">提交</Button>
   </template>
-</M3Dialog>`,
+</Dialog>`,
   },
   {
-    num: '04',
-    title: '克制卡片、杜绝框套框与网格等高对齐',
-    reason: '优先采用单条细线分隔（MetricStrip、SettingsLayout、.ge-pj-list）；同级多栏卡片默认 align-items: stretch 保持底边齐平，仅“主栏 + sticky 侧栏”允许 align-items: start。',
+    num: '05',
+    title: '克制卡片、杜绝框套框与同级等高对齐',
+    reason: '优先采用单条细线分隔（MetricStrip、SettingsLayout、.ge-list、.ge-aside-flat）；同级多栏卡片默认 align-items: stretch 保持底边齐平，仅“主栏 + sticky 侧栏”允许 align-items: start。',
     badTitle: '反例（框套框 + 同级卡片底边错位）',
     badCode: `.overview-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: start; /* 导致左右两张卡片底边长短不一 */
-}
-/* 在 .m3-card 内再套一层带边框的小卡片 */`,
+}`,
     goodTitle: '正例（扁平分隔 + 同级等高 stretch）',
-    goodCode: `<!-- KPI 用 MetricStrip，列表用 .ge-pj-list -->
-<MetricStrip :items="kpis" />
+    goodCode: `<MetricStrip :items="kpis" />
 
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch; /* 默认等高，空态居中对称 */
-}`,
-  },
-  {
-    num: '05',
-    title: '语义色全量 Token 化（明暗双主题一致）',
-    reason: '硬编码浅色 hex 在深色模式下会刺眼或对比度不足；统一引用 --md-sys-color-{success,warning,error,info} 及其 -soft 变体可自动适配明暗切换。',
-    badTitle: '反例（写死十六进制语义色）',
-    badCode: `.status-ok {
-  color: #16a34a;
-  background: #dcfce7;
-  border: 1px solid #86efac;
-}`,
-    goodTitle: '正例（全量使用语义 Token）',
-    goodCode: `.status-ok {
-  color: var(--md-sys-color-success);
-  background: var(--md-sys-color-success-soft);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-success) 32%, transparent);
+  align-items: stretch;
 }`,
   },
   {
     num: '06',
-    title: '动态图标保持可静态扫描（配合 ge-icons-check）',
-    reason: 'ge-icons-build 通过正则静态收集图标名并离线裁剪 woff2 子集；运行时拼接的字符串无法被扫描，会导致生产环境图标退化为纯文本。',
-    badTitle: '反例（不可静态分析的动态拼串）',
-    badCode: `const prefix = 'arrow_'
-const dir = isNext ? 'forward' : 'back'
-// 扫描器无法识别运行时拼接结果
-const iconName = prefix + dir`,
-    goodTitle: '正例（显式字面量 / icon 属性 / ICON_PRESETS）',
-    goodCode: `const ICON_PRESETS = ['rocket_launch', 'palette', 'settings', 'shield']
-
-const navItems = [
-  { key: 'home', label: '概览', icon: 'rocket_launch' },
-  { key: 'prefs', label: '设置', icon: 'settings' },
-]`,
+    title: '语义色全量 --ge-* Token 化 + 图标保持可静态扫描',
+    reason: '硬编码浅色 hex 在深色模式下对比度失真；ge-icons-build 静态收集图标名，运行时拼串会导致图标退化为纯文本。',
+    badTitle: '反例（写死十六进制语义色与运行时拼串）',
+    badCode: `.status-ok { color: #16a34a; background: #dcfce7; }
+const iconName = 'arrow_' + (isNext ? 'forward' : 'back')`,
+    goodTitle: '正例（--ge-* 语义 Token + 静态字面量）',
+    goodCode: `.status-ok {
+  color: var(--ge-success);
+  background: var(--ge-success-soft);
+}
+const ICON_PRESETS = ['arrow_forward', 'arrow_back']`,
   },
 ]
 
@@ -468,6 +475,7 @@ const ICON_SCAN_RULES_CODE = `<!-- 1. 静态字面量与三元条件表达式 --
 <span class="ms" aria-hidden="true">{{ hidden ? 'visibility_off' : 'visibility' }}</span>
 
 <!-- 2. 组件属性 icon / action-icon / empty-icon -->
+<Button variant="filled" icon="add">新建</Button>
 <EmptyState icon="search" title="暂无结果" />
 <InlineBanner tone="info" icon="info" title="离线校验已开启" />
 
@@ -497,8 +505,16 @@ function copyIconMarkup(name) {
 // ---------------------------------------------------------------------------
 // 6. Client Utilities Demo & API Reference
 // ---------------------------------------------------------------------------
-const totalOptions = [12, 48, 128]
-const pageSizeOptions = [5, 10, 20]
+const totalChipItems = [
+  { value: 12, label: '12 条' },
+  { value: 48, label: '48 条' },
+  { value: 128, label: '128 条' },
+]
+const pageSizeChipItems = [
+  { value: 5, label: '5 条/页' },
+  { value: 10, label: '10 条/页' },
+  { value: 20, label: '20 条/页' },
+]
 const demoTotal = ref(48)
 const demoPageSize = ref(10)
 const demoPage = ref(1)
@@ -527,7 +543,8 @@ const relativeSamples = computed(() => {
   return presets.map((p) => ({
     ...p,
     iso: new Date(p.ts).toISOString().slice(0, 19).replace('T', ' '),
-    formatted: formatRelativeTime(p.ts, base),
+    zh: formatRelativeTime(p.ts, base, 'zh-CN'),
+    en: formatRelativeTime(p.ts, base, 'en-US'),
   }))
 })
 
@@ -541,9 +558,38 @@ const buttons = buildPageNumbers(res.page, res.totalPages)
 
 const RELATIVE_TIME_CODE = `import { formatRelativeTime } from '@goldeneggs/ui'
 
-formatRelativeTime(Date.now() - 15_000)      // '刚刚'
-formatRelativeTime(Date.now() - 240_000)     // '4 分钟前'
-formatRelativeTime('2026-08-10T09:00:00Z')   // '8月10日'`
+formatRelativeTime(Date.now() - 15_000, Date.now(), 'zh-CN')  // '刚刚'
+formatRelativeTime(Date.now() - 15_000, Date.now(), 'en-US')  // 'Just now'
+formatRelativeTime(Date.now() - 240_000, Date.now(), 'zh-CN') // '4 分钟前'
+formatRelativeTime(Date.now() - 240_000, Date.now(), 'en-US') // '4m ago'`
+
+const UTIL_LOCALE_ROWS = [
+  {
+    name: 'LOCALE_KEY',
+    signature: 'InjectionKey<ComputedRef<LocaleConfig>>',
+    desc: 'Vue provide/inject 注入键，由 ConfigProvider / provideLocale 自动使用。',
+  },
+  {
+    name: 'zhCN / enUS',
+    signature: 'LocaleConfig',
+    desc: '内置简体中文与英文语言包对象，覆盖所有组件的内置文案与模板函数。',
+  },
+  {
+    name: 'resolveLocale',
+    signature: "(input?: 'zh-CN' | 'en-US' | 'zh' | 'en' | Partial<LocaleConfig>) => LocaleConfig",
+    desc: '将语言码或局部覆写对象与默认语言包浅合并为完整配置。',
+  },
+  {
+    name: 'provideLocale',
+    signature: '(localeRefOrValue) => ComputedRef<LocaleConfig>',
+    desc: '在根组件或局部上下文中注入响应式语言包。',
+  },
+  {
+    name: 'useLocale',
+    signature: '() => ComputedRef<LocaleConfig>',
+    desc: '在组件内部读取当前语言包（未包裹 ConfigProvider 时默认回退 zhCN）。',
+  },
+]
 
 const UTIL_THEME_ROWS = [
   {
@@ -582,7 +628,7 @@ const UTIL_FEEDBACK_ROWS = [
   {
     name: 'toast',
     signature: '(message: string, typeOrOptions?: ToastType | ToastOptions, duration?: number) => number',
-    desc: '推送轻提示到全局 <ToastStack />，返回条目 ID；支持 info / success / error 与动作按钮。',
+    desc: '推送轻提示到全局 <ToastStack />，返回条目 ID；支持 info / success / warning / error 与动作按钮。',
   },
   {
     name: 'dismissToast',
@@ -652,34 +698,6 @@ const UTIL_CACHE_ROWS = [
   },
 ]
 
-const UTIL_REALTIME_ROWS = [
-  {
-    name: 'startRealtime',
-    signature: '(config: { url: string, key: string }) => void',
-    desc: '启动轻量 WebSocket 实时广播连接，内置 25s 心跳与指数退避重连。',
-  },
-  {
-    name: 'stopRealtime',
-    signature: '() => void',
-    desc: '主动关闭实时连接并重置重连计时器与频道加入状态。',
-  },
-  {
-    name: 'subscribe',
-    signature: '(topic: string, fn: () => void) => () => void',
-    desc: '订阅广播主题并在无订阅者时自动离队，返回取消订阅函数。',
-  },
-  {
-    name: 'useLive',
-    signature: '(topics: string[], refresh: () => void, { fallbackMs?: number }?) => void',
-    desc: 'Vue 组合式封装：聚合多主题防抖刷新、标签页切回刷新，以及未连接时的轮询兜底（默认 30s）。',
-  },
-  {
-    name: 'connected',
-    signature: 'Ref<boolean>',
-    desc: '响应式连接状态，仅在 WebSocket 打开且全部已订阅主题加入成功时为 true。',
-  },
-]
-
 const UTIL_POPOVER_ROWS = [
   {
     name: 'registerActivePopover / unregisterActivePopover',
@@ -708,8 +726,8 @@ const UTIL_POPOVER_ROWS = [
   },
   {
     name: 'computePopoverStyle',
-    signature: '(triggerEl, panelEl, { matchTriggerWidth?, minWidth?, gap? }?) => Record<string, string>',
-    desc: '按视口边界自动翻转上下/左右位置，计算不溢出屏幕的 fixed 定位样式。',
+    signature: '(triggerEl, panelEl, { matchTriggerWidth?, minWidth?, gap?, placement?, align? }?) => Record<string, string>',
+    desc: '按 placement（top/bottom/left/right）与 align（start/center/end）自动翻转避界，计算 fixed 定位样式。',
   },
 ]
 
@@ -737,26 +755,26 @@ const UTIL_DATA_ROWS = [
   {
     name: 'useNotificationCenter',
     signature: '(options?: NotificationCenterOptions) => NotificationCenterState',
-    desc: '零业务耦合通知中心组合式状态机：支持乐观已读、分源页签计数、站内轻提示与浏览器桌面推送。',
+    desc: '零业务耦合通知中心组合式状态机：支持乐观已读、分源页签计数、双语 locale 注入与浏览器桌面推送。',
   },
   {
     name: 'formatRelativeTime',
-    signature: '(iso: string | number | null, now?: number) => string',
-    desc: '将时间戳或 ISO 字符串格式化为紧凑中文相对时间（刚刚 / N 分钟前 / N 小时前 / M月D日）。',
+    signature: "(iso: string | number | null, now?: number, locale?: 'zh-CN' | 'en-US' | Partial<LocaleConfig>) => string",
+    desc: '将时间戳或 ISO 字符串格式化为紧凑双语相对时间（刚刚/Just now、N 分钟前/Nm ago 等）。',
   },
 ]
 </script>
 
 <template>
   <!-- ==================== 1. 快速开始 ==================== -->
-  <div v-if="section === 'getting-started'" class="m3-page-stack">
+  <div v-if="section === 'getting-started'" class="ge-page-stack">
     <MetricStrip :items="OVERVIEW_METRICS" />
 
     <InlineBanner
       tone="info"
       compact
-      title="支持渐进式接入"
-      description="存量项目若暂不启用全局基础样式，可先单独引入 @goldeneggs/ui/styles/tokens.css 获取明暗主题变量。"
+      title="CSS @layer 渐进接入 · 支持按需跳过 reset.css"
+      description="v1.0.0 全量样式声明在 @layer ge.tokens, ge.reset, ge.base, ge.patterns 中；存量项目可跳过 reset.css，单独引入 tokens.css / base.css / patterns.css 零冲突接入。"
     />
 
     <div class="doc-grid-2">
@@ -764,7 +782,7 @@ const UTIL_DATA_ROWS = [
         <header class="gs-code-head">
           <div>
             <strong>1. 安装依赖</strong>
-            <span class="gs-code-file mono">package.json</span>
+            <span class="gs-code-file ge-mono">package.json</span>
           </div>
           <button
             type="button"
@@ -781,8 +799,8 @@ const UTIL_DATA_ROWS = [
       <section class="gs-code-card">
         <header class="gs-code-head">
           <div>
-            <strong>2. 入口挂载样式与指令</strong>
-            <span class="gs-code-file mono">src/main.js</span>
+            <strong>2. 入口挂载分层样式与指令</strong>
+            <span class="gs-code-file ge-mono">src/main.js</span>
           </div>
           <button
             type="button"
@@ -798,37 +816,33 @@ const UTIL_DATA_ROWS = [
     </div>
 
     <DemoBlock
-      title="3. 根组件挂载全局反馈（App.vue）"
-      description="在根组件放置 <ToastStack /> 与 <ConfirmDialog /> 后，应用内任意模块均可直接调用 toast() / confirmDialog() / promptDialog()。"
+      title="3. 根组件挂载 ConfigProvider 与全局反馈（App.vue）"
+      description="使用 <ConfigProvider :locale> 驱动全库 53 个组件的中/英双语切换，并在根节点挂载 <ToastStack /> 与 <ConfirmDialog />。"
       :code="APP_VUE_CODE"
       default-open
     >
       <div class="doc-row">
-        <button
-          type="button"
-          class="m3-btn filled"
+        <Button
+          variant="filled"
+          icon="check"
           @click="toast('配置已保存，ToastStack 正在运行', 'success')"
         >
-          <span class="ms sm" aria-hidden="true">check</span>
-          <span>测试 Toast 提示</span>
-        </button>
-        <button
-          type="button"
-          class="m3-btn outlined"
-          @click="emit('open-palette')"
+          测试 Toast 提示
+        </Button>
+        <Button
+          variant="outlined"
+          icon="language"
+          @click="emit('update:locale', props.locale === 'zh-CN' ? 'en-US' : 'zh-CN')"
         >
-          <span class="ms sm" aria-hidden="true">search</span>
+          实时切换双语（当前：{{ props.locale === 'zh-CN' ? '中文' : 'EN' }}）
+        </Button>
+        <Button variant="outlined" icon="search" @click="emit('open-palette')">
           <span>打开全局速搜</span>
           <kbd class="doc-kbd">⌘K</kbd>
-        </button>
-        <button
-          type="button"
-          class="m3-btn tonal"
-          @click="emit('navigate', 'tokens')"
-        >
-          <span class="ms sm" aria-hidden="true">palette</span>
-          <span>查看设计 Token</span>
-        </button>
+        </Button>
+        <Button variant="tonal" icon="palette" @click="emit('navigate', 'tokens')">
+          查看设计 Token
+        </Button>
       </div>
     </DemoBlock>
 
@@ -859,12 +873,12 @@ const UTIL_DATA_ROWS = [
   </div>
 
   <!-- ==================== 2. 设计 Token 与换肤 ==================== -->
-  <div v-else-if="section === 'tokens'" class="m3-page-stack">
+  <div v-else-if="section === 'tokens'" class="ge-page-stack">
     <InlineBanner
       tone="info"
       compact
-      :title="`当前预览：${theme === 'dark' ? '深色模式' : '浅色模式'} · 强调色 ${accent}`"
-      description="点击任意色块、圆角或阴影卡片即可直接复制 var(--token-name)；可在页面顶栏切换明暗主题与品牌强调色实时观察色值变化。"
+      :title="`当前预览：${theme === 'dark' ? '深色模式' : '浅色模式'} · 强调色 ${accent} · 单命名空间 --ge-*`"
+      description="点击任意色块、圆角或阴影卡片即可直接复制 var(--ge-xxx)；可在页面顶栏切换明暗主题与品牌强调色实时观察色值变化。"
     />
 
     <section v-for="group in TOKEN_GROUPS" :key="group.key" class="doc-col">
@@ -886,7 +900,7 @@ const UTIL_DATA_ROWS = [
           <span class="tok-meta">
             <code class="tok-name">{{ t.name }}</code>
             <span class="tok-role">{{ t.role }}</span>
-            <span v-if="resolvedTokens[t.name]" class="tok-val mono">{{ resolvedTokens[t.name] }}</span>
+            <span v-if="resolvedTokens[t.name]" class="tok-val ge-mono">{{ resolvedTokens[t.name] }}</span>
           </span>
         </button>
       </div>
@@ -894,7 +908,7 @@ const UTIL_DATA_ROWS = [
 
     <div class="doc-grid-2">
       <section class="doc-col">
-        <h3 class="gs-sec-title">圆角体系（点击复制）</h3>
+        <h3 class="gs-sec-title">Geometry · 圆角体系（点击复制）</h3>
         <div class="tok-scale-list">
           <button
             v-for="r in RADIUS_TOKENS"
@@ -913,7 +927,7 @@ const UTIL_DATA_ROWS = [
       </section>
 
       <section class="doc-col">
-        <h3 class="gs-sec-title">阴影层级（点击复制）</h3>
+        <h3 class="gs-sec-title">Geometry · 阴影层级（点击复制）</h3>
         <div class="tok-shadow-list">
           <button
             v-for="s in SHADOW_TOKENS"
@@ -931,33 +945,33 @@ const UTIL_DATA_ROWS = [
     </div>
 
     <section class="doc-col">
-      <h3 class="gs-sec-title">系统字体栈（零外链阻塞）</h3>
+      <h3 class="gs-sec-title">系统字体栈与动效曲线（零外链阻塞）</h3>
       <div class="doc-grid-2">
         <button
           type="button"
           class="tok-font-card"
-          @click="copyText('var(--ss-font)', '已复制 var(--ss-font)')"
+          @click="copyText('var(--ge-font-sans)', '已复制 var(--ge-font-sans)')"
         >
-          <span class="tok-font-kicker mono">var(--ss-font)</span>
+          <span class="tok-font-kicker ge-mono">var(--ge-font-sans)</span>
           <p class="tok-font-sample-sans">克制、清晰的界面排印 · Interface Typography 0123456789</p>
-          <span class="tok-role">优先匹配各操作系统原生无衬线字体，零外部字体加载抖动。</span>
+          <span class="tok-role">优先匹配操作系统原生无衬线字体，零外部字体加载抖动。</span>
         </button>
 
         <button
           type="button"
           class="tok-font-card"
-          @click="copyText('var(--ss-mono)', '已复制 var(--ss-mono)')"
+          @click="copyText('var(--ge-font-mono)', '已复制 var(--ge-font-mono)')"
         >
-          <span class="tok-font-kicker mono">var(--ss-mono)</span>
-          <p class="tok-font-sample-mono mono">v{{ pkg.version }} · 2026-12-17 18:30 · 98.42% · acme/ui</p>
-          <span class="tok-role">搭配 .mono / .mono-num 开启等宽与表格数字对齐（tabular-nums）。</span>
+          <span class="tok-font-kicker ge-mono">var(--ge-font-mono)</span>
+          <p class="tok-font-sample-mono ge-mono">v{{ pkg.version }} · 2026-12-17 18:30 · 98.42% · acme/ui</p>
+          <span class="tok-role">搭配 .ge-mono / .ge-mono-num 开启等宽与表格数字对齐（tabular-nums）。</span>
         </button>
       </div>
     </section>
 
     <DemoBlock
       title="品牌换肤与明暗持久化示例"
-      description="仅需覆写 3 个主色 Token 即可完成品牌换肤；配合 useTheme 自动跟随系统外观。"
+      description="所有 Token 均位于 @layer ge.tokens，宿主侧覆写 3 个 --ge-primary* 变量即可完成全站换肤。"
       :code="THEME_OVERRIDE_CODE"
       default-open
     >
@@ -971,56 +985,50 @@ const UTIL_DATA_ROWS = [
     </DemoBlock>
   </div>
 
-  <!-- ==================== 3. 基础原子类与按钮 ==================== -->
-  <div v-else-if="section === 'styles'" class="m3-page-stack">
+  <!-- ==================== 3. 基础原子类与共享样式 ==================== -->
+  <div v-else-if="section === 'styles'" class="ge-page-stack">
     <DemoBlock
-      title="按钮体系 (.m3-btn / .m3-icon-btn)"
-      description="统一胶囊圆角与 36px（标准）/ 32px（.sm 筛选栏）高度，点击任意按钮可体验反馈。"
+      title="按钮原子类 (.ge-btn / .ge-icon-btn)"
+      description="统一胶囊圆角与 xs(28px) / sm(32px) / md(36px) / lg(40px) 四档高度；在 Vue 模板中亦推荐直接使用 <Button> 原语。"
       :code="BUTTONS_CODE"
     >
       <div class="doc-col">
         <div class="doc-row">
-          <button type="button" class="m3-btn filled" @click="toast('触发 .m3-btn.filled', 'info')">filled 主按钮</button>
-          <button type="button" class="m3-btn tonal" @click="toast('触发 .m3-btn.tonal', 'info')">tonal 次要</button>
-          <button type="button" class="m3-btn outlined" @click="toast('触发 .m3-btn.outlined', 'info')">outlined 描边</button>
-          <button type="button" class="m3-btn text" @click="toast('触发 .m3-btn.text', 'info')">text 文本</button>
-          <button type="button" class="m3-btn danger" @click="toast('触发 .m3-btn.danger', 'error')">danger 柔底</button>
-          <button type="button" class="m3-btn danger-filled" @click="toast('触发 .m3-btn.danger-filled', 'error')">danger-filled 危险</button>
+          <button type="button" class="ge-btn filled" @click="toast('触发 .ge-btn.filled', 'info')">filled 主按钮</button>
+          <button type="button" class="ge-btn tonal" @click="toast('触发 .ge-btn.tonal', 'info')">tonal 次要</button>
+          <button type="button" class="ge-btn outlined" @click="toast('触发 .ge-btn.outlined', 'info')">outlined 描边</button>
+          <button type="button" class="ge-btn text" @click="toast('触发 .ge-btn.text', 'info')">text 文本</button>
+          <button type="button" class="ge-btn danger" @click="toast('触发 .ge-btn.danger', 'warning')">danger 柔底</button>
+          <button type="button" class="ge-btn danger-filled" @click="toast('触发 .ge-btn.danger-filled', 'error')">danger-filled 危险</button>
         </div>
 
         <div class="doc-row">
-          <button type="button" class="m3-btn filled sm" @click="toast('触发 .m3-btn.filled.sm', 'success')">
+          <button type="button" class="ge-btn filled xs" @click="toast('触发 .ge-btn.xs', 'info')">xs (28px)</button>
+          <button type="button" class="ge-btn filled sm" @click="toast('触发 .ge-btn.filled.sm', 'success')">
             <span class="ms sm" aria-hidden="true">add</span>
-            <span>新建 (.sm)</span>
+            <span>新建 (.sm 32px)</span>
           </button>
-          <button type="button" class="m3-btn tonal sm" @click="toast('触发 .m3-btn.tonal.sm', 'info')">
+          <button type="button" class="ge-btn tonal sm" @click="toast('触发 .ge-btn.tonal.sm', 'info')">
             <span class="ms sm" aria-hidden="true">refresh</span>
             <span>同步</span>
           </button>
-          <button type="button" class="m3-btn outlined sm" @click="toast('触发 .m3-btn.outlined.sm', 'info')">
-            <span class="ms sm" aria-hidden="true">edit</span>
-            <span>编辑</span>
-          </button>
-          <button type="button" class="m3-btn danger sm" @click="toast('触发 .m3-btn.danger.sm', 'error')">
-            <span class="ms sm" aria-hidden="true">delete</span>
-            <span>移除</span>
-          </button>
+          <button type="button" class="ge-btn outlined lg" @click="toast('触发 .ge-btn.lg', 'info')">lg (40px)</button>
           <span class="st-divider" aria-hidden="true" />
-          <button type="button" class="m3-btn filled sm" disabled>禁用主按钮</button>
-          <button type="button" class="m3-btn outlined sm" disabled>禁用描边</button>
+          <button type="button" class="ge-btn filled sm" disabled>禁用主按钮</button>
+          <button type="button" class="ge-btn outlined sm" disabled>禁用描边</button>
         </div>
 
         <div class="doc-row">
-          <button type="button" class="m3-icon-btn" aria-label="编辑" title=".m3-icon-btn (36px)" @click="toast('点击 .m3-icon-btn', 'info')">
-            <span class="ms" aria-hidden="true">edit</span>
+          <button type="button" class="ge-icon-btn xs" aria-label="极小图标按钮" title=".ge-icon-btn.xs (28px)" @click="toast('点击 .ge-icon-btn.xs', 'info')">
+            <span class="ms sm" aria-hidden="true">edit</span>
           </button>
-          <button type="button" class="m3-icon-btn active" aria-label="已激活图标按钮" title=".m3-icon-btn.active" @click="toast('点击 .m3-icon-btn.active', 'info')">
-            <span class="ms" aria-hidden="true">tune</span>
-          </button>
-          <button type="button" class="m3-icon-btn sm" aria-label="刷新" title=".m3-icon-btn.sm (32px)" @click="toast('点击 .m3-icon-btn.sm', 'info')">
+          <button type="button" class="ge-icon-btn sm" aria-label="小图标按钮" title=".ge-icon-btn.sm (32px)" @click="toast('点击 .ge-icon-btn.sm', 'info')">
             <span class="ms" aria-hidden="true">refresh</span>
           </button>
-          <button type="button" class="m3-icon-btn sm" aria-label="设置" title=".m3-icon-btn.sm" @click="toast('点击设置图标按钮', 'info')">
+          <button type="button" class="ge-icon-btn active" aria-label="已激活图标按钮" title=".ge-icon-btn.active (36px)" @click="toast('点击 .ge-icon-btn.active', 'info')">
+            <span class="ms" aria-hidden="true">tune</span>
+          </button>
+          <button type="button" class="ge-icon-btn lg" aria-label="大图标按钮" title=".ge-icon-btn.lg (40px)" @click="toast('点击 .ge-icon-btn.lg', 'info')">
             <span class="ms" aria-hidden="true">settings</span>
           </button>
         </div>
@@ -1028,92 +1036,91 @@ const UTIL_DATA_ROWS = [
     </DemoBlock>
 
     <DemoBlock
-      title="表单输入框 (.m3-field / .m3-input / .m3-textarea)"
-      description="统一焦点外光环与圆角边界，支持错误态与禁用态组合。"
+      title="表单输入框原子类 (.ge-field / .ge-input / .ge-textarea)"
+      description="内置焦点外光环、.is-invalid 校验红框与 :disabled 态；如需前缀图标、清空按钮或字数统计请使用 <Input> / <Textarea>。"
       :code="INPUTS_CODE"
     >
       <div class="doc-grid-2">
-        <div class="m3-field">
-          <label class="m3-label" for="style-demo-name">项目名称（可聚焦输入）</label>
-          <input id="style-demo-name" v-model="fieldProject" type="text" class="m3-input" placeholder="输入项目名称" />
+        <div class="ge-field">
+          <label class="ge-label" for="style-demo-name">项目名称（可聚焦输入）</label>
+          <input id="style-demo-name" v-model="fieldProject" type="text" class="ge-input" placeholder="输入项目名称" />
         </div>
 
-        <div class="m3-field">
-          <label class="m3-label" for="style-demo-disabled">只读 / 禁用输入框</label>
-          <input id="style-demo-disabled" :value="fieldRepo" type="text" class="m3-input st-input-disabled" disabled />
+        <div class="ge-field">
+          <label class="ge-label" for="style-demo-disabled">禁用输入框</label>
+          <input id="style-demo-disabled" :value="fieldRepo" type="text" class="ge-input" disabled />
         </div>
 
-        <div class="m3-field">
-          <label class="m3-label" for="style-demo-error">校验失败态示例</label>
+        <div class="ge-field">
+          <label class="ge-label" for="style-demo-error">校验失败态 (.is-invalid)</label>
           <input
             id="style-demo-error"
             v-model="fieldErrorVal"
             type="text"
-            class="m3-input st-input-error"
+            class="ge-input is-invalid"
             aria-invalid="true"
           />
           <span class="st-field-err">仅允许小写字母、数字、斜杠与连字符</span>
         </div>
 
-        <div class="m3-field">
-          <label class="m3-label" for="style-demo-note">多行说明（{{ fieldNote.length }} 字）</label>
-          <textarea id="style-demo-note" v-model="fieldNote" class="m3-textarea" rows="2" />
+        <div class="ge-field">
+          <label class="ge-label" for="style-demo-note">多行说明（{{ fieldNote.length }} 字）</label>
+          <textarea id="style-demo-note" v-model="fieldNote" class="ge-textarea" rows="2" />
         </div>
       </div>
     </DemoBlock>
 
     <DemoBlock
-      title="共享布局与辅助类"
-      description="涵盖 .m3-page-stack、.ge-pj-list 扁平项目行、.ge-legend-bar 图例条、.ge-copy-pill 复制胶囊、.ge-focus-pulse 定位脉冲与 .m3-skel 骨架屏。"
+      title="共享布局与组合样式（patterns.css + base.css）"
+      description="涵盖 .ge-page-stack、.ge-list-* 扁平实体列表行、.ge-st-* 设置排版、.ge-legend-bar 图例条、.ge-copy-pill 复制胶囊、.ge-focus-pulse 定位脉冲与 .ge-skel 骨架屏。"
       :code="LAYOUT_HELPERS_CODE"
     >
       <template #controls>
-        <M3Switch v-model="stackCompact" size="sm" state-text on-text="compact (16px)" off-text="default (20px)" aria-label="切换页面堆叠间距" />
-        <button type="button" class="m3-btn outlined sm" @click="triggerPulse">
-          <span class="ms sm" aria-hidden="true">bolt</span>
-          <span>触发定位脉冲</span>
-        </button>
+        <Switch v-model="stackCompact" size="sm" state-text on-text="compact (16px)" off-text="default (20px)" aria-label="切换页面堆叠间距" />
+        <Button variant="outlined" size="sm" icon="bolt" @click="triggerPulse">
+          触发定位脉冲
+        </Button>
       </template>
 
-      <div class="m3-page-stack" :class="{ compact: stackCompact }">
-        <div class="m3-card ge-pj-list">
-          <div class="ge-pj-thead">
+      <div class="ge-page-stack" :class="{ compact: stackCompact }">
+        <div class="ge-card ge-list">
+          <div class="ge-list-head">
             <span>项目名称</span>
             <span>当前阶段</span>
             <span>负责人</span>
             <span style="text-align: right">状态</span>
           </div>
           <div
-            v-for="(row, idx) in SAMPLE_PJ_ROWS"
+            v-for="(row, idx) in SAMPLE_LIST_ROWS"
             :key="row.name"
-            class="ge-pj-row"
+            class="ge-list-row"
             :class="{ 'is-archived': row.archived, 'ge-focus-pulse': idx === 0 && pulseActive }"
           >
-            <div class="ge-pj-main">
-              <div class="ge-pj-title-line">
-                <span class="ge-pj-name">{{ row.name }}</span>
-                <span class="ge-pj-tag">{{ row.tag }}</span>
+            <div class="ge-list-main">
+              <div class="ge-list-title-line">
+                <span class="ge-list-name">{{ row.name }}</span>
+                <span class="ge-list-tag">{{ row.tag }}</span>
               </div>
-              <p class="ge-pj-sum">{{ row.summary }}</p>
+              <p class="ge-list-summary">{{ row.summary }}</p>
             </div>
-            <div class="ge-pj-stage">
-              <div class="ge-pj-pips">
-                <span v-for="(p, i) in row.pips" :key="i" class="ge-pj-pip" :class="p" />
+            <div class="ge-list-stage">
+              <div class="ge-list-pips">
+                <span v-for="(p, i) in row.pips" :key="i" class="ge-list-pip" :class="p" />
               </div>
-              <div class="ge-pj-stage-meta">
-                <span class="ge-pj-stage-name">{{ row.stage }}</span>
-                <span class="ge-pj-pct mono-num">{{ row.pct }}</span>
+              <div class="ge-list-stage-meta">
+                <span class="ge-list-stage-name">{{ row.stage }}</span>
+                <span class="ge-list-step-count ge-mono-num">{{ row.step }}</span>
               </div>
             </div>
-            <div class="ge-pj-owner">
-              <span class="ge-pj-owner-name">{{ row.owner }}</span>
-              <span class="ge-pj-owner-sub">{{ row.ownerSub }}</span>
+            <div class="ge-list-owner">
+              <span class="ge-list-owner-name">{{ row.owner }}</span>
+              <span class="ge-list-owner-sub">{{ row.ownerSub }}</span>
             </div>
-            <div class="ge-pj-state">
-              <div class="ge-pj-badges">
+            <div class="ge-list-state">
+              <div class="ge-list-badges">
                 <StatusBadge :tone="row.tone" dot :label="row.badge" />
               </div>
-              <span class="ge-pj-state-sub">{{ row.updated }}</span>
+              <span class="ge-list-state-sub">{{ row.updated }}</span>
             </div>
           </div>
         </div>
@@ -1141,28 +1148,28 @@ const UTIL_DATA_ROWS = [
         </div>
 
         <div class="st-skel-demo">
-          <span class="m3-skel m3-skel-circle" style="width: 36px; height: 36px" />
+          <span class="ge-skel ge-skel-circle" style="width: 36px; height: 36px" />
           <div class="st-skel-lines">
-            <span class="m3-skel" style="height: 14px; width: 42%" />
-            <span class="m3-skel" style="height: 12px; width: 76%" />
+            <span class="ge-skel" style="height: 14px; width: 42%" />
+            <span class="ge-skel" style="height: 12px; width: 76%" />
           </div>
-          <span class="m3-skel m3-skel-pill" style="height: 24px; width: 84px" />
+          <span class="ge-skel ge-skel-pill" style="height: 24px; width: 84px" />
         </div>
       </div>
     </DemoBlock>
   </div>
 
   <!-- ==================== 4. 防样式漂移指南 ==================== -->
-  <div v-else-if="section === 'anti-drift'" class="m3-page-stack">
+  <div v-else-if="section === 'anti-drift'" class="ge-page-stack">
     <InlineBanner
       tone="warning"
-      title="多应用共享同一组件库时的防漂移铁律"
-      description="组件库更新后，如果各消费侧保持以下 6 条约束并固化静态源码守卫，即可在不回归视觉的前提下平滑同步升级。"
+      title="CSS @layer 分层架构 + 跨应用防漂移铁律"
+      description="v1.0.0 通过 @layer ge.tokens, ge.reset, ge.base, ge.patterns 保证宿主样式可预测覆写，同时搭配以下 6 条约束守住多应用视觉一致性。"
     />
 
     <section v-for="rule in ANTI_DRIFT_RULES" :key="rule.num" class="drift-card">
       <header class="drift-head">
-        <span class="drift-num mono">{{ rule.num }}</span>
+        <span class="drift-num ge-mono">{{ rule.num }}</span>
         <div class="drift-meta">
           <h3 class="drift-title">{{ rule.title }}</h3>
           <p class="drift-reason">{{ rule.reason }}</p>
@@ -1190,13 +1197,13 @@ const UTIL_DATA_ROWS = [
   </div>
 
   <!-- ==================== 5. 自托管图标工作流 ==================== -->
-  <div v-else-if="section === 'icons'" class="m3-page-stack">
+  <div v-else-if="section === 'icons'" class="ge-page-stack">
     <div class="doc-grid-2">
       <section class="gs-code-card">
         <header class="gs-code-head">
           <div>
             <strong>1. 配置离线构建与预检脚本</strong>
-            <span class="gs-code-file mono">package.json</span>
+            <span class="gs-code-file ge-mono">package.json</span>
           </div>
           <button
             type="button"
@@ -1217,7 +1224,7 @@ const UTIL_DATA_ROWS = [
         <header class="gs-code-head">
           <div>
             <strong>2. 静态扫描识别规则</strong>
-            <span class="gs-code-file mono">icon-utils.mjs</span>
+            <span class="gs-code-file ge-mono">icon-utils.mjs</span>
           </div>
           <button
             type="button"
@@ -1249,7 +1256,7 @@ const UTIL_DATA_ROWS = [
         </div>
 
         <div class="doc-row">
-          <M3Switch v-model="iconFilled" size="sm" state-text on-text="FILL=1" off-text="FILL=0" aria-label="切换图标实心样式" />
+          <Switch v-model="iconFilled" size="sm" state-text on-text="FILL=1" off-text="FILL=0" aria-label="切换图标实心样式" />
           <SearchInput
             v-model="iconQuery"
             placeholder="过滤图标名，如 search / check…"
@@ -1275,7 +1282,7 @@ const UTIL_DATA_ROWS = [
           @click="copyIconMarkup(name)"
         >
           <span class="ms ico-glyph" :class="{ fill: iconFilled }" aria-hidden="true">{{ name }}</span>
-          <span class="ico-label mono">{{ name }}</span>
+          <span class="ico-label ge-mono">{{ name }}</span>
         </button>
       </div>
 
@@ -1287,43 +1294,23 @@ const UTIL_DATA_ROWS = [
         description="尝试更换英文关键词，或在项目中运行 npm run icons 重新扫描生成子集。"
       >
         <template #action>
-          <button type="button" class="m3-btn outlined sm" @click="iconQuery = ''">清空搜索</button>
+          <Button variant="outlined" size="sm" @click="iconQuery = ''">清空搜索</Button>
         </template>
       </EmptyState>
     </section>
   </div>
 
   <!-- ==================== 6. 客户端工具函数 ==================== -->
-  <div v-else-if="section === 'utilities'" class="m3-page-stack">
+  <div v-else-if="section === 'utilities'" class="ge-page-stack">
     <DemoBlock
       title="分页计算器：paginateItems + buildPageNumbers"
-      description="纯函数分页与紧凑页码折叠，自动钳制越界页码，MemberTable 与列表页通用。"
+      description="纯函数分页与紧凑页码折叠，自动钳制越界页码，DataTable、Pagination 与 MemberTable 共同复用。"
       :code="PAGINATION_DEMO_CODE"
     >
       <template #controls>
         <div class="doc-row">
-          <span class="doc-note">总数：</span>
-          <button
-            v-for="n in totalOptions"
-            :key="n"
-            type="button"
-            class="m3-chip"
-            :class="{ active: demoTotal === n }"
-            @click="demoTotal = n"
-          >
-            {{ n }} 条
-          </button>
-          <span class="doc-note">每页：</span>
-          <button
-            v-for="ps in pageSizeOptions"
-            :key="ps"
-            type="button"
-            class="m3-chip"
-            :class="{ active: demoPageSize === ps }"
-            @click="demoPageSize = ps"
-          >
-            {{ ps }}
-          </button>
+          <FilterChips v-model="demoTotal" :items="totalChipItems" size="sm" aria-label="选择总条数" />
+          <FilterChips v-model="demoPageSize" :items="pageSizeChipItems" size="sm" aria-label="选择每页条数" />
         </div>
       </template>
 
@@ -1335,68 +1322,69 @@ const UTIL_DATA_ROWS = [
         </div>
 
         <div class="util-slice-wrap">
-          <span v-for="item in pageResult.slice" :key="item" class="util-slice-chip mono">{{ item }}</span>
+          <span v-for="item in pageResult.slice" :key="item" class="util-slice-chip ge-mono">{{ item }}</span>
         </div>
 
         <div class="doc-row">
-          <button
-            type="button"
-            class="m3-btn outlined sm"
+          <Button
+            variant="outlined"
+            size="sm"
             :disabled="pageResult.page <= 1"
             @click="demoPage = pageResult.page - 1"
           >
             上一页
-          </button>
+          </Button>
           <template v-for="(btn, idx) in pageButtons" :key="`${btn}-${idx}`">
             <span v-if="btn === '…'" class="util-ellipsis">…</span>
-            <button
+            <Button
               v-else
-              type="button"
-              class="m3-btn sm"
-              :class="btn === pageResult.page ? 'filled' : 'outlined'"
+              size="sm"
+              :variant="btn === pageResult.page ? 'filled' : 'outlined'"
               @click="demoPage = btn"
             >
               {{ btn }}
-            </button>
+            </Button>
           </template>
-          <button
-            type="button"
-            class="m3-btn outlined sm"
+          <Button
+            variant="outlined"
+            size="sm"
             :disabled="pageResult.page >= pageResult.totalPages"
             @click="demoPage = pageResult.page + 1"
           >
             下一页
-          </button>
+          </Button>
         </div>
       </div>
     </DemoBlock>
 
     <DemoBlock
-      title="相对时间格式化：formatRelativeTime"
-      description="用于通知中心、动态流与日报时间戳，自动在 1 分钟、1 小时、24 小时边界切换中文表述。"
+      title="双语相对时间演练：formatRelativeTime（zh-CN vs en-US）"
+      description="配套 utils/locale.js，按 1 分钟、1 小时、24 小时边界自动切换中英文紧凑时间表述。"
       :code="RELATIVE_TIME_CODE"
     >
       <template #controls>
-        <button type="button" class="m3-btn outlined sm" @click="nowTick = Date.now()">
-          <span class="ms sm" aria-hidden="true">refresh</span>
-          <span>刷新基准时间</span>
-        </button>
+        <Button variant="outlined" size="sm" icon="refresh" @click="nowTick = Date.now()">
+          刷新基准时间
+        </Button>
       </template>
 
       <div class="util-time-grid">
         <div v-for="row in relativeSamples" :key="row.label" class="util-time-row">
           <span class="util-time-src">{{ row.label }}</span>
-          <span class="util-time-iso mono">{{ row.iso }}</span>
-          <StatusBadge tone="neutral" :label="row.formatted" />
+          <span class="util-time-iso ge-mono">{{ row.iso }}</span>
+          <div class="doc-row">
+            <StatusBadge tone="neutral" :label="`zh: ${row.zh}`" />
+            <StatusBadge tone="info" :label="`en: ${row.en}`" />
+          </div>
         </div>
       </div>
     </DemoBlock>
 
+    <ApiTable title="国际化语言包与上下文（utils/locale.js）" kind="functions" :rows="UTIL_LOCALE_ROWS" />
     <ApiTable title="主题与跨站偏好（theme.js / prefs.js）" kind="functions" :rows="UTIL_THEME_ROWS" />
     <ApiTable title="全局确认弹窗、轻提示与遮罩指令（confirm.js / toast.js / backdropClose.js）" kind="functions" :rows="UTIL_FEEDBACK_ROWS" />
     <ApiTable title="弹窗栈与无障碍焦点管理（modalStack.js）" kind="functions" :rows="UTIL_MODAL_ROWS" />
     <ApiTable title="用户隔离 SWR 视图缓存（viewCache.js）" kind="functions" :rows="UTIL_CACHE_ROWS" />
-    <ApiTable title="实时广播与轮询兜底（realtime.js）" kind="functions" :rows="UTIL_REALTIME_ROWS" />
     <ApiTable title="Top-Layer 浮层工具集（floatingPopover.js）" kind="functions" :rows="UTIL_POPOVER_ROWS" />
     <ApiTable title="分页、速搜与通知状态机（pagination.js / commandPalette.js / notifications.js）" kind="functions" :rows="UTIL_DATA_ROWS" />
   </div>
@@ -1416,16 +1404,16 @@ const UTIL_DATA_ROWS = [
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 /* Setup code cards */
 .gs-code-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-lg);
-  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--ge-border);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface-lowest);
   overflow: hidden;
   min-width: 0;
 }
@@ -1436,8 +1424,8 @@ const UTIL_DATA_ROWS = [
   justify-content: space-between;
   gap: 8px;
   padding: 11px 14px;
-  border-bottom: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
   font-size: 13px;
 }
 
@@ -1450,7 +1438,7 @@ const UTIL_DATA_ROWS = [
 
 .gs-code-file {
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .gs-code-pre {
@@ -1466,9 +1454,9 @@ const UTIL_DATA_ROWS = [
   align-items: flex-start;
   gap: 8px;
   padding: 15px 16px;
-  border-radius: var(--ss-radius-lg);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--ge-radius-lg);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1477,8 +1465,8 @@ const UTIL_DATA_ROWS = [
 }
 
 .gs-nav-card:hover {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-low);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-surface-low);
 }
 
 .gs-nav-top {
@@ -1491,35 +1479,35 @@ const UTIL_DATA_ROWS = [
 .gs-nav-ico {
   width: 32px;
   height: 32px;
-  border-radius: var(--ss-radius-md);
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-surface);
+  color: var(--ge-fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .gs-nav-arrow {
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .gs-nav-card:hover .gs-nav-arrow {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   transform: translateX(2px);
 }
 
 .gs-nav-title {
   font-size: 14px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .gs-nav-desc {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 /* Tokens grid */
@@ -1534,9 +1522,9 @@ const UTIL_DATA_ROWS = [
   align-items: center;
   gap: 11px;
   padding: 10px 12px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1546,15 +1534,15 @@ const UTIL_DATA_ROWS = [
 }
 
 .tok-card:hover {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-low);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-surface-low);
 }
 
 .tok-swatch {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  border: 1px solid var(--ss-line-strong);
+  border: 1px solid var(--ge-border-strong);
   flex: none;
 }
 
@@ -1566,10 +1554,10 @@ const UTIL_DATA_ROWS = [
 }
 
 .tok-name {
-  font-family: var(--ss-mono);
+  font-family: var(--ge-font-mono);
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1577,12 +1565,12 @@ const UTIL_DATA_ROWS = [
 
 .tok-role {
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .tok-val {
   font-size: 11px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1600,9 +1588,9 @@ const UTIL_DATA_ROWS = [
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1611,15 +1599,15 @@ const UTIL_DATA_ROWS = [
 }
 
 .tok-radius-item:hover {
-  border-color: var(--ss-line-strong);
+  border-color: var(--ge-border-strong);
 }
 
 .tok-radius-box {
   width: 34px;
   height: 34px;
   flex: none;
-  border: 1.5px solid var(--md-sys-color-primary);
-  background: var(--md-sys-color-surface-container);
+  border: 1.5px solid var(--ge-primary);
+  background: var(--ge-surface);
 }
 
 .tok-shadow-item {
@@ -1628,8 +1616,8 @@ const UTIL_DATA_ROWS = [
   gap: 4px;
   padding: 16px 16px;
   border: 0;
-  border-radius: var(--ss-radius-lg);
-  background: var(--ss-raised);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface-raised);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1641,9 +1629,9 @@ const UTIL_DATA_ROWS = [
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-radius: var(--ss-radius-lg);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--ge-radius-lg);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -1652,54 +1640,39 @@ const UTIL_DATA_ROWS = [
 }
 
 .tok-font-card:hover {
-  border-color: var(--ss-line-strong);
+  border-color: var(--ge-border-strong);
 }
 
 .tok-font-kicker {
   font-size: 11.5px;
-  color: var(--md-sys-color-info);
+  color: var(--ge-info);
 }
 
 .tok-font-sample-sans {
   margin: 0;
-  font-family: var(--ss-font);
+  font-family: var(--ge-font-sans);
   font-size: 15px;
   font-weight: 500;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .tok-font-sample-mono {
   margin: 0;
   font-size: 13.5px;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 /* Styles demo helpers */
 .st-divider {
   width: 1px;
   height: 20px;
-  background: var(--ss-line);
+  background: var(--ge-border);
   margin: 0 4px;
-}
-
-.st-input-disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background: var(--md-sys-color-surface-container-low);
-}
-
-.st-input-error {
-  border-color: var(--md-sys-color-error);
-}
-
-.st-input-error:focus {
-  border-color: var(--md-sys-color-error);
-  box-shadow: 0 0 0 3px var(--md-sys-color-error-soft);
 }
 
 .st-field-err {
   font-size: 12px;
-  color: var(--md-sys-color-error);
+  color: var(--ge-error);
 }
 
 .st-skel-demo {
@@ -1707,9 +1680,9 @@ const UTIL_DATA_ROWS = [
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
 }
 
 .st-skel-lines {
@@ -1722,9 +1695,9 @@ const UTIL_DATA_ROWS = [
 
 /* Anti-drift guide */
 .drift-card {
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-lg);
-  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--ge-border);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface-lowest);
   overflow: hidden;
 }
 
@@ -1733,8 +1706,8 @@ const UTIL_DATA_ROWS = [
   align-items: flex-start;
   gap: 12px;
   padding: 15px 18px;
-  border-bottom: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-bottom: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
 }
 
 .drift-num {
@@ -1743,9 +1716,9 @@ const UTIL_DATA_ROWS = [
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: var(--ss-radius-sm);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-sm);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg);
   font-size: 12px;
   font-weight: 700;
   flex: none;
@@ -1759,14 +1732,14 @@ const UTIL_DATA_ROWS = [
   margin: 0;
   font-size: 14.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .drift-reason {
   margin: 4px 0 0;
   font-size: 12.5px;
   line-height: 1.55;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .drift-compare {
@@ -1777,18 +1750,18 @@ const UTIL_DATA_ROWS = [
 .drift-pane {
   display: flex;
   flex-direction: column;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
   overflow: hidden;
   min-width: 0;
 }
 
 .drift-pane.is-bad {
-  border-color: color-mix(in srgb, var(--md-sys-color-error) 30%, var(--ss-line));
+  border-color: color-mix(in srgb, var(--ge-error) 30%, var(--ge-border));
 }
 
 .drift-pane.is-good {
-  border-color: color-mix(in srgb, var(--md-sys-color-success) 32%, var(--ss-line));
+  border-color: color-mix(in srgb, var(--ge-success) 32%, var(--ge-border));
 }
 
 .drift-pane-bar {
@@ -1798,28 +1771,28 @@ const UTIL_DATA_ROWS = [
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 600;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 
 .drift-pane.is-bad .drift-pane-bar {
-  background: var(--md-sys-color-error-soft);
-  color: var(--md-sys-color-error);
+  background: var(--ge-error-soft);
+  color: var(--ge-error);
 }
 
 .drift-pane.is-good .drift-pane-bar {
-  background: var(--md-sys-color-success-soft);
-  color: var(--md-sys-color-success);
+  background: var(--ge-success-soft);
+  color: var(--ge-success);
 }
 
 .drift-pre {
   margin: 0;
   padding: 12px 14px;
   flex: 1;
-  background: var(--md-sys-color-surface-container);
-  font-family: var(--ss-mono);
+  background: var(--ge-surface);
+  font-family: var(--ge-font-mono);
   font-size: 12px;
   line-height: 1.65;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   overflow-x: auto;
 }
 
@@ -1827,16 +1800,16 @@ const UTIL_DATA_ROWS = [
 .ico-card-foot {
   margin: 0;
   padding: 10px 14px;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
   font-size: 12px;
   line-height: 1.55;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .ico-card-foot code {
-  font-family: var(--ss-mono);
+  font-family: var(--ge-font-mono);
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .ico-gallery-bar {
@@ -1867,10 +1840,10 @@ const UTIL_DATA_ROWS = [
   justify-content: center;
   gap: 7px;
   padding: 14px 8px 12px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
+  color: var(--ge-fg);
   font: inherit;
   cursor: pointer;
   min-width: 0;
@@ -1878,8 +1851,8 @@ const UTIL_DATA_ROWS = [
 }
 
 .ico-tile:hover {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-low);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-surface-low);
 }
 
 .ico-glyph {
@@ -1889,7 +1862,7 @@ const UTIL_DATA_ROWS = [
 .ico-label {
   max-width: 100%;
   font-size: 11px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1904,16 +1877,16 @@ const UTIL_DATA_ROWS = [
 
 .util-slice-chip {
   padding: 3px 9px;
-  border-radius: var(--ss-radius-sm);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--ge-radius-sm);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
   font-size: 12px;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .util-ellipsis {
   padding: 0 4px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .util-time-grid {
@@ -1928,7 +1901,7 @@ const UTIL_DATA_ROWS = [
   gap: 12px;
   flex-wrap: wrap;
   padding: 9px 0;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
   font-size: 13px;
 }
 
@@ -1943,13 +1916,13 @@ const UTIL_DATA_ROWS = [
 
 .util-time-src {
   font-weight: 500;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   min-width: 84px;
 }
 
 .util-time-iso {
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   flex: 1;
 }
 </style>

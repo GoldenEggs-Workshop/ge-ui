@@ -20,7 +20,7 @@ const props = defineProps({
   activeStep: { type: Number, default: -1 },
   interactiveSteps: { type: Boolean, default: false },
   progress: { type: Number, default: null },
-  ariaLabel: { type: String, default: '详情概览' },
+  ariaLabel: { type: String, default: '' },
 })
 
 const emit = defineEmits(['select-step'])
@@ -34,7 +34,7 @@ const normalizedSteps = computed(() =>
       typeof s === 'string'
         ? { key: `${idx}-${s}`, label: s, title: '' }
         : {
-            key: s.key || `${idx}-${s.label}`,
+            key: s.key ?? `${idx}-${s.label}`,
             step: s.step,
             label: s.label || '',
             title: s.title || '',
@@ -44,7 +44,7 @@ const normalizedSteps = computed(() =>
     const defaultSelectable = props.currentStep >= 0 && idx <= props.currentStep
     return {
       key: obj.key,
-      step: obj.step || idx + 1,
+      step: obj.step !== undefined && obj.step !== null ? obj.step : idx,
       label: obj.label,
       title: obj.title,
       state: obj.state,
@@ -80,7 +80,7 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
 </script>
 
 <template>
-  <header v-if="isFlat" class="ge-dh-flat" :aria-label="ariaLabel">
+  <header v-if="isFlat" class="ge-dh-flat" :aria-label="ariaLabel || undefined">
     <div class="ge-dh-flat-row">
       <h1 class="ge-dh-flat-title">{{ title }}</h1>
       <span v-if="icon || kicker || $slots.kicker" class="ge-dh-flat-kicker">
@@ -106,14 +106,14 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
       <StageRail
         v-if="normalizedSteps.length"
         :items="normalizedSteps"
-        :current-step="currentStep >= 0 ? currentStep + 1 : 0"
-        :active-step="activeStep >= 0 ? activeStep + 1 : 0"
-        @select="(_item, idx) => emit('select-step', idx)"
+        :current-step="currentStep"
+        :active-step="activeStep"
+        @select="({ index }) => emit('select-step', index)"
       />
     </slot>
   </header>
 
-  <section v-else class="m3-card ge-dh" :aria-label="ariaLabel">
+  <section v-else class="ge-card ge-dh" :aria-label="ariaLabel || undefined">
     <div class="ge-dh-top">
       <div class="ge-dh-title-block">
         <div v-if="icon || kicker || $slots.kicker" class="ge-dh-kicker">
@@ -143,7 +143,7 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
       <slot name="meta" />
     </div>
 
-    <div v-if="normalizedSteps.length" ref="stepperEl" class="ge-dh-stepper" role="list" aria-label="阶段进度">
+    <div v-if="normalizedSteps.length" ref="stepperEl" class="ge-dh-stepper" role="list">
       <component
         :is="interactiveSteps ? 'button' : 'div'"
         v-for="(s, idx) in normalizedSteps"
@@ -164,7 +164,7 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
         :role="interactiveSteps ? undefined : 'listitem'"
         @click="onStepClick(s, idx)"
       >
-        <span class="ge-dh-step-dot mono-num">{{ idx + 1 }}</span>
+        <span class="ge-dh-step-dot ge-mono-num">{{ idx + 1 }}</span>
         <span class="ge-dh-step-name">{{ s.label }}</span>
       </component>
     </div>
@@ -196,7 +196,7 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.24;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -205,20 +205,20 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   align-items: center;
   gap: 5px;
   font-size: 13.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   white-space: nowrap;
 }
 .ge-dh-flat-sep {
   width: 1px;
   height: 13px;
-  background: var(--ss-line-strong);
+  background: var(--ge-border-strong);
   align-self: center;
   flex: none;
 }
 .ge-dh-flat-sub {
   margin: 0;
   font-size: 13.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -265,7 +265,7 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   gap: 6px;
   flex-wrap: wrap;
   font-size: 12.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-dh-kicker :deep(button),
 .ge-dh-kicker :deep(a) {
@@ -273,18 +273,18 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   background: transparent;
   padding: 0;
   font: inherit;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   text-decoration: none;
   cursor: pointer;
 }
 .ge-dh-kicker :deep(button:hover),
 .ge-dh-kicker :deep(a:hover) {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   text-decoration: underline;
 }
 .ge-dh-kicker :deep(button:focus-visible),
 .ge-dh-kicker :deep(a:focus-visible) {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--ge-primary);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -294,14 +294,14 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 .ge-dh-sub {
   margin: 0;
   font-size: 13.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   line-height: 1.55;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -324,27 +324,28 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   gap: 6px;
   min-height: 29px;
   padding: 4px 10px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
   font-size: 12.5px;
   line-height: 1.35;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 .ge-dh-meta :deep(.ge-meta-chip strong) {
   font-weight: 600;
 }
-.ge-dh-meta :deep(.ge-meta-chip .mono) {
-  font-family: var(--ss-mono);
+.ge-dh-meta :deep(.ge-meta-chip .mono),
+.ge-dh-meta :deep(.ge-meta-chip .ge-mono) {
+  font-family: var(--ge-font-mono);
   font-size: 12px;
 }
 .ge-dh-meta :deep(.ge-meta-k) {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-dh-meta :deep(.ge-meta-link) {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-weight: 600;
   text-decoration: none;
 }
@@ -357,20 +358,20 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   gap: 4px;
   min-height: 29px;
   padding: 4px 10px;
-  border-radius: var(--ss-radius-md);
-  border: 1px dashed var(--ss-line-strong);
+  border-radius: var(--ge-radius-md);
+  border: 1px dashed var(--ge-border-strong);
   background: transparent;
   font-size: 12px;
   line-height: 1.35;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   cursor: pointer;
 }
 .ge-dh-meta :deep(.ge-meta-toggle:hover) {
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-low);
+  color: var(--ge-fg);
 }
 .ge-dh-meta :deep(.ge-meta-toggle:focus-visible) {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--ge-primary);
   outline-offset: 2px;
 }
 .ge-dh-stepper {
@@ -404,45 +405,45 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   padding: 3px 7px;
   border: 1px solid transparent;
   background: transparent;
-  border-radius: var(--ss-radius-sm);
+  border-radius: var(--ge-radius-sm);
   cursor: default;
   flex: none;
   white-space: nowrap;
 }
 .ge-dh-step.done {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-dh-step.current {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-weight: 650;
 }
 .ge-dh-step.clickable {
   cursor: pointer;
 }
 .ge-dh-step.future.clickable {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-dh-step.clickable:hover .ge-dh-step-name {
   text-decoration: underline;
 }
 .ge-dh-step.clickable:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--ge-primary);
   outline-offset: 1px;
 }
 .ge-dh-step.viewing {
-  color: var(--md-sys-color-on-surface);
-  background: var(--md-sys-color-surface-container);
-  border-color: var(--ss-line-strong);
+  color: var(--ge-fg);
+  background: var(--ge-surface);
+  border-color: var(--ge-border-strong);
 }
 .ge-dh-step-dot {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1px solid var(--ss-line);
+  border: 1px solid var(--ge-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -450,24 +451,24 @@ watch(() => [props.activeStep, props.currentStep], scrollStepIntoView)
   flex: none;
 }
 .ge-dh-step.done .ge-dh-step-dot {
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--ge-surface-high);
   border-color: transparent;
 }
 .ge-dh-step.current .ge-dh-step-dot {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--ge-primary);
+  color: var(--ge-on-primary);
   border-color: transparent;
 }
 .ge-dh-bar {
   height: 3px;
   border-radius: 2px;
-  background: var(--md-sys-color-surface-container-high);
+  background: var(--ge-surface-high);
   overflow: hidden;
 }
 .ge-dh-bar-fill {
   display: block;
   height: 100%;
-  background: var(--md-sys-color-primary);
-  transition: width 0.25s var(--ss-ease-out);
+  background: var(--ge-primary);
+  transition: width 0.25s var(--ge-ease-out);
 }
 </style>

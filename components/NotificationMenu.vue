@@ -1,7 +1,8 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useLocale } from '../utils/locale.js'
 
-defineProps({
+const props = defineProps({
   items: { type: Array, default: () => [] },
   unread: { type: Number, default: 0 },
   tabs: { type: Array, default: () => [] },
@@ -9,13 +10,13 @@ defineProps({
   hasUnread: { type: Boolean, default: false },
   readonly: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
-  title: { type: String, default: '通知中心' },
-  triggerLabel: { type: String, default: '通知' },
-  emptyText: { type: String, default: '暂无通知' },
+  title: { type: String, default: '' },
+  triggerLabel: { type: String, default: '' },
+  emptyText: { type: String, default: '' },
   browserSupported: { type: Boolean, default: false },
   browserPermission: { type: String, default: 'unsupported' },
-  browserPromptText: { type: String, default: '开启桌面通知，及时接收最新提醒' },
-  browserBlockedText: { type: String, default: '桌面通知已被浏览器拦截，请在站点权限中开启' },
+  browserPromptText: { type: String, default: '' },
+  browserBlockedText: { type: String, default: '' },
 })
 
 const emit = defineEmits([
@@ -26,6 +27,15 @@ const emit = defineEmits([
   'enable-browser',
   'open-change',
 ])
+
+const locale = useLocale()
+
+const resolvedTitle = computed(() => props.title || locale.value.notifications.title)
+const resolvedTriggerLabel = computed(() => props.triggerLabel || locale.value.notifications.triggerLabel)
+const resolvedEmptyText = computed(() => props.emptyText || locale.value.notifications.empty)
+const resolvedBrowserPrompt = computed(() => props.browserPromptText || locale.value.notifications.browserPrompt)
+const resolvedBrowserBlocked = computed(() => props.browserBlockedText || locale.value.notifications.browserBlocked)
+const isEn = computed(() => locale.value.code === 'en-US')
 
 const open = ref(false)
 const root = ref(null)
@@ -101,99 +111,110 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   <div ref="root" class="ge-notif">
     <button
       type="button"
-      class="m3-btn outlined sm ge-notif-trigger"
+      class="ge-btn outlined sm ge-notif-trigger"
       :class="{ active: open }"
       :aria-expanded="open"
-      :title="title"
-      :aria-label="title"
+      :title="resolvedTitle"
+      :aria-label="resolvedTitle"
       @click="toggle"
     >
       <span class="ms ge-notif-ico" :class="{ fill: open }" aria-hidden="true">notifications</span>
-      <span class="ge-notif-lbl">{{ triggerLabel }}</span>
-      <span v-if="unread > 0" class="ge-notif-count mono-num">{{ unread > 99 ? '99+' : unread }}</span>
+      <span class="ge-notif-lbl">{{ resolvedTriggerLabel }}</span>
+      <span v-if="unread > 0" class="ge-notif-count ge-mono-num">{{ unread > 99 ? '99+' : unread }}</span>
     </button>
 
     <Teleport to="body">
       <Transition name="ge-notif-pop">
-        <div v-if="open" ref="panelRef" class="ge-notif-panel" :style="panelStyle" role="dialog" :aria-label="title">
-        <header class="ge-notif-head">
-          <div class="ge-notif-head-l">
-            <h2>{{ title }}</h2>
-            <span v-if="unread > 0" class="ge-notif-total mono-num">{{ unread }} 条未读</span>
-          </div>
-          <button
-            v-if="!readonly && hasUnread"
-            type="button"
-            class="m3-btn text sm"
-            :disabled="busy"
-            @click="emit('mark-all')"
-          >
-            全部已读
-          </button>
-        </header>
-
-        <div v-if="tabs.length" class="ge-notif-tabs" role="tablist" aria-label="筛选通知">
-          <button
-            v-for="t in tabs"
-            :key="t.key"
-            type="button"
-            role="tab"
-            class="ge-notif-tab"
-            :class="{ active: activeTab === t.key }"
-            :aria-selected="activeTab === t.key"
-            @click="emit('update:activeTab', t.key)"
-          >
-            <span>{{ t.label }}</span>
-            <span v-if="t.count > 0" class="ge-notif-tab-n mono-num">{{ t.count > 99 ? '99+' : t.count }}</span>
-          </button>
-        </div>
-
-        <div v-if="browserSupported && browserPermission !== 'granted'" class="ge-notif-browser">
-          <template v-if="browserPermission === 'default'">
-            <span>{{ browserPromptText }}</span>
-            <button type="button" class="m3-btn tonal sm" @click="emit('enable-browser')">开启</button>
-          </template>
-          <span v-else>{{ browserBlockedText }}</span>
-        </div>
-
-        <div class="ge-notif-list">
-          <div
-            v-for="item in items"
-            :key="item.key"
-            class="ge-notif-row"
-            :class="{ unread: item.unread }"
-          >
-            <button type="button" class="ge-notif-item" @click="onSelectItem(item)">
-              <div class="ge-notif-item-head">
-                <span v-if="item.unread" class="ge-notif-dot" aria-hidden="true" />
-                <span v-if="item.actionTag" class="ge-notif-tag action">{{ item.actionTag }}</span>
-                <span v-if="item.sourceTag" class="ge-notif-tag source" :class="item.sourceTone || ''">
-                  {{ item.sourceTag }}
-                </span>
-                <strong class="ge-notif-item-title">{{ item.title }}</strong>
-                <span v-if="item.external" class="ms ge-notif-ext" aria-hidden="true">arrow_outward</span>
-              </div>
-              <p v-if="item.body" class="ge-notif-item-body">{{ item.body }}</p>
-              <span v-if="item.timeLabel" class="ge-notif-item-time mono-num">{{ item.timeLabel }}</span>
-            </button>
+        <div
+          v-if="open"
+          ref="panelRef"
+          class="ge-notif-panel"
+          :style="panelStyle"
+          role="dialog"
+          :aria-label="resolvedTitle"
+        >
+          <header class="ge-notif-head">
+            <div class="ge-notif-head-l">
+              <h2>{{ resolvedTitle }}</h2>
+              <span v-if="unread > 0" class="ge-notif-total ge-mono-num">
+                {{ isEn ? `${unread} unread` : `${unread} 条未读` }}
+              </span>
+            </div>
             <button
-              v-if="!readonly && item.unread"
+              v-if="!readonly && hasUnread"
               type="button"
-              class="ge-notif-read-btn"
+              class="ge-btn text sm"
               :disabled="busy"
-              @click.stop="emit('mark-read', item)"
+              @click="emit('mark-all')"
             >
-              已读
+              {{ locale.notifications.markAll }}
+            </button>
+          </header>
+
+          <div v-if="tabs.length" class="ge-notif-tabs" role="tablist" :aria-label="locale.filter.groupLabel">
+            <button
+              v-for="t in tabs"
+              :key="t.key"
+              type="button"
+              role="tab"
+              class="ge-notif-tab"
+              :class="{ active: activeTab === t.key }"
+              :aria-selected="activeTab === t.key"
+              @click="emit('update:activeTab', t.key)"
+            >
+              <span>{{ t.label }}</span>
+              <span v-if="t.count > 0" class="ge-notif-tab-n ge-mono-num">{{ t.count > 99 ? '99+' : t.count }}</span>
             </button>
           </div>
 
-          <div v-if="!items.length" class="ge-notif-empty">
-            <span class="ms ge-notif-empty-ico" aria-hidden="true">notifications_none</span>
-            <span>{{ emptyText }}</span>
+          <div v-if="browserSupported && browserPermission !== 'granted'" class="ge-notif-browser">
+            <template v-if="browserPermission === 'default'">
+              <span>{{ resolvedBrowserPrompt }}</span>
+              <button type="button" class="ge-btn tonal sm" @click="emit('enable-browser')">
+                {{ isEn ? 'Enable' : '开启' }}
+              </button>
+            </template>
+            <span v-else>{{ resolvedBrowserBlocked }}</span>
+          </div>
+
+          <div class="ge-notif-list">
+            <div
+              v-for="item in items"
+              :key="item.key"
+              class="ge-notif-row"
+              :class="{ unread: item.unread }"
+            >
+              <button type="button" class="ge-notif-item" @click="onSelectItem(item)">
+                <div class="ge-notif-item-head">
+                  <span v-if="item.unread" class="ge-notif-dot" aria-hidden="true" />
+                  <span v-if="item.actionTag" class="ge-notif-tag action">{{ item.actionTag }}</span>
+                  <span v-if="item.sourceTag" class="ge-notif-tag source" :class="item.sourceTone || ''">
+                    {{ item.sourceTag }}
+                  </span>
+                  <strong class="ge-notif-item-title">{{ item.title }}</strong>
+                  <span v-if="item.external" class="ms ge-notif-ext" aria-hidden="true">arrow_outward</span>
+                </div>
+                <p v-if="item.body" class="ge-notif-item-body">{{ item.body }}</p>
+                <span v-if="item.timeLabel" class="ge-notif-item-time ge-mono-num">{{ item.timeLabel }}</span>
+              </button>
+              <button
+                v-if="!readonly && item.unread"
+                type="button"
+                class="ge-notif-read-btn"
+                :disabled="busy"
+                @click.stop="emit('mark-read', item)"
+              >
+                {{ isEn ? 'Read' : '已读' }}
+              </button>
+            </div>
+
+            <div v-if="!items.length" class="ge-notif-empty">
+              <span class="ms ge-notif-empty-ico" aria-hidden="true">notifications_none</span>
+              <span>{{ resolvedEmptyText }}</span>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
     </Teleport>
   </div>
 </template>
@@ -211,26 +232,26 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   gap: 5px;
 }
 .ge-notif-trigger.active {
-  background: var(--md-sys-color-surface-container-high);
-  border-color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-high);
+  border-color: var(--ge-fg);
 }
 .ge-notif-ico {
   font-size: 16px;
   width: 16px;
   height: 16px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-notif-trigger:hover .ge-notif-ico,
 .ge-notif-trigger.active .ge-notif-ico {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-notif-count {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: var(--ss-radius-pill);
-  background: var(--md-sys-color-error);
-  color: #ffffff;
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-error);
+  color: var(--ge-on-alert);
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
@@ -247,10 +268,10 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   max-height: min(560px, calc(100dvh - 88px - env(safe-area-inset-bottom)));
   display: flex;
   flex-direction: column;
-  background: var(--ss-raised);
-  border: 1px solid var(--ss-line-strong);
-  border-radius: var(--ss-radius-lg);
-  box-shadow: var(--ss-shadow-float);
+  background: var(--ge-surface-raised);
+  border: 1px solid var(--ge-border-strong);
+  border-radius: var(--ge-radius-lg);
+  box-shadow: var(--ge-shadow-float);
   overflow: hidden;
   transform-origin: top right;
 }
@@ -260,7 +281,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   justify-content: space-between;
   gap: 10px;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 .ge-notif-head-l {
   display: inline-flex;
@@ -271,11 +292,11 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-notif-total {
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 .ge-notif-tabs {
   display: grid;
@@ -283,17 +304,17 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid var(--ge-border);
+  background: var(--ge-surface);
   flex: none;
 }
 .ge-notif-tab {
   height: 28px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: var(--ss-radius-sm);
+  border-radius: var(--ge-radius-sm);
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   font-size: 12px;
   font-weight: 500;
   display: inline-flex;
@@ -304,24 +325,24 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .ge-notif-tab:hover:not(.active) {
-  color: var(--md-sys-color-on-surface);
-  background: var(--ss-hover);
+  color: var(--ge-fg);
+  background: var(--ge-hover);
 }
 .ge-notif-tab.active,
 .ge-notif-tab.active:hover {
-  background: var(--ss-raised);
-  color: var(--md-sys-color-on-surface);
-  border-color: var(--ss-line-strong);
-  box-shadow: var(--ss-shadow-card);
+  background: var(--ge-surface-raised);
+  color: var(--ge-fg);
+  border-color: var(--ge-border-strong);
+  box-shadow: var(--ge-shadow-card);
   font-weight: 600;
 }
 .ge-notif-tab-n {
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: var(--ss-radius-pill);
-  background: var(--md-sys-color-error);
-  color: #ffffff;
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-error);
+  color: var(--ge-on-alert);
   font-size: 10px;
   font-weight: 600;
   display: inline-flex;
@@ -334,9 +355,9 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   justify-content: space-between;
   gap: 10px;
   padding: 8px 14px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-notif-list {
   flex: 1;
@@ -349,13 +370,13 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   align-items: flex-start;
   gap: 8px;
   padding: 11px 14px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 .ge-notif-row:last-child {
   border-bottom: none;
 }
 .ge-notif-row.unread {
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--ge-surface-low);
 }
 .ge-notif-item {
   flex: 1;
@@ -380,70 +401,67 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--md-sys-color-primary);
+  background: var(--ge-primary);
   flex: none;
 }
 .ge-notif-tag {
   height: 18px;
   padding: 0 6px;
-  border-radius: var(--ss-radius-pill);
+  border-radius: var(--ge-radius-pill);
   font-size: 10.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
 }
 .ge-notif-tag.action {
-  background: var(--md-sys-color-error-soft);
-  color: var(--md-sys-color-error);
+  background: var(--ge-error-soft);
+  color: var(--ge-error);
 }
 .ge-notif-tag.source {
-  border: 1px solid var(--ss-line-strong);
-  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--ge-border-strong);
+  color: var(--ge-fg-muted);
 }
 .ge-notif-tag.source.info {
-  border-color: color-mix(in srgb, #6366f1 35%, transparent);
-  color: #4f46e5;
-}
-:global([data-theme='dark']) .ge-notif-tag.source.info {
-  color: #a5b4fc;
+  border-color: color-mix(in srgb, var(--ge-info) 35%, transparent);
+  color: var(--ge-info);
 }
 .ge-notif-item-title {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-notif-ext {
   font-size: 14px;
   width: 14px;
   height: 14px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 .ge-notif-item-body {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   white-space: pre-line;
 }
 .ge-notif-item-time {
   font-size: 11px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 .ge-notif-read-btn {
   flex: none;
   height: 24px;
   padding: 0 8px;
-  border: 1px solid var(--ss-line-strong);
-  border-radius: var(--ss-radius-sm);
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface-variant);
+  border: 1px solid var(--ge-border-strong);
+  border-radius: var(--ge-radius-sm);
+  background: var(--ge-bg);
+  color: var(--ge-fg-muted);
   font-size: 11px;
   cursor: pointer;
 }
 .ge-notif-read-btn:hover:not(:disabled) {
-  color: var(--md-sys-color-on-surface);
-  border-color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
+  border-color: var(--ge-fg);
 }
 .ge-notif-empty {
   display: flex;
@@ -453,17 +471,17 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   gap: 8px;
   padding: 40px 20px;
   font-size: 12.5px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 .ge-notif-empty-ico {
   font-size: 26px;
   width: 26px;
   height: 26px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .ge-notif-pop-enter-active {
-  transition: opacity 0.15s var(--ss-ease-out), transform 0.18s var(--ss-ease-out);
+  transition: opacity 0.15s var(--ge-ease-out), transform 0.18s var(--ge-ease-out);
 }
 .ge-notif-pop-leave-active {
   transition: opacity 0.12s ease, transform 0.12s ease;

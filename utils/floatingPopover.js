@@ -1,4 +1,5 @@
-// Shared positioning & top-layer lifecycle helper for M3Select, M3DatePicker, and M3TimePicker.
+// Shared positioning & top-layer lifecycle helper for Select, DatePicker, TimePicker,
+// Popover, Tooltip, and DropdownMenu.
 // Guarantees floating panels render above <dialog showModal()> and never clip inside overflow containers.
 
 let activeClose = null
@@ -35,7 +36,7 @@ export function isInsideActivePopover(node) {
   const panel = activePanelGetter?.()
   if (panel && typeof panel.contains === 'function' && panel.contains(node)) return true
   if (typeof node.closest === 'function') {
-    return Boolean(node.closest('.m3-popover, .m3s-pop, .m3d-pop, .m3t-pop, [popover]'))
+    return Boolean(node.closest('.ge-popover, [popover]'))
   }
   return false
 }
@@ -66,7 +67,11 @@ export function closeTopLayer(panelEl) {
   }
 }
 
-export function computePopoverStyle(triggerEl, panelEl, { matchTriggerWidth = true, minWidth = 140, gap = 6 } = {}) {
+export function computePopoverStyle(
+  triggerEl,
+  panelEl,
+  { matchTriggerWidth = true, minWidth = 140, gap = 6, placement = 'bottom', align = 'start' } = {},
+) {
   if (!triggerEl || !panelEl) return {}
   const rect = triggerEl.getBoundingClientRect()
   const vw = window.innerWidth
@@ -75,29 +80,51 @@ export function computePopoverStyle(triggerEl, panelEl, { matchTriggerWidth = tr
 
   const desiredMinW = Math.min(vw - pad * 2, Math.max(minWidth, matchTriggerWidth ? rect.width : minWidth))
   const measuredW = Math.max(panelEl.offsetWidth || 0, desiredMinW)
-  const measuredH = panelEl.offsetHeight || 240
+  const measuredH = panelEl.offsetHeight || 160
 
-  const spaceBelow = vh - rect.bottom - pad
-  const spaceAbove = rect.top - pad
   let top = rect.bottom + gap
-  if (spaceBelow < measuredH && spaceAbove > spaceBelow) {
-    top = Math.max(pad, rect.top - measuredH - gap)
-  } else {
-    top = Math.max(pad, Math.min(top, vh - measuredH - pad))
-  }
-
   let left = rect.left
-  if (left + measuredW > vw - pad) {
-    left = Math.max(pad, rect.right - measuredW)
-  }
-  if (left + measuredW > vw - pad) {
-    left = Math.max(pad, vw - measuredW - pad)
+
+  if (placement === 'top') {
+    const spaceAbove = rect.top - pad
+    const spaceBelow = vh - rect.bottom - pad
+    if (spaceAbove >= measuredH || spaceAbove >= spaceBelow) {
+      top = Math.max(pad, rect.top - measuredH - gap)
+    } else {
+      top = Math.max(pad, Math.min(rect.bottom + gap, vh - measuredH - pad))
+    }
+    if (align === 'center') left = rect.left + (rect.width - measuredW) / 2
+    else if (align === 'end') left = rect.right - measuredW
+  } else if (placement === 'left' || placement === 'right') {
+    const preferRight = placement === 'right'
+    const spaceRight = vw - rect.right - pad
+    const spaceLeft = rect.left - pad
+    if ((preferRight && (spaceRight >= measuredW || spaceRight >= spaceLeft)) || (!preferRight && spaceLeft < measuredW && spaceRight > spaceLeft)) {
+      left = Math.min(vw - measuredW - pad, rect.right + gap)
+    } else {
+      left = Math.max(pad, rect.left - measuredW - gap)
+    }
+    top = rect.top + (rect.height - measuredH) / 2
+    top = Math.max(pad, Math.min(top, vh - measuredH - pad))
+  } else {
+    const spaceBelow = vh - rect.bottom - pad
+    const spaceAbove = rect.top - pad
+    if (spaceBelow < measuredH && spaceAbove > spaceBelow) {
+      top = Math.max(pad, rect.top - measuredH - gap)
+    } else {
+      top = Math.max(pad, Math.min(top, vh - measuredH - pad))
+    }
+    if (align === 'center') left = rect.left + (rect.width - measuredW) / 2
+    else if (align === 'end') left = rect.right - measuredW
   }
 
-  return {
+  left = Math.max(pad, Math.min(left, vw - measuredW - pad))
+
+  const style = {
     top: `${Math.round(top)}px`,
     left: `${Math.round(left)}px`,
-    minWidth: `${Math.round(desiredMinW)}px`,
     maxWidth: `${Math.round(vw - pad * 2)}px`,
   }
+  if (desiredMinW > 0) style.minWidth = `${Math.round(desiredMinW)}px`
+  return style
 }

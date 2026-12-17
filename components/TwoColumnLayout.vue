@@ -2,7 +2,7 @@
 defineProps({
   sidebarWidth: { type: String, default: '280px' },
   singleColumn: { type: Boolean, default: false },
-  asideLabel: { type: String, default: '侧栏概览' },
+  asideLabel: { type: String, default: '' },
 })
 </script>
 
@@ -15,7 +15,11 @@ defineProps({
     <div class="ge-two-main">
       <slot name="main"><slot /></slot>
     </div>
-    <aside v-if="!singleColumn && $slots.aside" class="ge-two-aside" :aria-label="asideLabel">
+    <aside
+      v-if="!singleColumn && $slots.aside"
+      class="ge-two-aside"
+      :aria-label="asideLabel || undefined"
+    >
       <slot name="aside" />
     </aside>
   </div>

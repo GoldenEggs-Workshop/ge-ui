@@ -1,19 +1,21 @@
 import { computed, ref } from 'vue'
 import { toast } from './toast.js'
+import { resolveLocale, zhCN } from './locale.js'
 
 /**
- * Format an ISO timestamp into a compact Chinese relative time string.
+ * Format an ISO timestamp into a compact relative time string.
  */
-export function formatRelativeTime(iso, now = Date.now()) {
+export function formatRelativeTime(iso, now = Date.now(), locale = zhCN) {
   if (!iso) return ''
   const ts = typeof iso === 'number' ? iso : new Date(iso).getTime()
   if (!Number.isFinite(ts)) return ''
+  const loc = resolveLocale(locale).notifications
   const s = Math.max(0, (now - ts) / 1000)
-  if (s < 60) return '刚刚'
-  if (s < 3600) return `${Math.floor(s / 60)} 分钟前`
-  if (s < 86400) return `${Math.floor(s / 3600)} 小时前`
+  if (s < 60) return loc.justNow
+  if (s < 3600) return loc.minutesAgo(Math.floor(s / 60))
+  if (s < 86400) return loc.hoursAgo(Math.floor(s / 3600))
   const d = new Date(ts)
-  return `${d.getMonth() + 1}月${d.getDate()}日`
+  return loc.monthDay(d.getMonth() + 1, d.getDate())
 }
 
 function loadSeenSet(storageKey) {
@@ -46,7 +48,8 @@ export function useNotificationCenter(options = {}) {
     sourceLabels = {},
     currentSource = '',
     defaultTab = 'all',
-    allLabel = '全部',
+    allLabel,
+    locale = zhCN,
     storageKey = 'ge-ui-notified-v1',
     enableDesktopPush = true,
     suppressInTabToast = null,
@@ -55,6 +58,9 @@ export function useNotificationCenter(options = {}) {
     onAuthError = null,
     isAuthError = (err) => err?.status === 401 || err?.name === 'AuthError',
   } = options
+
+  const loc = resolveLocale(locale).notifications
+  const effectiveAllLabel = allLabel || loc.allTab
 
   const items = ref([])
   const unread = ref(0)
@@ -105,7 +111,7 @@ export function useNotificationCenter(options = {}) {
       toast(`${prefix}${item.title}`, {
         type: 'info',
         duration: 6000,
-        action: onNavigate ? { label: '查看', run: () => select(item) } : null,
+        action: onNavigate ? { label: loc.viewAction, run: () => select(item) } : null,
       })
       return
     }
@@ -151,7 +157,7 @@ export function useNotificationCenter(options = {}) {
   }
 
   const tabs = computed(() => {
-    const list = [{ key: 'all', label: allLabel, count: unread.value || 0 }]
+    const list = [{ key: 'all', label: effectiveAllLabel, count: unread.value || 0 }]
     for (const s of sources) {
       if (!s?.key) continue
       list.push({
@@ -172,9 +178,9 @@ export function useNotificationCenter(options = {}) {
       key: n.id,
       title: n.title,
       body: n.body,
-      timeLabel: formatRelativeTime(n.created_at),
+      timeLabel: formatRelativeTime(n.created_at, Date.now(), locale),
       unread: !n.read_at,
-      actionTag: n.level === 'action' ? '需处理' : '',
+      actionTag: n.level === 'action' ? loc.actionTag : '',
       sourceTag: tab.value === 'all' ? (labelMap.value[n.source] || '') : '',
       sourceTone: toneMap.value[n.source] || '',
       external: Boolean(currentSource && n.source && n.source !== currentSource),
@@ -188,9 +194,9 @@ export function useNotificationCenter(options = {}) {
   })
 
   const emptyText = computed(() => {
-    if (tab.value === 'all') return '暂无通知'
+    if (tab.value === 'all') return loc.empty
     const src = sources.find((s) => s.key === tab.value)
-    return src ? `暂无${src.fullLabel || src.label}通知` : '暂无通知'
+    return src ? loc.emptyBySource(src.fullLabel || src.label) : loc.empty
   })
 
   async function markRead(item) {
@@ -208,7 +214,7 @@ export function useNotificationCenter(options = {}) {
     try {
       await markOne(n)
     } catch (err) {
-      handleError(err, '标记已读失败，请稍后重试')
+      handleError(err, loc.markReadFailed)
       await load()
     } finally {
       busy.value = false
@@ -223,7 +229,7 @@ export function useNotificationCenter(options = {}) {
       await markAllApi(src)
       await load()
     } catch (err) {
-      handleError(err, '全部已读失败，请稍后重试')
+      handleError(err, loc.markAllFailed)
     } finally {
       busy.value = false
     }

@@ -8,17 +8,18 @@ import {
   resolvePortalTarget,
   unregisterActivePopover,
 } from '../utils/floatingPopover.js'
+import { useLocale } from '../utils/locale.js'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
   modelValue: { type: [String, Number, Boolean], default: '' },
   options: { type: Array, default: () => [] },
-  placeholder: { type: String, default: '请选择' },
-  searchPlaceholder: { type: String, default: '搜索选项…' },
-  emptyText: { type: String, default: '无匹配项' },
+  placeholder: { type: String, default: '' },
+  searchPlaceholder: { type: String, default: '' },
+  emptyText: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
-  size: { type: String, default: 'md' }, // 'md' | 'sm' | 'xs'
+  size: { type: String, default: 'md' }, // 'xs' | 'sm' | 'md' | 'lg'
   inline: { type: Boolean, default: false },
   ariaLabel: { type: String, default: '' },
   searchable: { type: Boolean, default: null },
@@ -26,6 +27,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
+const locale = useLocale()
+
+const resolvedPlaceholder = computed(() => props.placeholder || locale.value.select.placeholder)
+const resolvedSearchPlaceholder = computed(() => props.searchPlaceholder || locale.value.select.searchPlaceholder)
+const resolvedEmptyText = computed(() => props.emptyText || locale.value.select.empty)
 
 const triggerRef = ref(null)
 const panelRef = ref(null)
@@ -101,12 +107,17 @@ function onKeyDown(e) {
     moveActive(-1)
   } else if (e.key === 'Home' && !inSearch) {
     e.preventDefault()
-    activeIdx.value = list.findIndex((o) => !o.disabled)
+    const first = list.findIndex((o) => !o.disabled)
+    if (first >= 0) {
+      activeIdx.value = first
+      scrollActiveIntoView()
+    }
   } else if (e.key === 'End' && !inSearch) {
     e.preventDefault()
     for (let i = list.length - 1; i >= 0; i--) {
       if (!list[i].disabled) {
         activeIdx.value = i
+        scrollActiveIntoView()
         break
       }
     }
@@ -163,7 +174,8 @@ function openMenu() {
   query.value = ''
   registerActivePopover(close, () => panelRef.value)
   open.value = true
-  activeIdx.value = Math.max(0, filtered.value.findIndex((o) => o.value === props.modelValue))
+  const selIdx = filtered.value.findIndex((o) => o.value === props.modelValue && !o.disabled)
+  activeIdx.value = selIdx >= 0 ? selIdx : filtered.value.findIndex((o) => !o.disabled)
   attachListeners()
   nextTick(() => {
     openTopLayer(panelRef.value)
@@ -227,7 +239,7 @@ onBeforeUnmount(() => {
     :id="id || undefined"
     ref="triggerRef"
     type="button"
-    class="m3s-trigger"
+    class="ge-select-trigger"
     :class="[`sz-${size}`, { inline, open, empty: !selectedOption }]"
     :disabled="disabled"
     :aria-label="ariaLabel || undefined"
@@ -236,30 +248,30 @@ onBeforeUnmount(() => {
     @click="toggle"
     @keydown="onTriggerKeyDown"
   >
-    <span class="m3s-val">{{ selectedOption ? selectedOption.label : placeholder }}</span>
-    <span class="ms m3s-ico" aria-hidden="true">unfold_more</span>
+    <span class="ge-select-val">{{ selectedOption ? selectedOption.label : resolvedPlaceholder }}</span>
+    <span class="ms ge-select-ico" aria-hidden="true">unfold_more</span>
   </button>
 
   <Teleport v-if="open" :to="portalTarget">
     <div
       ref="panelRef"
       popover="manual"
-      class="m3-popover m3s-menu"
+      class="ge-popover ge-select-menu"
       :style="panelStyle"
       role="listbox"
-      :aria-label="ariaLabel || placeholder"
+      :aria-label="ariaLabel || resolvedPlaceholder"
     >
-      <div v-if="showSearch" class="m3s-search">
+      <div v-if="showSearch" class="ge-select-search">
         <span class="ms" aria-hidden="true">search</span>
         <input
           ref="searchRef"
           v-model="query"
           type="text"
-          class="m3s-search-input"
-          :placeholder="searchPlaceholder"
+          class="ge-select-search-input"
+          :placeholder="resolvedSearchPlaceholder"
         />
       </div>
-      <div class="m3s-list">
+      <div class="ge-select-list">
         <button
           v-for="(opt, idx) in filtered"
           :key="String(opt.value) + '-' + idx"
@@ -268,34 +280,35 @@ onBeforeUnmount(() => {
           :data-opt-idx="idx"
           :aria-selected="opt.value === modelValue"
           :disabled="opt.disabled"
-          class="m3s-opt"
+          class="ge-select-opt"
           :class="{ selected: opt.value === modelValue, active: idx === activeIdx }"
-          @mouseenter="activeIdx = idx"
+          @mouseenter="!opt.disabled && (activeIdx = idx)"
           @click="select(opt)"
         >
-          <span class="m3s-opt-text">
-            <span class="m3s-opt-lbl">{{ opt.label }}</span>
-            <small v-if="opt.sub" class="m3s-opt-sub">{{ opt.sub }}</small>
+          <span class="ge-select-opt-text">
+            <span class="ge-select-opt-lbl">{{ opt.label }}</span>
+            <small v-if="opt.sub" class="ge-select-opt-sub">{{ opt.sub }}</small>
           </span>
-          <span v-if="opt.value === modelValue" class="ms m3s-chk" aria-hidden="true">check</span>
+          <span v-if="opt.value === modelValue" class="ms ge-select-chk" aria-hidden="true">check</span>
         </button>
-        <div v-if="!filtered.length" class="m3s-empty">{{ emptyText }}</div>
+        <div v-if="!filtered.length" class="ge-select-empty">{{ resolvedEmptyText }}</div>
       </div>
     </div>
   </Teleport>
 </template>
 
 <style scoped>
-.m3s-trigger {
+.ge-select-trigger {
+  box-sizing: border-box;
   width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line-strong);
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border-strong);
+  background: var(--ge-bg);
+  color: var(--ge-fg);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -304,50 +317,152 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.m3s-trigger.inline { width: auto; }
-.m3s-trigger.sz-md { min-height: 38px; padding: 7px 10px 7px 12px; font-size: 13.5px; }
-.m3s-trigger.sz-sm { height: 32px; min-height: 32px; padding: 0 8px 0 11px; font-size: 13px; background: var(--md-sys-color-surface-container-lowest); }
-.m3s-trigger.sz-xs { height: 28px; min-height: 28px; padding: 0 6px 0 9px; font-size: 12.5px; border-radius: 8px; gap: 4px; }
-.m3s-trigger:hover:not(:disabled) { background: var(--md-sys-color-surface-container-low); }
-.m3s-trigger.open,
-.m3s-trigger:focus-visible { border-color: var(--md-sys-color-primary); }
-.m3s-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
-.m3s-trigger.empty .m3s-val { color: var(--md-sys-color-on-surface-variant); }
-.m3s-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.m3s-ico { font-size: 18px; color: var(--md-sys-color-on-surface-variant); flex: none; }
-.m3s-trigger.sz-xs .m3s-ico { font-size: 16px; }
-.m3s-menu { width: max-content; }
-.m3s-search {
-  display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px;
-  border-bottom: 1px solid var(--ss-line); margin-bottom: 4px;
+.ge-select-trigger.inline {
+  width: auto;
 }
-.m3s-search .ms { font-size: 16px; color: var(--md-sys-color-on-surface-variant); }
-.m3s-search-input {
-  width: 100%; border: 0; outline: 0; box-shadow: none; background: transparent;
-  color: inherit; font: inherit; font-size: 13px;
+.ge-select-trigger.sz-lg {
+  min-height: 42px;
+  padding: 9px 12px 9px 14px;
+  font-size: 14px;
 }
-.m3s-search-input:focus,
-.m3s-search-input:focus-visible {
-  border: 0; outline: 0; box-shadow: none;
+.ge-select-trigger.sz-md {
+  min-height: 38px;
+  padding: 7px 10px 7px 12px;
+  font-size: 13.5px;
 }
-.m3s-list { max-height: 268px; overflow-y: auto; display: grid; gap: 2px; }
-.m3s-opt {
-  width: 100%; border: 0; background: transparent; color: inherit; font-family: inherit;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left; font-size: 13px;
+.ge-select-trigger.sz-sm {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 8px 0 11px;
+  font-size: 13px;
+  background: var(--ge-surface-lowest);
 }
-.m3s-opt:hover:not(:disabled):not(.selected),
-.m3s-opt.active:not(:disabled):not(.selected) { background: var(--md-sys-color-surface-container-high); }
-.m3s-opt.selected,
-.m3s-opt.selected:hover:not(:disabled) {
-  background: var(--md-sys-color-primary-container, var(--md-sys-color-surface-container-high));
-  color: var(--md-sys-color-on-primary-container, var(--md-sys-color-primary));
+.ge-select-trigger.sz-xs {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px 0 9px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  gap: 4px;
+}
+.ge-select-trigger:hover:not(:disabled) {
+  background: var(--ge-surface-low);
+}
+.ge-select-trigger.open,
+.ge-select-trigger:focus-visible {
+  border-color: var(--ge-primary);
+}
+.ge-select-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ge-select-trigger.empty .ge-select-val {
+  color: var(--ge-fg-muted);
+}
+.ge-select-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.ge-select-ico {
+  font-size: 18px;
+  color: var(--ge-fg-muted);
+  flex: none;
+}
+.ge-select-trigger.sz-xs .ge-select-ico {
+  font-size: 16px;
+}
+.ge-select-menu {
+  width: max-content;
+}
+.ge-select-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 8px;
+  border-bottom: 1px solid var(--ge-border);
+  margin-bottom: 4px;
+}
+.ge-select-search .ms {
+  font-size: 16px;
+  color: var(--ge-fg-muted);
+}
+.ge-select-search-input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.ge-select-search-input:focus,
+.ge-select-search-input:focus-visible {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.ge-select-list {
+  max-height: 268px;
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+}
+.ge-select-opt {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--ge-radius-md);
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+}
+.ge-select-opt:hover:not(:disabled):not(.selected),
+.ge-select-opt.active:not(:disabled):not(.selected) {
+  background: var(--ge-surface-high);
+}
+.ge-select-opt.selected,
+.ge-select-opt.selected:hover:not(:disabled) {
+  background: var(--ge-surface-high);
+  color: var(--ge-primary);
   font-weight: 600;
 }
-.m3s-opt:disabled { opacity: 0.45; cursor: not-allowed; }
-.m3s-opt-text { display: flex; flex-direction: column; min-width: 0; }
-.m3s-opt-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m3s-opt-sub { font-size: 11.5px; font-weight: 400; color: var(--md-sys-color-on-surface-variant); }
-.m3s-chk { font-size: 17px; flex: none; }
-.m3s-empty { padding: 14px 10px; text-align: center; font-size: 12.5px; color: var(--md-sys-color-on-surface-variant); }
+.ge-select-opt:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ge-select-opt-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ge-select-opt-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ge-select-opt-sub {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ge-fg-muted);
+}
+.ge-select-chk {
+  font-size: 17px;
+  flex: none;
+}
+.ge-select-empty {
+  padding: 14px 10px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ge-fg-muted);
+}
 </style>

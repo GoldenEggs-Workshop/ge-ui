@@ -1,184 +1,117 @@
-/* Material Design 3 Monochrome × Stageshow Design Tokens
- * Includes compatibility aliases (--bg / --ink / --surface / --raised / --line ...)
- * so consuming apps can adopt shared components incrementally.
+/* @goldeneggs/ui v1.0 — Design Tokens (Material Design 3 Monochrome × Stageshow)
+ * Single clean --ge-* namespace inside @layer ge.tokens.
+ * Zero bare :root global aliases (--bg / --ink / --line) so host apps never collide.
  */
-:root {
-  color-scheme: light;
+@layer ge.tokens {
+  :root {
+    color-scheme: light;
 
-  --md-sys-color-surface: #ffffff;
-  --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #fafafa;
-  --md-sys-color-surface-container: #f6f6f7;
-  --md-sys-color-surface-container-high: #efefef;
-  --md-sys-color-surface-container-highest: #e6e6e9;
-  --ss-raised: #ffffff;
+    /* Surfaces */
+    --ge-bg: #ffffff;
+    --ge-surface-lowest: #ffffff;
+    --ge-surface-low: #fafafa;
+    --ge-surface: #f6f6f7;
+    --ge-surface-high: #efefef;
+    --ge-surface-highest: #e6e6e9;
+    --ge-surface-raised: #ffffff;
 
-  --md-sys-color-primary: #18181b;
-  --md-sys-color-primary-hover: #27272a;
-  --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-on-surface: #18181b;
-  --md-sys-color-on-surface-variant: #6b6b70;
-  --md-sys-color-on-surface-faint: #9a9aa0;
+    /* Brand & Ink */
+    --ge-primary: #18181b;
+    --ge-primary-hover: #27272a;
+    --ge-on-primary: #ffffff;
+    --ge-fg: #18181b;
+    --ge-fg-muted: #6b6b70;
+    --ge-fg-faint: #9a9aa0;
 
-  --ss-line-faint: rgba(0, 0, 0, 0.05);
-  --ss-line: rgba(0, 0, 0, 0.08);
-  --ss-line-strong: rgba(0, 0, 0, 0.15);
-  --ss-hover: rgba(0, 0, 0, 0.04);
-  --ss-active: rgba(0, 0, 0, 0.07);
-  --ss-scrim: rgba(12, 12, 14, 0.36);
+    /* Borders & Interactive Overlays */
+    --ge-border-faint: rgba(0, 0, 0, 0.05);
+    --ge-border: rgba(0, 0, 0, 0.08);
+    --ge-border-strong: rgba(0, 0, 0, 0.15);
+    --ge-hover: rgba(0, 0, 0, 0.04);
+    --ge-active: rgba(0, 0, 0, 0.07);
+    --ge-scrim: rgba(12, 12, 14, 0.36);
 
-  --md-sys-color-success: #15803d;
-  --md-sys-color-success-soft: rgba(22, 163, 74, 0.11);
-  --md-sys-color-warning: #a16207;
-  --md-sys-color-warning-soft: rgba(202, 138, 4, 0.12);
-  --md-sys-color-error: #b91c1c;
-  --md-sys-color-error-soft: rgba(220, 38, 38, 0.1);
-  --md-sys-color-info: #2563eb;
-  --md-sys-color-info-soft: rgba(37, 99, 235, 0.1);
-  --md-sys-color-accent: #10b981;
+    /* Semantic Status Colors */
+    --ge-success: #15803d;
+    --ge-success-soft: rgba(22, 163, 74, 0.11);
+    --ge-warning: #a16207;
+    --ge-warning-soft: rgba(202, 138, 4, 0.12);
+    --ge-error: #b91c1c;
+    --ge-error-soft: rgba(220, 38, 38, 0.1);
+    --ge-info: #2563eb;
+    --ge-info-soft: rgba(37, 99, 235, 0.1);
+    --ge-accent: #10b981;
 
-  /* Detail-page monochrome & semantic surface tokens */
-  --ge-done-ink: #1e6b3f;
-  --ge-done-bg: #eaf5ee;
-  --ge-done-line: #82b998;
-  --ge-info-surface: #f3f7ff;
-  --ge-info-edge: #6998d9;
-  --ge-info-badge: #dceaff;
-  --ge-info-ink: #245694;
-  --ge-alert-bg: #fff3f2;
-  --ge-alert-edge: #e9b7b7;
-  --ge-on-alert: #ffffff;
-  --ge-next-bg: #f7f7f9;
-  --ge-next-edge: #d4d4dc;
-  --ge-focus-bg: #ededf2;
-  --ge-track-line: #c7c7ce;
-  --ge-group-bg: #f4f4f6;
+    /* Detail & Workflow Surfaces */
+    --ge-done-ink: #1e6b3f;
+    --ge-done-bg: #eaf5ee;
+    --ge-done-line: #82b998;
+    --ge-info-surface: #f3f7ff;
+    --ge-info-edge: #6998d9;
+    --ge-info-badge: #dceaff;
+    --ge-info-ink: #245694;
+    --ge-alert-bg: #fff3f2;
+    --ge-alert-edge: #e9b7b7;
+    --ge-on-alert: #ffffff;
+    --ge-next-bg: #f7f7f9;
+    --ge-next-edge: #d4d4dc;
+    --ge-focus-bg: #ededf2;
+    --ge-track-line: #c7c7ce;
+    --ge-group-bg: #f4f4f6;
 
-  --ss-radius-sm: 6px;
-  --ss-radius-md: 10px;
-  --ss-radius-lg: 14px;
-  --ss-radius-xl: 18px;
-  --ss-radius-pill: 9999px;
+    /* Geometry & Elevation */
+    --ge-radius-sm: 6px;
+    --ge-radius-md: 10px;
+    --ge-radius-lg: 14px;
+    --ge-radius-xl: 18px;
+    --ge-radius-pill: 9999px;
 
-  --ss-shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
-  --ss-shadow-lift: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 10px 26px -8px rgba(0, 0, 0, 0.1);
-  --ss-shadow-float: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 18px 42px -10px rgba(0, 0, 0, 0.18);
+    --ge-shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --ge-shadow-lift: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 10px 26px -8px rgba(0, 0, 0, 0.1);
+    --ge-shadow-float: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 18px 42px -10px rgba(0, 0, 0, 0.18);
 
-  /* System font stack: zero external render-blocking font requests. */
-  --ss-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', sans-serif;
-  --ss-mono: 'SF Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
-  --ss-ease: cubic-bezier(0.2, 0, 0, 1);
-  --ss-ease-out: cubic-bezier(0.25, 0.8, 0.25, 1);
+    /* Typography & Motion */
+    --ge-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+      'Microsoft YaHei', sans-serif;
+    --ge-font-mono: 'SF Mono', 'SFMono-Regular', ui-monospace, Consolas, monospace;
+    --ge-ease: cubic-bezier(0.2, 0, 0, 1);
+    --ge-ease-out: cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
 
-  /* Legacy surface/ink aliases */
-  --bg: var(--md-sys-color-surface);
-  --ink: var(--md-sys-color-on-surface);
-  --muted: var(--md-sys-color-on-surface-variant);
-  --faint: var(--md-sys-color-on-surface-faint);
-  --surface: var(--md-sys-color-surface-container-low);
-  --raised: var(--ss-raised);
-  --field: var(--md-sys-color-surface-container-low);
-  --surface-high: var(--md-sys-color-surface-container-high);
-  --line: var(--ss-line);
-  --line-strong: var(--ss-line-strong);
-  --hover: var(--ss-hover);
-  --active: var(--ss-active);
-  --scrim: var(--ss-scrim);
-  --danger: var(--md-sys-color-error);
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --md-sys-color-surface: #0c0c0e;
-  --md-sys-color-surface-container-lowest: #0f0f12;
-  --md-sys-color-surface-container-low: #141418;
-  --md-sys-color-surface-container: #18181d;
-  --md-sys-color-surface-container-high: #212128;
-  --md-sys-color-surface-container-highest: #2b2b34;
-  --ss-raised: #1e1e24;
-
-  --md-sys-color-primary: #fafafa;
-  --md-sys-color-primary-hover: #e4e4e7;
-  --md-sys-color-on-primary: #111113;
-  --md-sys-color-on-surface: #f4f4f5;
-  --md-sys-color-on-surface-variant: #9d9da6;
-  --md-sys-color-on-surface-faint: #6c6c75;
-
-  --ss-line-faint: rgba(255, 255, 255, 0.05);
-  --ss-line: rgba(255, 255, 255, 0.09);
-  --ss-line-strong: rgba(255, 255, 255, 0.16);
-  --ss-hover: rgba(255, 255, 255, 0.055);
-  --ss-active: rgba(255, 255, 255, 0.095);
-  --ss-scrim: rgba(0, 0, 0, 0.65);
-
-  --md-sys-color-success: #4ade80;
-  --md-sys-color-success-soft: rgba(74, 222, 128, 0.15);
-  --md-sys-color-warning: #facc15;
-  --md-sys-color-warning-soft: rgba(250, 204, 21, 0.15);
-  --md-sys-color-error: #f87171;
-  --md-sys-color-error-soft: rgba(248, 113, 113, 0.16);
-  --md-sys-color-info: #60a5fa;
-  --md-sys-color-info-soft: rgba(96, 165, 250, 0.16);
-  --md-sys-color-accent: #34d399;
-
-  --ge-done-ink: #90c9a6;
-  --ge-done-bg: #20382d;
-  --ge-done-line: #558a6a;
-  --ge-info-surface: #192436;
-  --ge-info-edge: #5f8fd3;
-  --ge-info-badge: #233e62;
-  --ge-info-ink: #aecfff;
-  --ge-alert-bg: #341e23;
-  --ge-alert-edge: #6f353d;
-  --ge-on-alert: #360b0f;
-  --ge-next-bg: #222229;
-  --ge-next-edge: #42424d;
-  --ge-focus-bg: #2c2c36;
-  --ge-track-line: #52525c;
-  --ge-group-bg: #26262c;
-
-  --ss-shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --ss-shadow-lift: 0 0 0 1px rgba(255, 255, 255, 0.13), 0 12px 28px -8px rgba(0, 0, 0, 0.55);
-  --ss-shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 22px 48px -10px rgba(0, 0, 0, 0.72);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
+  :root[data-theme='dark'] {
     color-scheme: dark;
 
-    --md-sys-color-surface: #0c0c0e;
-    --md-sys-color-surface-container-lowest: #0f0f12;
-    --md-sys-color-surface-container-low: #141418;
-    --md-sys-color-surface-container: #18181d;
-    --md-sys-color-surface-container-high: #212128;
-    --md-sys-color-surface-container-highest: #2b2b34;
-    --ss-raised: #1e1e24;
+    --ge-bg: #0c0c0e;
+    --ge-surface-lowest: #0f0f12;
+    --ge-surface-low: #141418;
+    --ge-surface: #18181d;
+    --ge-surface-high: #212128;
+    --ge-surface-highest: #2b2b34;
+    --ge-surface-raised: #1e1e24;
 
-    --md-sys-color-primary: #fafafa;
-    --md-sys-color-primary-hover: #e4e4e7;
-    --md-sys-color-on-primary: #111113;
-    --md-sys-color-on-surface: #f4f4f5;
-    --md-sys-color-on-surface-variant: #9d9da6;
-    --md-sys-color-on-surface-faint: #6c6c75;
+    --ge-primary: #fafafa;
+    --ge-primary-hover: #e4e4e7;
+    --ge-on-primary: #111113;
+    --ge-fg: #f4f4f5;
+    --ge-fg-muted: #9d9da6;
+    --ge-fg-faint: #6c6c75;
 
-    --ss-line-faint: rgba(255, 255, 255, 0.05);
-    --ss-line: rgba(255, 255, 255, 0.09);
-    --ss-line-strong: rgba(255, 255, 255, 0.16);
-    --ss-hover: rgba(255, 255, 255, 0.055);
-    --ss-active: rgba(255, 255, 255, 0.095);
-    --ss-scrim: rgba(0, 0, 0, 0.65);
+    --ge-border-faint: rgba(255, 255, 255, 0.05);
+    --ge-border: rgba(255, 255, 255, 0.09);
+    --ge-border-strong: rgba(255, 255, 255, 0.16);
+    --ge-hover: rgba(255, 255, 255, 0.055);
+    --ge-active: rgba(255, 255, 255, 0.095);
+    --ge-scrim: rgba(0, 0, 0, 0.65);
 
-    --md-sys-color-success: #4ade80;
-    --md-sys-color-success-soft: rgba(74, 222, 128, 0.15);
-    --md-sys-color-warning: #facc15;
-    --md-sys-color-warning-soft: rgba(250, 204, 21, 0.15);
-    --md-sys-color-error: #f87171;
-    --md-sys-color-error-soft: rgba(248, 113, 113, 0.16);
-    --md-sys-color-info: #60a5fa;
-    --md-sys-color-info-soft: rgba(96, 165, 250, 0.16);
-    --md-sys-color-accent: #34d399;
+    --ge-success: #4ade80;
+    --ge-success-soft: rgba(74, 222, 128, 0.15);
+    --ge-warning: #facc15;
+    --ge-warning-soft: rgba(250, 204, 21, 0.15);
+    --ge-error: #f87171;
+    --ge-error-soft: rgba(248, 113, 113, 0.16);
+    --ge-info: #60a5fa;
+    --ge-info-soft: rgba(96, 165, 250, 0.16);
+    --ge-accent: #34d399;
 
     --ge-done-ink: #90c9a6;
     --ge-done-bg: #20382d;
@@ -196,8 +129,66 @@
     --ge-track-line: #52525c;
     --ge-group-bg: #26262c;
 
-    --ss-shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.08);
-    --ss-shadow-lift: 0 0 0 1px rgba(255, 255, 255, 0.13), 0 12px 28px -8px rgba(0, 0, 0, 0.55);
-    --ss-shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 22px 48px -10px rgba(0, 0, 0, 0.72);
+    --ge-shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --ge-shadow-lift: 0 0 0 1px rgba(255, 255, 255, 0.13), 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+    --ge-shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 22px 48px -10px rgba(0, 0, 0, 0.72);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+
+      --ge-bg: #0c0c0e;
+      --ge-surface-lowest: #0f0f12;
+      --ge-surface-low: #141418;
+      --ge-surface: #18181d;
+      --ge-surface-high: #212128;
+      --ge-surface-highest: #2b2b34;
+      --ge-surface-raised: #1e1e24;
+
+      --ge-primary: #fafafa;
+      --ge-primary-hover: #e4e4e7;
+      --ge-on-primary: #111113;
+      --ge-fg: #f4f4f5;
+      --ge-fg-muted: #9d9da6;
+      --ge-fg-faint: #6c6c75;
+
+      --ge-border-faint: rgba(255, 255, 255, 0.05);
+      --ge-border: rgba(255, 255, 255, 0.09);
+      --ge-border-strong: rgba(255, 255, 255, 0.16);
+      --ge-hover: rgba(255, 255, 255, 0.055);
+      --ge-active: rgba(255, 255, 255, 0.095);
+      --ge-scrim: rgba(0, 0, 0, 0.65);
+
+      --ge-success: #4ade80;
+      --ge-success-soft: rgba(74, 222, 128, 0.15);
+      --ge-warning: #facc15;
+      --ge-warning-soft: rgba(250, 204, 21, 0.15);
+      --ge-error: #f87171;
+      --ge-error-soft: rgba(248, 113, 113, 0.16);
+      --ge-info: #60a5fa;
+      --ge-info-soft: rgba(96, 165, 250, 0.16);
+      --ge-accent: #34d399;
+
+      --ge-done-ink: #90c9a6;
+      --ge-done-bg: #20382d;
+      --ge-done-line: #558a6a;
+      --ge-info-surface: #192436;
+      --ge-info-edge: #5f8fd3;
+      --ge-info-badge: #233e62;
+      --ge-info-ink: #aecfff;
+      --ge-alert-bg: #341e23;
+      --ge-alert-edge: #6f353d;
+      --ge-on-alert: #360b0f;
+      --ge-next-bg: #222229;
+      --ge-next-edge: #42424d;
+      --ge-focus-bg: #2c2c36;
+      --ge-track-line: #52525c;
+      --ge-group-bg: #26262c;
+
+      --ge-shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --ge-shadow-lift: 0 0 0 1px rgba(255, 255, 255, 0.13), 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+      --ge-shadow-float: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 22px 48px -10px rgba(0, 0, 0, 0.72);
+    }
   }
 }

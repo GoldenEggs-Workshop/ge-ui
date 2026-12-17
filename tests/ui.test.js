@@ -11,6 +11,7 @@ import { applyTheme } from '../utils/theme.js'
 import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
 import { formatRelativeTime, useNotificationCenter } from '../utils/notifications.js'
 import { buildPageNumbers, paginateItems } from '../utils/pagination.js'
+import { zhCN, enUS, resolveLocale } from '../utils/locale.js'
 
 test('confirmDialog resolves true/false and cancels prior pending prompt', async () => {
   const first = confirmDialog({ title: '确认操作', message: '删除吗？', confirmText: '删除', danger: true })
@@ -49,16 +50,52 @@ test('promptDialog resolves text or null and enforces required flag', async () =
   assert.equal(await p2, null)
 })
 
-test('toast queues messages, supports options/action, and dismisses cleanly', () => {
+test('toast queues info/success/warning/error messages, supports options/action, normalizes unknown type, and dismisses cleanly', () => {
   toasts.splice(0, toasts.length)
   const id1 = toast('保存成功', 'success', 0)
-  const id2 = toast('已撤销', { type: 'info', duration: 0, action: { label: '重试', run: () => {} } })
-  assert.equal(toasts.length, 2)
+  const id2 = toast('注意检查配置', 'warning', 0)
+  const id3 = toast('已撤销', { type: 'info', duration: 0, action: { label: '重试', run: () => {} } })
+  const id4 = toast('未知类型降级', 'unknown-type', 0)
+  assert.equal(toasts.length, 4)
   assert.equal(toasts[0].type, 'success')
-  assert.equal(toasts[1].action.label, '重试')
+  assert.equal(toasts[1].type, 'warning')
+  assert.equal(toasts[1].message, '注意检查配置')
+  assert.equal(toasts[2].action.label, '重试')
+  assert.equal(toasts[3].type, 'info')
   dismissToast(id1)
   dismissToast(id2)
+  dismissToast(id3)
+  dismissToast(id4)
   assert.equal(toasts.length, 0)
+})
+
+test('locale utilities support zhCN, enUS, resolveLocale merging, and bilingual formatRelativeTime', () => {
+  assert.equal(zhCN.code, 'zh-CN')
+  assert.equal(enUS.code, 'en-US')
+  assert.equal(resolveLocale(), zhCN)
+  assert.equal(resolveLocale('zh'), zhCN)
+  assert.equal(resolveLocale('zh-CN'), zhCN)
+  assert.equal(resolveLocale('en'), enUS)
+  assert.equal(resolveLocale('en-US'), enUS)
+
+  const custom = resolveLocale({ common: { empty: '暂无记录' }, pagination: { prev: '上一页按钮' } })
+  assert.equal(custom.code, 'zh-CN')
+  assert.equal(custom.common.empty, '暂无记录')
+  assert.equal(custom.common.close, zhCN.common.close)
+  assert.equal(custom.pagination.prev, '上一页按钮')
+  assert.equal(custom.pagination.next, zhCN.pagination.next)
+
+  const now = Date.UTC(2026, 11, 15, 10, 0, 0)
+  assert.equal(formatRelativeTime(now - 10_000, now, 'zh-CN'), '刚刚')
+  assert.equal(formatRelativeTime(now - 5 * 60_000, now, 'zh-CN'), '5 分钟前')
+  assert.equal(formatRelativeTime(now - 2 * 3600_000, now, 'zh-CN'), '2 小时前')
+  assert.equal(formatRelativeTime(now - 3 * 86400_000, now, 'zh-CN'), '12月12日')
+
+  assert.equal(formatRelativeTime(now - 10_000, now, 'en-US'), 'Just now')
+  assert.equal(formatRelativeTime(now - 5 * 60_000, now, 'en-US'), '5m ago')
+  assert.equal(formatRelativeTime(now - 2 * 3600_000, now, 'en-US'), '2h ago')
+  assert.equal(formatRelativeTime(now - 3 * 86400_000, now, 'en-US'), '12/12')
+  assert.equal(formatRelativeTime(now - 5 * 60_000, now, enUS), '5m ago')
 })
 
 test('viewCache scopes entries per user, supports custom prefix, expires by TTL, and clears', () => {
@@ -100,45 +137,6 @@ test('viewCache scopes entries per user, supports custom prefix, expires by TTL,
   delete globalThis.sessionStorage
 })
 
-test('realtime only reports connected after every subscribed join succeeds', async () => {
-  class FakeSocket {
-    static OPEN = 1
-    static instance
-    constructor() { this.readyState = 0; this.sent = []; FakeSocket.instance = this }
-    send(text) { this.sent.push(JSON.parse(text)) }
-    open() { this.readyState = 1; this.onopen() }
-    reply(msg, status) { this.onmessage({ data: JSON.stringify({ topic: msg.topic, event: 'phx_reply', ref: msg.ref, payload: { status } }) }) }
-  }
-
-  globalThis.WebSocket = FakeSocket
-  const oldTimeout = globalThis.setTimeout
-  const oldInterval = globalThis.setInterval
-  globalThis.setTimeout = () => 1
-  globalThis.setInterval = () => 1
-  try {
-    const rt = await import('../utils/realtime.js')
-    rt.startRealtime({ url: 'https://example.test', key: 'key' })
-    const offA = rt.subscribe('a', () => {})
-    const offB = rt.subscribe('b', () => {})
-    const socket = FakeSocket.instance
-    socket.open()
-    assert.equal(rt.connected.value, false)
-    socket.reply(socket.sent[0], 'ok')
-    assert.equal(rt.connected.value, false)
-    socket.reply(socket.sent[1], 'ok')
-    assert.equal(rt.connected.value, true)
-    socket.onmessage({ data: JSON.stringify({ topic: 'realtime:a', event: 'phx_error' }) })
-    assert.equal(rt.connected.value, false)
-    offA()
-    offB()
-    socket.onclose()
-    rt.stopRealtime()
-  } finally {
-    globalThis.setTimeout = oldTimeout
-    globalThis.setInterval = oldInterval
-  }
-})
-
 test('collectIconNames scans consumer source and automatically includes @goldeneggs/ui component icons', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ge-ui-icons-'))
   try {
@@ -164,11 +162,12 @@ test('collectIconNames scans consumer source and automatically includes @goldene
       'inbox',
       'notifications',
       'notifications_none',
-      'draw',
-      'done',
-      'visibility',
-      'visibility_off',
-      'delete_sweep',
+      'check',
+      'remove',
+      'info',
+      'check_circle',
+      'warning',
+      'error',
       'folder_open',
       'verified',
     ]) {
@@ -226,6 +225,21 @@ test('shared prefs prefer cookie over localStorage and serialize optional cookie
   }
 })
 
+test('CSS cascade layers declare @layer ge.tokens, ge.reset, ge.base, ge.patterns cleanly across style entrypoints', () => {
+  const indexCss = fs.readFileSync(new URL('../styles/index.css', import.meta.url), 'utf8')
+  const tokensCss = fs.readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8')
+  const resetCss = fs.readFileSync(new URL('../styles/reset.css', import.meta.url), 'utf8')
+  const baseCss = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  const patternsCss = fs.readFileSync(new URL('../styles/patterns.css', import.meta.url), 'utf8')
+
+  assert.match(indexCss, /@layer\s+ge\.tokens,\s*ge\.reset,\s*ge\.base,\s*ge\.patterns;/)
+  assert.match(tokensCss, /@layer\s+ge\.tokens\s*\{/)
+  assert.match(resetCss, /@layer\s+ge\.reset\s*\{/)
+  assert.match(baseCss, /@layer\s+ge\.base\s*\{/)
+  assert.match(patternsCss, /@layer\s+ge\.patterns\s*\{/)
+  assert.match(resetCss, /:where\(html,\s*body\)/, 'reset.css must keep zero-specificity :where() selectors')
+})
+
 test('AppShell defaults to collapsed sidebar', () => {
   const src = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   assert.match(src, /defaultCollapsed:\s*\{\s*type:\s*Boolean,\s*default:\s*true\s*\}/)
@@ -237,7 +251,7 @@ test('AccessDeniedScreen and PlatformSwitcherDialog expose permission-aware prop
   assert.match(deny, /accountUrl/)
   assert.match(switcher, /accountItem/)
   assert.match(switcher, /item\.disabled/)
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ge-ui-v05-'))
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ge-ui-v10-'))
   try {
     fs.mkdirSync(path.join(tmp, 'src'), { recursive: true })
     fs.writeFileSync(path.join(tmp, 'src', 'App.vue'), '<template><span class="ms">dashboard</span></template>')
@@ -264,7 +278,7 @@ test('AppShell collapsed rail locks icon axis (zero X/Y jump), matches full-tile
   const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
   assert.doesNotMatch(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item:hover\s+\.ge-nav-ico-wrap/)
-  assert.match(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item:hover\s*\{\s*background:\s*var\(--ss-hover\)/)
+  assert.match(shell, /\.ge-shell\.is-collapsed\s+\.ge-nav-item:hover\s*\{\s*background:\s*var\(--ge-hover\)/)
   // Fixed icon slot + fixed row height: never flip to flex-direction:column or height:auto on collapse
   assert.match(shell, /--ge-row-h:\s*40px;/)
   assert.match(shell, /--ge-ico-slot:\s*44px;/)
@@ -274,31 +288,73 @@ test('AppShell collapsed rail locks icon axis (zero X/Y jump), matches full-tile
   assert.match(base, /\.ge-view-enter-active\s*\{/)
 })
 
-test('shared primitives export PageTransition, BootScreen, MemberRolesDialog, CollapsePanel, and AnnotateControls shortcut support', () => {
+test('v1.0.0 barrel exports new base primitives, overlays, data components, and removes deprecated/app-specific exports', () => {
   const idx = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
-  const annot = fs.readFileSync(new URL('../components/AnnotateControls.vue', import.meta.url), 'utf8')
   const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   const ph = fs.readFileSync(new URL('../components/PageHeader.vue', import.meta.url), 'utf8')
-  for (const name of ['PageTransition', 'BootScreen', 'MemberRolesDialog', 'CollapsePanel', 'CommandPalette', 'SegmentedTabs', 'FilterChips', 'SearchInput', 'FilterBar']) {
-    assert.match(idx, new RegExp(`export\\s*\\{\\s*default\\s+as\\s+${name}\\s*\\}`))
-  }
   const seg = fs.readFileSync(new URL('../components/SegmentedTabs.vue', import.meta.url), 'utf8')
   const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+
+  for (const name of [
+    'Avatar',
+    'Button',
+    'Checkbox',
+    'ConfigProvider',
+    'FormField',
+    'Input',
+    'Skeleton',
+    'Switch',
+    'Textarea',
+    'Select',
+    'DatePicker',
+    'TimePicker',
+    'Dialog',
+    'Popover',
+    'Tooltip',
+    'DropdownMenu',
+    'Pagination',
+    'DataTable',
+    'DigestCard',
+    'DigestPanel',
+    'PageTransition',
+    'BootScreen',
+    'CollapsePanel',
+    'CommandPalette',
+    'SegmentedTabs',
+    'FilterChips',
+    'SearchInput',
+    'FilterBar',
+  ]) {
+    assert.match(idx, new RegExp(`export\\s*\\{\\s*default\\s+as\\s+${name}\\s*\\}`))
+  }
+
+  for (const removed of [
+    'M3Select',
+    'M3DatePicker',
+    'M3TimePicker',
+    'M3Switch',
+    'M3Dialog',
+    'ProjectDailyPanel',
+    'ProjectReportCard',
+    'MemberRolesDialog',
+    'RepoChip',
+    'AsideCard',
+    'SettingsSection',
+    'AnnotateControls',
+  ]) {
+    assert.doesNotMatch(idx, new RegExp(`\\b${removed}\\b`), `removed symbol ${removed} must not be exported in v1.0.0`)
+  }
+  assert.ok(!fs.existsSync(new URL('../utils/realtime.js', import.meta.url)), 'realtime.js should be removed from @goldeneggs/ui')
+
   assert.match(seg, /label:\s*\{\s*type:\s*String/)
   assert.match(seg, /scrollable:\s*\{\s*type:\s*Boolean/)
-  assert.match(base, /\.m3-table-wrap\s*\{/)
-  assert.match(base, /\.m3-kpi-grid\s*\{/)
-  assert.match(annot, /shortcut:\s*\{\s*type:\s*Boolean/)
+  assert.match(base, /\.ge-table-wrap\s*\{/)
   assert.match(shell, /showSearch:\s*\{\s*type:\s*Boolean/)
   assert.match(ph, /<slot name="subtitle">/)
 })
 
-test('formatRelativeTime and useNotificationCenter handle tabs, optimistic read, and markAll', async () => {
+test('useNotificationCenter handles tabs, optimistic read, markAll, and locale support', async () => {
   const now = Date.UTC(2026, 11, 15, 10, 0, 0)
-  assert.equal(formatRelativeTime(now - 10_000, now), '刚刚')
-  assert.equal(formatRelativeTime(now - 5 * 60_000, now), '5 分钟前')
-  assert.equal(formatRelativeTime(now - 2 * 3600_000, now), '2 小时前')
-  assert.equal(formatRelativeTime(now - 3 * 86400_000, now), '12月12日')
 
   const marked = []
   let markedAllSource = 'unset'
@@ -315,7 +371,7 @@ test('formatRelativeTime and useNotificationCenter handle tabs, optimistic read,
     markAll: async (src) => { markedAllSource = src },
     sources: [
       { key: 'rd', label: '科研', fullLabel: '科研平台', tone: 'info' },
-      { key: 'oa', label: '工作台', fullLabel: '金蛋工作台' },
+      { key: 'oa', label: '工作台', fullLabel: '办公工作台' },
     ],
     currentSource: 'oa',
     enableDesktopPush: false,
@@ -338,6 +394,19 @@ test('formatRelativeTime and useNotificationCenter handle tabs, optimistic read,
   assert.equal(nc.emptyText.value, '暂无科研平台通知')
   await nc.markAll()
   assert.equal(markedAllSource, 'rd')
+
+  // English locale check
+  const ncEn = useNotificationCenter({
+    fetchList: async () => ({ items: [], unread: 0, unreadBySource: {} }),
+    sources: [{ key: 'core', label: 'Core', fullLabel: 'Core Workspace' }],
+    locale: 'en-US',
+    enableDesktopPush: false,
+  })
+  await ncEn.load()
+  assert.equal(ncEn.tabs.value[0].label, 'All')
+  assert.equal(ncEn.emptyText.value, 'No notifications')
+  ncEn.tab.value = 'core'
+  assert.equal(ncEn.emptyText.value, 'No Core Workspace notifications')
 })
 
 test('paginateItems and buildPageNumbers handle bounds, empty lists, and ellipsis cleanly', () => {
@@ -365,17 +434,20 @@ test('paginateItems and buildPageNumbers handle bounds, empty lists, and ellipsi
   assert.deepEqual(buildPageNumbers(11, 12), [1, '…', 9, 10, 11, 12])
 })
 
-test('exports M3Switch, MemberTable, and SegmentedTabs prevents full-width flex stretch', () => {
+test('exports Switch, DataTable, MemberTable, and SegmentedTabs prevents full-width flex stretch', () => {
   const idx = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
   const seg = fs.readFileSync(new URL('../components/SegmentedTabs.vue', import.meta.url), 'utf8')
-  const sw = fs.readFileSync(new URL('../components/M3Switch.vue', import.meta.url), 'utf8')
+  const sw = fs.readFileSync(new URL('../components/Switch.vue', import.meta.url), 'utf8')
+  const dt = fs.readFileSync(new URL('../components/DataTable.vue', import.meta.url), 'utf8')
   const mt = fs.readFileSync(new URL('../components/MemberTable.vue', import.meta.url), 'utf8')
-  assert.match(idx, /export\s*\{\s*default\s+as\s+M3Switch\s*\}/)
+  assert.match(idx, /export\s*\{\s*default\s+as\s+Switch\s*\}/)
+  assert.match(idx, /export\s*\{\s*default\s+as\s+DataTable\s*\}/)
   assert.match(idx, /export\s*\{\s*default\s+as\s+MemberTable\s*\}/)
   assert.match(seg, /align-self:\s*flex-start;/)
   assert.match(seg, /width:\s*fit-content;/)
   assert.match(sw, /role="switch"/)
-  assert.match(mt, /paginateItems/)
+  assert.match(dt, /paginateItems/)
+  assert.match(mt, /<DataTable\b/)
   assert.match(mt, /selectable:\s*\{\s*type:\s*Boolean/)
   assert.match(mt, /name="bulk-actions"/)
   assert.match(mt, /hasLeftFilters/)
@@ -386,14 +458,14 @@ test('embedded inputs suppress inner focus ring and active controls prevent hove
   const cmd = fs.readFileSync(new URL('../components/CommandPalette.vue', import.meta.url), 'utf8')
   const chips = fs.readFileSync(new URL('../components/FilterChips.vue', import.meta.url), 'utf8')
   const seg = fs.readFileSync(new URL('../components/SegmentedTabs.vue', import.meta.url), 'utf8')
-  const dp = fs.readFileSync(new URL('../components/M3DatePicker.vue', import.meta.url), 'utf8')
-  const mt = fs.readFileSync(new URL('../components/MemberTable.vue', import.meta.url), 'utf8')
+  const dp = fs.readFileSync(new URL('../components/DatePicker.vue', import.meta.url), 'utf8')
+  const pg = fs.readFileSync(new URL('../components/Pagination.vue', import.meta.url), 'utf8')
   assert.match(search, /\.ge-search-in:focus-visible\s*\{[^}]*box-shadow:\s*none/)
   assert.match(cmd, /\.ge-cmd-input:focus-visible\s*\{[^}]*box-shadow:\s*none/)
   assert.match(chips, /\.ge-chip:hover:not\(:disabled\):not\(\.active\)/)
   assert.match(seg, /\.ge-seg-btn:hover:not\(:disabled\):not\(\.disabled\):not\(\.active\)/)
-  assert.match(dp, /\.m3d-day:hover:not\(:disabled\):not\(\.selected\)/)
-  assert.match(mt, /\.ge-pg-btn:hover:not\(:disabled\):not\(\.active\)/)
+  assert.match(dp, /\.ge-date-day:hover:not\(:disabled\):not\(\.selected\)/)
+  assert.match(pg, /\.ge-pg-btn:hover:not\(:disabled\):not\(\.active\)/)
 })
 
 test('PageTransition uses enter-only flicker-free transition without out-in blank leave gap', () => {
@@ -405,45 +477,58 @@ test('PageTransition uses enter-only flicker-free transition without out-in blan
   assert.doesNotMatch(base, /\.ge-view-enter-from\s*\{[^}]*opacity:\s*0;/)
 })
 
-test('exports unified detail-page, sidebar, repo chip, underline tabs, and settings section primitives', () => {
+test('StageRail and DetailHero share unified 0-based step contract and emit structured payloads', () => {
+  const sr = fs.readFileSync(new URL('../components/StageRail.vue', import.meta.url), 'utf8')
+  const dh = fs.readFileSync(new URL('../components/DetailHero.vue', import.meta.url), 'utf8')
+
+  assert.match(sr, /activeStep:\s*\{\s*type:\s*Number,\s*default:\s*-1\s*\}/)
+  assert.match(sr, /currentStep:\s*\{\s*type:\s*Number,\s*default:\s*0\s*\}/)
+  assert.match(sr, /displayNum:\s*stepIdx\s*\+\s*1/)
+  assert.match(sr, /emit\('select',\s*\{\s*item:\s*item\.raw,\s*index:\s*item\.index,\s*key:\s*item\.key\s*\}\)/)
+
+  assert.match(dh, /currentStep:\s*\{\s*type:\s*Number,\s*default:\s*-1\s*\}/)
+  assert.match(dh, /activeStep:\s*\{\s*type:\s*Number,\s*default:\s*-1\s*\}/)
+  assert.match(dh, /:current-step="currentStep"/)
+  assert.match(dh, /:active-step="activeStep"/)
+  assert.match(dh, /@select="\(\{\s*index\s*\}\)\s*=>\s*emit\('select-step',\s*index\)"/)
+})
+
+test('exports unified detail-page, sidebar, underline tabs, and v1.0.0 base/patterns style primitives', () => {
   const idx = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   const dts = fs.readFileSync(new URL('../types/index.d.ts', import.meta.url), 'utf8')
   const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  const patterns = fs.readFileSync(new URL('../styles/patterns.css', import.meta.url), 'utf8')
+
+  assert.equal(pkg.exports['./components/*'], './components/*')
 
   const names = [
     'BackBar',
     'DetailHero',
     'StageRail',
     'PriorityCard',
-    'RepoChip',
     'UnderlineTabs',
     'TwoColumnLayout',
-    'AsideCard',
     'CompactMemberList',
-    'SettingsSection',
+    'SettingsLayout',
   ]
   for (const name of names) {
     assert.ok(fs.existsSync(new URL(`../components/${name}.vue`, import.meta.url)), `missing ${name}.vue`)
     assert.match(idx, new RegExp(`export\\s*\\{\\s*default\\s+as\\s+${name}\\s*\\}`))
-    assert.equal(pkg.exports[`./components/${name}.vue`], `./components/${name}.vue`)
     assert.match(dts, new RegExp(`export const ${name}:`))
   }
-  assert.match(base, /\.m3-page-stack > nav\.ge-utabs\s*\{[^}]*margin-bottom:\s*-6px/)
-  assert.match(base, /\.mono\s*\{[^}]*font-family:\s*var\(--ss-mono\)/)
-  assert.match(base, /\.ge-aside-flat\s*\{/)
-  assert.match(base, /\.ge-focus-pulse\s*\{/)
-  assert.match(base, /\.m3-btn\.danger-filled\s*\{/)
+  assert.match(base, /\.ge-page-stack > nav\.ge-utabs\s*\{[^}]*margin-bottom:\s*-6px/)
+  assert.match(base, /\.mono\s*\{[^}]*font-family:\s*var\(--ge-font-mono\)/)
+  assert.match(patterns, /\.ge-aside-flat\s*\{/)
+  assert.match(patterns, /\.ge-focus-pulse\s*\{/)
+  assert.match(base, /\.ge-btn\.danger-filled\s*\{/)
 
   const hero = fs.readFileSync(new URL('../components/DetailHero.vue', import.meta.url), 'utf8')
   assert.ok(hero.includes('ge-dh-flat') && hero.includes('<StageRail'), 'DetailHero supports flat variant and StageRail')
   const utabs = fs.readFileSync(new URL('../components/UnderlineTabs.vue', import.meta.url), 'utf8')
   assert.ok(utabs.includes('<slot name="actions"') && utabs.includes('hideIcons'), 'UnderlineTabs supports #actions slot and hideIcons')
   const pc = fs.readFileSync(new URL('../components/PriorityCard.vue', import.meta.url), 'utf8')
-  assert.ok(pc.includes('is-alert') && pc.includes('is-info') && pc.includes('danger-filled'), 'PriorityCard supports monochrome default, alert, and info tones')
-
-  const repoChip = fs.readFileSync(new URL('../components/RepoChip.vue', import.meta.url), 'utf8')
-  assert.match(repoChip, /\.ge-repo-link\s*\{[^}]*font-family:\s*var\(--ss-mono\);[^}]*font-size:\s*12px/)
+  assert.ok(pc.includes('is-error') && pc.includes('is-info') && pc.includes('danger-filled'), 'PriorityCard supports monochrome default, error, and info tones')
 
   const shell = fs.readFileSync(new URL('../components/AppShell.vue', import.meta.url), 'utf8')
   assert.match(shell, /\.ge-tb-app\s*\{[^}]*margin:\s*0 -6px;[^}]*line-height:\s*28px/)
@@ -457,7 +542,7 @@ test('AppShell topbar brand navigates home instead of switching platform and ren
   assert.match(shell, /homeHref:\s*\{\s*type:\s*String,\s*default:\s*''\s*\}/)
   assert.match(shell, /'go-home'/)
   assert.match(shell, /'breadcrumb-click'/)
-  assert.match(shell, /<nav class="ge-tb-crumbs" aria-label="面包屑导航">/)
+  assert.match(shell, /<nav class="ge-tb-crumbs" :aria-label="locale\.shell\.breadcrumbLabel">/)
   assert.match(shell, /class="ge-tb-crumb"/)
   assert.match(shell, /aria-current="page"/)
   // Topbar root brand must go home, never switch platform (platform switcher lives on sidebar & mobile brand)
@@ -469,57 +554,56 @@ test('AppShell topbar brand navigates home instead of switching platform and ren
   assert.match(shell, /class="ge-mobile-brand"[\s\S]*?emit\('switch-platform'\)/)
 })
 
-test('filter bar sm controls lock to unified 32px height and base.css provides shared .ge-pj-* list classes', () => {
+test('filter bar sm controls lock to unified 32px height and patterns.css provides shared .ge-list-* classes', () => {
   const chips = fs.readFileSync(new URL('../components/FilterChips.vue', import.meta.url), 'utf8')
-  const sel = fs.readFileSync(new URL('../components/M3Select.vue', import.meta.url), 'utf8')
-  const dp = fs.readFileSync(new URL('../components/M3DatePicker.vue', import.meta.url), 'utf8')
+  const sel = fs.readFileSync(new URL('../components/Select.vue', import.meta.url), 'utf8')
+  const dp = fs.readFileSync(new URL('../components/DatePicker.vue', import.meta.url), 'utf8')
   const seg = fs.readFileSync(new URL('../components/SegmentedTabs.vue', import.meta.url), 'utf8')
+  const fbar = fs.readFileSync(new URL('../components/FilterBar.vue', import.meta.url), 'utf8')
   const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  const patterns = fs.readFileSync(new URL('../styles/patterns.css', import.meta.url), 'utf8')
+
   assert.doesNotMatch(chips, /padding-bottom:\s*1px/)
   assert.match(chips, /\.ge-chip\s*\{[\s\S]*?height:\s*32px;/)
   assert.doesNotMatch(chips, /\.ge-chip\.active\s*\{[^}]*font-weight:/)
-  const fbar = fs.readFileSync(new URL('../components/FilterBar.vue', import.meta.url), 'utf8')
   assert.match(fbar, /\.ge-fbar-sub\s*\{[^}]*min-height:\s*32px;/)
-  assert.match(sel, /\.m3s-trigger\.sz-sm\s*\{[^}]*height:\s*32px;/)
-  assert.match(dp, /\.m3d-trigger\.sz-sm\s*\{[^}]*height:\s*32px;/)
+  assert.match(sel, /\.ge-select-trigger\.sz-sm\s*\{[^}]*height:\s*32px;/)
+  assert.match(dp, /\.ge-date-trigger\.sz-sm\s*\{[^}]*height:\s*32px;/)
   assert.match(seg, /\.ge-seg\.size-sm\s+\.ge-seg-btn\s*\{[^}]*height:\s*28px;/)
-  assert.match(base, /\.m3-page-stack\s+\.ge-fbar\s*\{[^}]*margin-bottom:\s*0/)
-  assert.match(base, /\.ge-pj-list\s*\{/)
-  assert.match(base, /\.ge-pj-row\s*\{/)
+  assert.match(base, /\.ge-page-stack\s+\.ge-fbar\s*\{[^}]*margin-bottom:\s*0/)
+  assert.match(patterns, /\.ge-list\s*\{/)
+  assert.match(patterns, /\.ge-list-row\s*\{/)
 })
 
 test('SettingsLayout exports full-width borderless divider layout with mobile drill-in and shared .ge-st-* primitives', () => {
   const layout = fs.readFileSync(new URL('../components/SettingsLayout.vue', import.meta.url), 'utf8')
-  const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  const patterns = fs.readFileSync(new URL('../styles/patterns.css', import.meta.url), 'utf8')
   const entry = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
-  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 
   assert.match(entry, /export \{ default as SettingsLayout \} from '\.\/components\/SettingsLayout\.vue'/)
-  assert.equal(pkg.exports['./components/SettingsLayout.vue'], './components/SettingsLayout.vue')
   assert.match(layout, /grid-template-columns:\s*var\(--ge-st-nav-w,\s*200px\)\s+minmax\(0,\s*1fr\)/)
-  assert.match(layout, /\.ge-st-pane\s*\{[\s\S]*?width:\s*100%[\s\S]*?border-left:\s*1px solid var\(--ss-line\)/)
+  assert.match(layout, /\.ge-st-pane\s*\{[\s\S]*?width:\s*100%[\s\S]*?border-left:\s*1px solid var\(--ge-border\)/)
   assert.doesNotMatch(layout, /max-width:\s*760px/)
   assert.match(layout, /ge-st-mobile-list/)
   assert.match(layout, /ge-st-mobile-back/)
-  assert.match(base, /\.ge-st-panel\s*\{/)
-  assert.match(base, /\.ge-st-head\s*\{/)
-  assert.match(base, /\.ge-st-repo-bar\s*\{/)
-  assert.match(base, /\.ge-st-footer\s*\{/)
-  assert.match(base, /\.ge-st-danger-zone\s*\{/)
+  assert.match(patterns, /\.ge-st-panel\s*\{/)
+  assert.match(patterns, /\.ge-st-head\s*\{/)
+  assert.match(patterns, /\.ge-st-resource-bar,[\s\S]*?\.ge-st-repo-bar\s*\{/)
+  assert.match(patterns, /\.ge-st-footer\s*\{/)
+  assert.match(patterns, /\.ge-st-danger-zone\s*\{/)
 })
 
-test('InlineBanner, MetricStrip, ConflictResolver and base.css stack/legend/copy-pill primitives are exported and zero-business-coupled', () => {
+test('InlineBanner, MetricStrip, ConflictResolver and base/patterns primitives are exported and zero-business-coupled', () => {
   const banner = fs.readFileSync(new URL('../components/InlineBanner.vue', import.meta.url), 'utf8')
   const strip = fs.readFileSync(new URL('../components/MetricStrip.vue', import.meta.url), 'utf8')
   const conflict = fs.readFileSync(new URL('../components/ConflictResolver.vue', import.meta.url), 'utf8')
   const base = fs.readFileSync(new URL('../styles/base.css', import.meta.url), 'utf8')
+  const patterns = fs.readFileSync(new URL('../styles/patterns.css', import.meta.url), 'utf8')
   const tokens = fs.readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8')
   const entry = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
-  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 
   for (const name of ['InlineBanner', 'MetricStrip', 'ConflictResolver']) {
     assert.match(entry, new RegExp(`export \\{ default as ${name} \\} from '\\./components/${name}\\.vue'`))
-    assert.equal(pkg.exports[`./components/${name}.vue`], `./components/${name}.vue`)
   }
   assert.match(banner, /tone-info/)
   assert.match(banner, /tone-error/)
@@ -527,12 +611,13 @@ test('InlineBanner, MetricStrip, ConflictResolver and base.css stack/legend/copy
   assert.match(strip, /is-borderless/)
   assert.match(conflict, /emit\('resolve',\s*item\.key,\s*'server'\)/)
   assert.match(conflict, /emit\('resolve',\s*item\.key,\s*'local'\)/)
-  assert.match(base, /\.m3-page-stack > \.ge-utabs-bar/)
-  assert.match(base, /\.m3-page-stack\.compact/)
-  assert.match(base, /\.ge-legend-bar\s*\{/)
-  assert.match(base, /\.ge-copy-pill\s*\{/)
-  assert.equal((tokens.match(/--md-sys-color-info:/g) || []).length, 3, 'light, data-theme=dark, and prefers-color-scheme=dark all define --md-sys-color-info')
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ge-ui-v0912-'))
+  assert.match(base, /\.ge-page-stack > \.ge-utabs-bar/)
+  assert.match(base, /\.ge-page-stack\.compact/)
+  assert.match(patterns, /\.ge-legend-bar\s*\{/)
+  assert.match(patterns, /\.ge-copy-pill\s*\{/)
+  assert.equal((tokens.match(/--ge-info:/g) || []).length, 3, 'light, data-theme=dark, and prefers-color-scheme=dark all define --ge-info')
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ge-ui-v10-icons-'))
   try {
     fs.mkdirSync(path.join(tmp, 'src'), { recursive: true })
     fs.writeFileSync(path.join(tmp, 'src', 'App.vue'), '<template><span class="ms">dashboard</span></template>')

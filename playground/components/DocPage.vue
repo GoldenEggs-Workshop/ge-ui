@@ -35,7 +35,7 @@ async function copyImport() {
 </script>
 
 <template>
-  <article class="m3-page-stack doc-page">
+  <article class="ge-page-stack doc-page">
     <header class="doc-page-head">
       <div class="doc-page-kicker">{{ item.groupLabel }}</div>
       <h1 class="doc-page-title">{{ item.title }}</h1>
@@ -48,7 +48,7 @@ async function copyImport() {
       </div>
     </header>
 
-    <div class="m3-page-stack doc-page-body">
+    <div class="ge-page-stack doc-page-body">
       <slot />
     </div>
 
@@ -90,14 +90,14 @@ async function copyImport() {
 
 .doc-page-head {
   padding-bottom: 18px;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 
 .doc-page-kicker {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   margin-bottom: 6px;
 }
 
@@ -107,14 +107,14 @@ async function copyImport() {
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.25;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .doc-page-sub {
   margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.6;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .doc-import-row {
@@ -141,7 +141,7 @@ async function copyImport() {
   gap: 12px;
   margin-top: 12px;
   padding-top: 20px;
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
 }
 
 .doc-pager-btn {
@@ -149,9 +149,9 @@ async function copyImport() {
   flex-direction: column;
   gap: 4px;
   padding: 12px 16px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -159,8 +159,8 @@ async function copyImport() {
 }
 
 .doc-pager-btn:hover {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-low);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-surface-low);
 }
 
 .doc-pager-btn.is-prev {
@@ -175,7 +175,7 @@ async function copyImport() {
 
 .doc-pager-hint {
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .doc-pager-label {
@@ -184,7 +184,7 @@ async function copyImport() {
   gap: 6px;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 @media (max-width: 600px) {

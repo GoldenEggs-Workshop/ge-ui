@@ -1,2 +1,6 @@
+@layer ge.tokens, ge.reset, ge.base, ge.patterns;
+
 @import './tokens.css';
+@import './reset.css';
 @import './base.css';
+@import './patterns.css';

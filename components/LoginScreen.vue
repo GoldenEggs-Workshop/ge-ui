@@ -1,25 +1,31 @@
 <script setup>
+import { computed } from 'vue'
 import BrandLogo from './BrandLogo.vue'
+import { useLocale } from '../utils/locale.js'
 
-defineProps({
+const props = defineProps({
   logo: { type: String, default: 'grid' },
   title: { type: String, required: true },
   subtitle: { type: String, default: '' },
-  actionLabel: { type: String, default: '使用飞书登录' },
+  actionLabel: { type: String, default: '' },
   actionHref: { type: String, default: '/api/auth/login' },
   actionIcon: { type: String, default: 'login' },
   error: { type: String, default: '' },
 })
 
 const emit = defineEmits(['action'])
+const locale = useLocale()
+const resolvedActionLabel = computed(() => props.actionLabel || locale.value.login.actionLabel)
 </script>
 
 <template>
   <main class="ge-login-wrap">
-    <section class="m3-card ge-login-card" aria-label="账号登录">
+    <section class="ge-card ge-login-card" :aria-label="title">
       <div class="ge-login-head">
         <div class="ge-login-mark">
-          <BrandLogo :variant="logo" :size="36" />
+          <slot name="logo" :size="36">
+            <BrandLogo :variant="logo" :size="36" />
+          </slot>
         </div>
         <h1 class="ge-login-title">{{ title }}</h1>
         <p v-if="subtitle" class="ge-login-sub">{{ subtitle }}</p>
@@ -34,21 +40,21 @@ const emit = defineEmits(['action'])
 
       <a
         v-if="actionHref"
-        class="m3-btn filled ge-login-btn"
+        class="ge-btn filled ge-login-btn"
         :href="actionHref"
         @click="emit('action')"
       >
         <span v-if="actionIcon" class="ms" aria-hidden="true">{{ actionIcon || 'login' }}</span>
-        <span>{{ actionLabel }}</span>
+        <span>{{ resolvedActionLabel }}</span>
       </a>
       <button
         v-else
         type="button"
-        class="m3-btn filled ge-login-btn"
+        class="ge-btn filled ge-login-btn"
         @click="emit('action')"
       >
         <span v-if="actionIcon" class="ms" aria-hidden="true">{{ actionIcon || 'login' }}</span>
-        <span>{{ actionLabel }}</span>
+        <span>{{ resolvedActionLabel }}</span>
       </button>
     </section>
   </main>
@@ -61,15 +67,15 @@ const emit = defineEmits(['action'])
   align-items: center;
   justify-content: center;
   padding: 24px 18px;
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--ge-surface-low);
 }
 .ge-login-card {
   width: 100%;
   max-width: 396px;
   padding: 32px 28px 28px;
-  border-radius: var(--ss-radius-xl);
-  background: var(--ss-raised);
-  box-shadow: var(--ss-shadow-lift);
+  border-radius: var(--ge-radius-xl);
+  background: var(--ge-surface-raised);
+  box-shadow: var(--ge-shadow-lift);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -84,9 +90,9 @@ const emit = defineEmits(['action'])
 .ge-login-mark {
   width: 56px;
   height: 56px;
-  border-radius: var(--ss-radius-lg);
-  background: var(--md-sys-color-surface-container);
-  border: 1px solid var(--ss-line);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface);
+  border: 1px solid var(--ge-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -98,20 +104,21 @@ const emit = defineEmits(['action'])
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
+  color: var(--ge-fg);
 }
 .ge-login-sub {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.45;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-login-error {
   margin: 0;
   padding: 10px 12px;
-  border-radius: var(--ss-radius-md);
-  background: var(--md-sys-color-error-soft);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-error) 24%, transparent);
-  color: var(--md-sys-color-error);
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-error-soft);
+  border: 1px solid color-mix(in srgb, var(--ge-error) 24%, transparent);
+  color: var(--ge-error);
   font-size: 13px;
   line-height: 1.45;
   display: flex;

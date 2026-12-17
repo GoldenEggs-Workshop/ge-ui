@@ -1,14 +1,14 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import {
   AccessDeniedScreen,
-  AnnotateControls,
   BrandLogo,
+  Button,
   LoginScreen,
-  M3Switch,
   NotificationMenu,
   SegmentedTabs,
   StatusBadge,
+  Switch,
   UserMenu,
   toast,
   useNotificationCenter,
@@ -20,9 +20,10 @@ defineProps({
   section: { type: String, required: true },
   theme: { type: String, default: 'light' },
   accent: { type: String, default: 'mono' },
+  locale: { type: String, default: 'zh-CN' },
 })
 
-defineEmits(['navigate', 'open-palette'])
+defineEmits(['navigate', 'open-palette', 'update:locale'])
 
 // ── 1. LoginScreen & AccessDeniedScreen ─────────────────────────────────────
 const showLoginError = ref(false)
@@ -64,7 +65,6 @@ const codeLoginScreen = `<LoginScreen
   logo="grid"
   title="示例工作台"
   subtitle="使用组织统一身份认证登录"
-  action-label="使用统一账号登录"
   action-href=""
   action-icon="login"
   :error="errorMessage"
@@ -78,17 +78,16 @@ const codeAccessDenied = `<AccessDeniedScreen
   :user="{ name: '林然' }"
   :platforms="platforms"
   account-url="https://example.com/account"
-  account-label="前往账号中心"
   show-logout
   @select-platform="(p) => switchTo(p)"
   @logout="onLogout"
 />`
 
 const loginPropsRows = [
-  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体。' },
+  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体（亦支持 #logo 插槽完全替换）。' },
   { name: 'title', type: 'string', default: '必填', desc: '登录卡片主标题（平台名称）。' },
   { name: 'subtitle', type: 'string', default: "''", desc: '辅助说明文案。' },
-  { name: 'actionLabel', type: 'string', default: "'使用飞书登录'", desc: '主登录按钮文案，建议按业务接入方自定义。' },
+  { name: 'actionLabel', type: 'string', default: 'locale.login.actionLabel', desc: '主登录按钮文案（留空自动随 ConfigProvider 切换「立即登录 / Sign in」）。' },
   { name: 'actionHref', type: 'string', default: "'/api/auth/login'", desc: '登录跳转地址；传入空字符串时渲染为 <button> 仅触发 @action。' },
   { name: 'actionIcon', type: 'string', default: "'login'", desc: '按钮左侧 Material Symbols 图标名称，传空字符串可隐藏。' },
   { name: 'error', type: 'string', default: "''", desc: '非空时展示红色错误提示横幅（role="alert"）。' },
@@ -99,26 +98,26 @@ const loginEventsRows = [
 ]
 
 const loginSlotsRows = [
+  { name: 'logo', desc: '自定义顶部品牌图标，作用域参数 { size }。' },
   { name: 'default', desc: '位于标题区与错误提示/主按钮之间的扩展内容区。' },
 ]
 
 const denyPropsRows = [
-  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体。' },
-  { name: 'title', type: 'string', default: "'暂无访问权限'", desc: '受限页主标题。' },
-  { name: 'message', type: 'string', default: "'当前账号尚未开通本平台权限，请联系管理员处理。'", desc: '受限原因与引导说明。' },
-  { name: 'user', type: '{ name, avatar? } | null', default: 'null', desc: '当前已登录用户信息胶囊，帮助确认是否切错账号。' },
+  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体（亦支持 #logo 插槽）。' },
+  { name: 'title / message', type: 'string', default: 'locale.accessDenied.*', desc: '受限页主标题与引导说明（留空自动随语言包切换）。' },
+  { name: 'user', type: '{ name, avatar? } | null', default: 'null', desc: '当前已登录用户信息胶囊（内置 Avatar），帮助确认是否切错账号。' },
   { name: 'platforms', type: 'Array<{ key, name, url, desc?, logo?, icon? }>', default: '[]', desc: '可跳转的已授权平台快捷卡片列表。' },
-  { name: 'accountUrl', type: 'string', default: "''", desc: '账号中心跳转链接；非空时展示主按钮。' },
-  { name: 'accountLabel', type: 'string', default: "'账号中心'", desc: '账号中心主按钮文案。' },
+  { name: 'accountUrl / accountLabel / logoutLabel', type: 'string', default: "'' / locale.*", desc: '账号中心链接、主按钮文案与退出登录按钮文案。' },
   { name: 'showLogout', type: 'boolean', default: 'true', desc: '是否展示退出登录按钮。' },
 ]
 
 const denyEventsRows = [
   { name: 'select-platform', params: '(platform: object)', desc: '点击任意可切换平台卡片时触发。' },
-  { name: 'logout', params: '()', desc: '点击「退出登录」按钮时触发。' },
+  { name: 'logout', params: '()', desc: '点击退出登录按钮时触发。' },
 ]
 
 const denySlotsRows = [
+  { name: 'logo', desc: '自定义顶部品牌图标，作用域参数 { size }。' },
   { name: 'default', desc: '位于平台列表与底部操作按钮之间的自定义区域。' },
 ]
 
@@ -158,7 +157,6 @@ function onUserMenuStageClick(event) {
 const codeUserMenu = `<UserMenu
   :user="{ name: '林然', roleLabel: '管理员', subtitle: 'linran@example.com' }"
   account-url="https://example.com/account"
-  account-label="账号与安全"
   append-return-to
   :items="[
     { key: 'prefs', label: '偏好设置', icon: 'tune' },
@@ -173,14 +171,11 @@ const codeUserMenu = `<UserMenu
 <UserMenu :user="user" compact :items="items" @select="handleMenu" @logout="handleLogout" />`
 
 const userMenuPropsRows = [
-  { name: 'user', type: '{ name, avatar?, roleLabel?, subtitle? }', default: '必填', desc: '当前登录用户信息；无 avatar 时自动取姓名首字生成头像。' },
-  { name: 'accountUrl', type: 'string', default: "''", desc: '账号中心链接；非空时在菜单首行显示入口。' },
-  { name: 'accountLabel', type: 'string', default: "'账号与设置'", desc: '账号入口显示文案。' },
-  { name: 'accountExternal', type: 'boolean', default: 'true', desc: '账号入口是否在新标签页打开并显示外链箭头。' },
-  { name: 'appendReturnTo', type: 'boolean', default: 'false', desc: '是否在 accountUrl 上自动附加当前页面的 return_to 查询参数。' },
-  { name: 'items', type: 'Array<{ key?, label, icon?, href?, external?, danger? }>', default: '[]', desc: '自定义菜单项列表；提供 href 时渲染为链接，否则渲染为按钮并派发 select。' },
-  { name: 'showLogout', type: 'boolean', default: 'true', desc: '是否在菜单底部显示退出登录操作。' },
-  { name: 'logoutLabel', type: 'string', default: "'退出登录'", desc: '底部退出按钮文案。' },
+  { name: 'user', type: '{ name, avatar?, roleLabel?, subtitle? }', default: '必填', desc: '当前登录用户信息；内置 Avatar 在无图时自动生成姓名首字占位。' },
+  { name: 'accountUrl / accountLabel', type: 'string', default: "'' / locale.shell.accountCenter", desc: '账号中心链接与入口文案（留空随语言包切换）。' },
+  { name: 'accountExternal / appendReturnTo', type: 'boolean', default: 'true / false', desc: '是否新标签页打开及是否自动附加当前页 return_to 参数。' },
+  { name: 'items', type: 'Array<{ key?, label, icon?, href?, external?, danger? }>', default: '[]', desc: '自定义菜单项列表；提供 href 时渲染为链接，否则触发 select。' },
+  { name: 'showLogout / logoutLabel', type: 'boolean / string', default: 'true / locale.shell.logout', desc: '是否显示底部退出登录操作及其文案。' },
   { name: 'compact', type: 'boolean', default: 'false', desc: '紧凑模式：触发器隐藏姓名与角色胶囊，仅展示头像与下拉箭头。' },
 ]
 
@@ -205,7 +200,7 @@ function createSeedNotifications() {
       id: 'n1',
       source: 'collab',
       level: 'action',
-      title: '陈默在「星辰引擎」中指派了 1 项阻塞任务',
+      title: '陈默在「星辰组件体系」中指派了 1 项阻塞任务',
       body: '弱网重连场景偶发状态不同步，请协助复核日志并确认修复方案。',
       created_at: new Date(now - 5 * 60_000).toISOString(),
       read_at: null,
@@ -214,7 +209,7 @@ function createSeedNotifications() {
       id: 'n2',
       source: 'system',
       level: 'info',
-      title: '版本 v2.4.0-rc1 自动构建已完成',
+      title: '版本 v1.0.0-rc.2 自动构建已完成',
       body: '持续集成流水线 #418 通过全部 142 项单元测试，制品已归档。',
       created_at: new Date(now - 26 * 60_000).toISOString(),
       read_at: null,
@@ -223,8 +218,8 @@ function createSeedNotifications() {
       id: 'n3',
       source: 'collab',
       level: 'info',
-      title: '苏禾在交互稿中新增了 3 条批注',
-      body: '详情头部与阶段进度轨间距已给出标注建议，点击可查看定位。',
+      title: '苏禾在设计规范中新增了 3 条评审意见',
+      body: '详情头部与阶段进度轨间距已给出调整建议，点击可查看定位。',
       created_at: new Date(now - 2 * 3_600_000).toISOString(),
       read_at: null,
     },
@@ -250,8 +245,8 @@ function createSeedNotifications() {
       id: 'n6',
       source: 'system',
       level: 'info',
-      title: '周期项目日报汇总已完成',
-      body: '本周共归档 12 份项目进度日报，均已通过完整性校验。',
+      title: '周期版本摘要汇总已完成',
+      body: '本周共归档 12 份版本发布摘要，均已通过完整性校验。',
       created_at: new Date(now - 50 * 3_600_000).toISOString(),
       read_at: new Date(now - 46 * 3_600_000).toISOString(),
     },
@@ -341,7 +336,6 @@ const codeNotifMenu = `const {
   onNavigate: (n) => router.go(n.link),
 })
 
-// 模板中直接绑定
 <NotificationMenu
   v-model:active-tab="tab"
   :items="displayItems"
@@ -356,108 +350,27 @@ const codeNotifMenu = `const {
 />`
 
 const notifPropsRows = [
-  { name: 'items', type: 'Array<{ key, title, body?, timeLabel?, unread?, actionTag?, sourceTag?, sourceTone?, external? }>', default: '[]', desc: '格式化后的通知展示项列表（推荐由 useNotificationCenter 的 displayItems 提供）。' },
+  { name: 'items', type: 'NotificationEntry[]', default: '[]', desc: '格式化后的通知展示项列表（推荐由 useNotificationCenter 的 displayItems 提供）。' },
   { name: 'unread', type: 'number', default: '0', desc: '触发按钮与面板头部显示的未读总数（超过 99 自动展示 99+）。' },
-  { name: 'tabs', type: 'Array<{ key, label, count? }>', default: '[]', desc: '顶部来源筛选标签栏。' },
-  { name: 'activeTab', type: 'string', default: "''", desc: '当前激活标签 key，支持 v-model:activeTab。' },
-  { name: 'hasUnread', type: 'boolean', default: 'false', desc: '当前视图是否存在未读项，用于控制「全部已读」按钮显示。' },
-  { name: 'readonly', type: 'boolean', default: 'false', desc: '只读模式，隐藏「已读」与「全部已读」操作按钮。' },
-  { name: 'busy', type: 'boolean', default: 'false', desc: '标记已读请求进行中状态，禁用操作按钮防止重复提交。' },
-  { name: 'title / triggerLabel / emptyText', type: 'string', default: "'通知中心' / '通知' / '暂无通知'", desc: '面板标题、触发按钮文字与空状态提示文案。' },
-  { name: 'browserSupported / browserPermission', type: 'boolean / string', default: "false / 'unsupported'", desc: '浏览器桌面通知能力与授权状态（default / granted / denied）。' },
-  { name: 'browserPromptText / browserBlockedText', type: 'string', default: '默认中文提示', desc: '未授权或被浏览器拦截时的引导条文案。' },
+  { name: 'tabs / activeTab', type: 'NotificationTabItem[] / string', default: "[] / ''", desc: '顶部来源筛选标签栏及当前激活标签 key（支持 v-model:activeTab）。' },
+  { name: 'hasUnread / readonly / busy', type: 'boolean', default: 'false', desc: '控制「全部已读」可见性、只读隐藏操作按钮与请求中禁用态。' },
+  { name: 'title / triggerLabel / emptyText', type: 'string', default: 'locale.notifications.*', desc: '面板标题、触发按钮文字与空状态提示文案（默认随 ConfigProvider 切换）。' },
+  { name: 'browserSupported / browserPermission / browserPromptText / browserBlockedText', type: 'boolean / string', default: 'locale.notifications.*', desc: '浏览器桌面通知授权状态及引导文案。' },
 ]
 
 const notifEventsRows = [
   { name: 'update:activeTab', params: '(tabKey: string)', desc: '点击分源标签切换筛选时触发。' },
-  { name: 'select', params: '(item: object)', desc: '点击某条通知主体时触发并自动收起浮层。' },
-  { name: 'mark-read', params: '(item: object)', desc: '点击单条右侧「已读」按钮时触发（不关闭浮层）。' },
+  { name: 'select', params: '(item: NotificationEntry)', desc: '点击某条通知主体时触发并自动收起浮层。' },
+  { name: 'mark-read', params: '(item: NotificationEntry)', desc: '点击单条右侧「已读」按钮时触发（不关闭浮层）。' },
   { name: 'mark-all', params: '()', desc: '点击面板右上角「全部已读」时触发。' },
-  { name: 'enable-browser', params: '()', desc: '点击桌面通知引导条中的「开启」按钮时触发。' },
-  { name: 'open-change', params: '(open: boolean)', desc: '浮层展开或关闭时触发。' },
+  { name: 'enable-browser', params: '()', desc: '点击桌面通知引导条中的开启按钮时触发。' },
+  { name: 'open-change', params: '(open: boolean)', desc: '浮层展开或关闭时触发（defineExpose 同时暴露 open / close）。' },
 ]
 
 const notifComposableRows = [
-  { name: 'useNotificationCenter(options)', signature: '{ fetchList, markOne, markAll, sources, currentSource, ... }', desc: '通用通知中心状态机，封装分源统计、相对时间格式化、乐观已读回滚与可选桌面推送。' },
+  { name: 'useNotificationCenter(options)', signature: '{ fetchList, markOne, markAll, sources, currentSource, locale?, ... }', desc: '通用通知中心状态机，封装分源统计、相对时间格式化、乐观已读回滚与可选桌面推送。' },
   { name: 'displayItems / tabs / unread', signature: 'ComputedRef / Ref', desc: '可直接透传给 NotificationMenu 的响应式列表、标签栏与未读计数。' },
   { name: 'load / markRead / markAll / select', signature: 'async (...args) => Promise<void>', desc: '加载通知、乐观单条标已读（失败自动刷新回滚）、批量标已读与点击跳转处理。' },
-]
-
-// ── 4. AnnotateControls ─────────────────────────────────────────────────────
-const annotEditing = ref(false)
-const annotHideLayers = ref(false)
-const annotMyCount = ref(2)
-const annotOtherCount = ref(3)
-const annotPeerCount = ref(1)
-
-const annotPersistentCount = computed(() => annotMyCount.value + annotOtherCount.value)
-
-function onToggleAnnotEdit() {
-  annotEditing.value = !annotEditing.value
-  toast(annotEditing.value ? '已进入批注编辑态（演示禁用全局快捷键）' : '已退出批注编辑态', 'info')
-}
-
-function onToggleAnnotLayers() {
-  annotHideLayers.value = !annotHideLayers.value
-  toast(annotHideLayers.value ? '已隐藏批注图层' : '已显示批注图层', 'info')
-}
-
-function onClearMyAnnot() {
-  const prev = annotMyCount.value
-  annotMyCount.value = 0
-  toast(`已清空我在本页的 ${prev} 条持久标注`, 'success')
-}
-
-function addMyAnnot() {
-  annotMyCount.value += 1
-  if (annotHideLayers.value) annotHideLayers.value = false
-}
-
-function removeMyAnnot() {
-  if (annotMyCount.value > 0) annotMyCount.value -= 1
-}
-
-function cyclePeerCount() {
-  annotPeerCount.value = (annotPeerCount.value + 1) % 3
-}
-
-function resetAnnotDemo() {
-  annotEditing.value = false
-  annotHideLayers.value = false
-  annotMyCount.value = 2
-  annotOtherCount.value = 3
-  annotPeerCount.value = 1
-}
-
-const codeAnnotateControls = `<AnnotateControls
-  :editing="editing"
-  :hide-layers="hideLayers"
-  :persistent-count="myCount + peerSavedCount"
-  :peer-count="onlinePeers"
-  :my-count="myCount"
-  show-clear
-  :shortcut="false"
-  @toggle-edit="editing = !editing"
-  @toggle-layers="hideLayers = !hideLayers"
-  @clear="clearMyStrokes"
-/>`
-
-const annotPropsRows = [
-  { name: 'editing', type: 'boolean', default: 'false', desc: '是否处于批注编辑态（切换 filled/outlined 样式与图标文案）。' },
-  { name: 'hideLayers', type: 'boolean', default: 'false', desc: '是否隐藏当前页面的批注图层，切换眼睛图标显隐状态。' },
-  { name: 'persistentCount', type: 'number', default: '0', desc: '当前页持久化标注总数；非编辑态且无在线协作者时显示数字徽标。' },
-  { name: 'peerCount', type: 'number', default: '0', desc: '当前在线协作者人数；> 0 时在按钮右侧展示实时绿点指示器。' },
-  { name: 'myCount', type: 'number', default: '0', desc: '当前用户自己在本页的持久标注数，用于决定清空按钮是否可见。' },
-  { name: 'showClear', type: 'boolean', default: 'false', desc: '是否允许展示「清空我的持久标注」按钮（同时要求 editing 为 true 且 myCount > 0）。' },
-  { name: 'editTitle / doneTitle', type: 'string', default: "'开启全页标注（快捷键 D）' / '完成标注（Esc / D）'", desc: '未编辑态与编辑态的鼠标悬停提示文案。' },
-  { name: 'shortcut', type: 'boolean', default: 'false', desc: '是否启用全局快捷键（D 切换编辑态、Esc 退出编辑态；自动避开输入框与已打开弹窗）。' },
-  { name: 'suppressed', type: 'boolean', default: 'false', desc: '临时抑制全局快捷键响应。' },
-]
-
-const annotEventsRows = [
-  { name: 'toggle-edit', params: '()', desc: '点击主按钮或触发快捷键切换编辑态时派发。' },
-  { name: 'toggle-layers', params: '()', desc: '点击图层显隐眼睛按钮时派发。' },
-  { name: 'clear', params: '()', desc: '点击清空本人持久标注图标按钮时派发。' },
 ]
 </script>
 
@@ -466,16 +379,13 @@ const annotEventsRows = [
   <template v-if="section === 'auth-screens'">
     <DemoBlock
       title="LoginScreen 极简单页登录视图"
-      description="居中卡片结构，内置 BrandLogo、可选错误告警横幅与按钮/链接双形态。下方内嵌在定高容器内预览（实际全屏使用默认占满 100dvh）。"
+      description="居中卡片结构，内置 BrandLogo（支持 #logo 插槽）、可选错误告警横幅与按钮/链接双形态；默认按钮文案自动跟随 ConfigProvider 双语切换。"
       :code="codeLoginScreen"
       :padded="false"
     >
       <template #controls>
         <SegmentedTabs v-model="loginLogo" :items="LOGO_TABS" size="sm" aria-label="切换登录页标识" />
-        <div class="ac-toggle-item">
-          <span class="ac-toggle-lbl">错误提示</span>
-          <M3Switch v-model="showLoginError" size="sm" aria-label="切换登录错误提示" />
-        </div>
+        <Switch v-model="showLoginError" size="sm" label="错误提示" />
       </template>
 
       <div class="ac-auth-stage">
@@ -483,7 +393,6 @@ const annotEventsRows = [
           :logo="loginLogo"
           title="示例工作台"
           subtitle="使用组织统一身份认证登录"
-          action-label="使用统一账号登录"
           action-href=""
           action-icon="login"
           :error="showLoginError ? '当前会话已过期，请重新完成身份验证。' : ''"
@@ -506,7 +415,6 @@ const annotEventsRows = [
           :user="{ name: '林然' }"
           :platforms="DENY_PLATFORMS"
           account-url="https://example.com/account"
-          account-label="前往账号中心"
           show-logout
           @select-platform="(p) => toast(`触发 @select-platform：切换至「${p.name}」`, 'info')"
           @logout="toast('触发 @logout：退出当前登录态', 'info')"
@@ -541,7 +449,6 @@ const annotEventsRows = [
             <UserMenu
               :user="DEMO_USER"
               account-url="https://example.com/account"
-              account-label="账号与安全"
               append-return-to
               :items="USER_MENU_ITEMS"
               @select="onUserMenuSelect"
@@ -553,7 +460,6 @@ const annotEventsRows = [
               :user="DEMO_USER"
               compact
               account-url="https://example.com/account"
-              account-label="账号与安全"
               :items="USER_MENU_ITEMS"
               @select="onUserMenuSelect"
               @logout="onUserMenuLogout"
@@ -579,22 +485,20 @@ const annotEventsRows = [
   </template>
 
   <!-- 3. NotificationMenu -->
-  <template v-else-if="section === 'notification-menu'">
+  <template v-else>
     <DemoBlock
       title="NotificationMenu + useNotificationCenter 联动演示"
-      description="内置 6 条多来源模拟通知（系统 / 协作，含「需处理」动作标签与外链标记），支持按标签筛选、单条乐观标已读、一键全部已读与数据重置。"
+      description="内置 6 条多来源模拟通知（系统 / 协作，含「需处理」动作标签），支持按标签筛选、单条乐观标已读、一键全部已读与数据重置。"
       :code="codeNotifMenu"
       surface="subtle"
     >
       <template #controls>
-        <button type="button" class="m3-btn tonal sm" @click.stop="notifMenuRef?.open()">
-          <span class="ms sm" aria-hidden="true">notifications</span>
-          <span>展开通知面板</span>
-        </button>
-        <button type="button" class="m3-btn outlined sm" @click="resetNotifDemo">
-          <span class="ms sm" aria-hidden="true">restart_alt</span>
-          <span>重置未读数据</span>
-        </button>
+        <Button variant="tonal" size="sm" icon="notifications" @click.stop="notifMenuRef?.open()">
+          展开通知面板
+        </Button>
+        <Button variant="outlined" size="sm" icon="restart_alt" @click="resetNotifDemo">
+          重置未读数据
+        </Button>
       </template>
 
       <div class="doc-col">
@@ -636,130 +540,9 @@ const annotEventsRows = [
     <ApiTable title="NotificationMenu Events" kind="events" :rows="notifEventsRows" />
     <ApiTable title="useNotificationCenter 状态机 API" kind="functions" :rows="notifComposableRows" />
   </template>
-
-  <!-- 4. AnnotateControls -->
-  <template v-else-if="section === 'annotate-controls'">
-    <DemoBlock
-      title="AnnotateControls 画布批注工具栏演示"
-      description="在模拟画布顶栏中交互切换编辑态、图层显隐、标注计数与清空操作（本示例显式设置 :shortcut='false' 以免全局 D/Esc 快捷键干扰文档检索）。"
-      :code="codeAnnotateControls"
-      surface="subtle"
-    >
-      <template #controls>
-        <button type="button" class="m3-btn outlined sm" @click="resetAnnotDemo">
-          <span class="ms sm" aria-hidden="true">restart_alt</span>
-          <span>重置状态</span>
-        </button>
-      </template>
-
-      <div class="ac-canvas-shell" :class="{ 'is-editing': annotEditing }">
-        <header class="ac-mock-topbar">
-          <div class="ac-mock-brand">
-            <span class="ms sm" aria-hidden="true">layers</span>
-            <strong>项目 Alpha · 交互评审画布</strong>
-            <StatusBadge v-if="annotEditing" tone="accent" dot size="sm">编辑中</StatusBadge>
-            <StatusBadge v-else-if="annotHideLayers" tone="warning" size="sm">图层已隐藏</StatusBadge>
-            <StatusBadge v-else tone="success" size="sm">浏览模式</StatusBadge>
-          </div>
-
-          <div class="ac-mock-right">
-            <AnnotateControls
-              :editing="annotEditing"
-              :hide-layers="annotHideLayers"
-              :persistent-count="annotPersistentCount"
-              :peer-count="annotPeerCount"
-              :my-count="annotMyCount"
-              show-clear
-              :shortcut="false"
-              @toggle-edit="onToggleAnnotEdit"
-              @toggle-layers="onToggleAnnotLayers"
-              @clear="onClearMyAnnot"
-            />
-          </div>
-        </header>
-
-        <div class="ac-canvas-stage">
-          <div class="ac-canvas-wireframe">
-            <div class="ac-wire-head">
-              <span>示例界面预览区</span>
-              <span class="mono-num">总标注 {{ annotPersistentCount }}（本人 {{ annotMyCount }} · 他人 {{ annotOtherCount }}）</span>
-            </div>
-
-            <div v-if="!annotHideLayers && annotPersistentCount > 0" class="ac-strokes-wrap">
-              <span
-                v-for="i in annotMyCount"
-                :key="`mine-${i}`"
-                class="ac-stroke-pin is-mine"
-              >
-                <span class="ms sm" aria-hidden="true">draw</span>
-                <span>我的标注 #{{ i }}</span>
-              </span>
-              <span
-                v-for="j in annotOtherCount"
-                :key="`other-${j}`"
-                class="ac-stroke-pin"
-              >
-                <span class="ms sm" aria-hidden="true">group</span>
-                <span>协作者标注 #{{ j }}</span>
-              </span>
-            </div>
-            <p v-else-if="annotHideLayers" class="doc-note">
-              批注图层当前已隐藏，点击顶栏眼睛图标可重新显示全部标注。
-            </p>
-            <p v-else class="doc-note">
-              当前画布暂无持久标注，点击下方按钮可模拟新增标注。
-            </p>
-          </div>
-
-          <div class="ac-canvas-controls">
-            <button type="button" class="m3-btn tonal sm" @click="addMyAnnot">
-              <span class="ms sm" aria-hidden="true">add</span>
-              <span>新增 1 条本人标注</span>
-            </button>
-            <button
-              type="button"
-              class="m3-btn outlined sm"
-              :disabled="annotMyCount === 0"
-              @click="removeMyAnnot"
-            >
-              <span class="ms sm" aria-hidden="true">remove</span>
-              <span>减少本人标注</span>
-            </button>
-            <button type="button" class="m3-btn outlined sm" @click="cyclePeerCount">
-              <span class="ms sm" aria-hidden="true">group</span>
-              <span>切换在线协作者（当前 {{ annotPeerCount }} 人）</span>
-            </button>
-          </div>
-
-          <div class="doc-row">
-            <span class="doc-state-pill">editing={{ annotEditing }}</span>
-            <span class="doc-state-pill">hideLayers={{ annotHideLayers }}</span>
-            <span class="doc-state-pill">myCount={{ annotMyCount }}</span>
-            <span class="doc-state-pill">persistentCount={{ annotPersistentCount }}</span>
-            <span class="doc-state-pill">peerCount={{ annotPeerCount }}</span>
-          </div>
-        </div>
-      </div>
-    </DemoBlock>
-
-    <ApiTable title="AnnotateControls Props" kind="props" :rows="annotPropsRows" />
-    <ApiTable title="AnnotateControls Events" kind="events" :rows="annotEventsRows" />
-  </template>
 </template>
 
 <style scoped>
-.ac-toggle-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ac-toggle-lbl {
-  font-size: 12.5px;
-  color: var(--md-sys-color-on-surface-variant);
-  white-space: nowrap;
-}
-
 .ac-auth-stage :deep(.ge-login-wrap) {
   min-height: 360px;
 }
@@ -769,9 +552,9 @@ const annotEventsRows = [
 }
 
 .ac-topbar-stage {
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-md);
-  background: var(--md-sys-color-surface);
+  border: 1px solid var(--ge-border);
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-bg);
   min-height: 296px;
   display: flex;
   flex-direction: column;
@@ -785,13 +568,13 @@ const annotEventsRows = [
   flex-wrap: wrap;
   min-height: 52px;
   padding: 8px 16px;
-  border-bottom: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-lowest);
+  border-bottom: 1px solid var(--ge-border);
+  background: var(--ge-surface-lowest);
 }
 
 .ac-topbar-card {
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-md);
+  border: 1px solid var(--ge-border);
+  border-radius: var(--ge-radius-md);
 }
 
 .ac-mock-brand {
@@ -799,7 +582,7 @@ const annotEventsRows = [
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .ac-mock-right {
@@ -811,13 +594,13 @@ const annotEventsRows = [
 
 .ac-mode-tag {
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .ac-mode-sep {
   width: 1px;
   height: 18px;
-  background: var(--ss-line);
+  background: var(--ge-border);
   margin: 0 2px;
 }
 
@@ -836,15 +619,15 @@ const annotEventsRows = [
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container-low);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface-low);
 }
 
 .ac-stage-tip {
   margin: 0;
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .ac-notif-summary {
@@ -852,80 +635,8 @@ const annotEventsRows = [
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: var(--ss-radius-md);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface);
-}
-
-.ac-canvas-shell {
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-md);
-  background: var(--md-sys-color-surface);
-  overflow: hidden;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.ac-canvas-shell.is-editing {
-  border-color: var(--md-sys-color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
-}
-
-.ac-canvas-stage {
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.ac-canvas-wireframe {
-  padding: 16px;
-  border-radius: var(--ss-radius-md);
-  border: 1px dashed var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-low);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.ac-wire-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.ac-strokes-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ac-stroke-pin {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-line-strong);
-  background: var(--md-sys-color-surface);
-  font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.ac-stroke-pin.is-mine {
-  border-color: color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent);
-  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--md-sys-color-surface));
-  color: var(--md-sys-color-on-surface);
-  font-weight: 500;
-}
-
-.ac-canvas-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-bg);
 }
 </style>

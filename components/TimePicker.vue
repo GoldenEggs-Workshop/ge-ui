@@ -8,18 +8,23 @@ import {
   resolvePortalTarget,
   unregisterActivePopover,
 } from '../utils/floatingPopover.js'
+import { useLocale } from '../utils/locale.js'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
   disabled: { type: Boolean, default: false },
-  size: { type: String, default: 'xs' }, // 'md' | 'sm' | 'xs'
-  placeholder: { type: String, default: 'HH:MM' },
-  ariaLabel: { type: String, default: '选择时间' },
+  size: { type: String, default: 'xs' }, // 'xs' | 'sm' | 'md'
+  placeholder: { type: String, default: '' },
+  ariaLabel: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
+const locale = useLocale()
+
+const resolvedPlaceholder = computed(() => props.placeholder || locale.value.timePicker.placeholder)
+const resolvedAriaLabel = computed(() => props.ariaLabel || locale.value.timePicker.placeholder)
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
@@ -139,48 +144,48 @@ onBeforeUnmount(() => {
     v-bind="$attrs"
     ref="triggerRef"
     type="button"
-    class="m3t-trigger"
+    class="ge-time-trigger"
     :class="[`sz-${size}`, { open, empty: !modelValue }]"
     :disabled="disabled"
-    :aria-label="ariaLabel"
+    :aria-label="resolvedAriaLabel"
     aria-haspopup="dialog"
     :aria-expanded="open"
     @click="toggle"
   >
-    <span class="m3t-val">{{ modelValue || placeholder }}</span>
-    <span class="ms m3t-ico" aria-hidden="true">unfold_more</span>
+    <span class="ge-time-val">{{ modelValue || resolvedPlaceholder }}</span>
+    <span class="ms ge-time-ico" aria-hidden="true">unfold_more</span>
   </button>
 
   <Teleport v-if="open" :to="portalTarget">
     <div
       ref="panelRef"
       popover="manual"
-      class="m3-popover m3t-pop"
+      class="ge-popover ge-time-pop"
       :style="panelStyle"
       role="dialog"
-      :aria-label="ariaLabel"
+      :aria-label="resolvedAriaLabel"
     >
-      <div class="m3t-presets">
+      <div class="ge-time-presets">
         <button
           v-for="p in PRESETS"
           :key="p"
           type="button"
-          class="m3t-chip"
+          class="ge-time-chip"
           :class="{ active: modelValue === p }"
           @click="emitValue(p, true)"
         >
           {{ p }}
         </button>
       </div>
-      <div class="m3t-cols">
-        <div class="m3t-col">
-          <div class="m3t-col-hd">时</div>
-          <div class="m3t-list">
+      <div class="ge-time-cols">
+        <div class="ge-time-col">
+          <div class="ge-time-col-hd">{{ locale.timePicker.hour }}</div>
+          <div class="ge-time-list">
             <button
               v-for="hh in HOURS"
               :key="hh"
               type="button"
-              class="m3t-cell"
+              class="ge-time-cell"
               :data-active-hour="parsed.hh === hh"
               :class="{ active: parsed.hh === hh }"
               @click="pickHour(hh)"
@@ -189,14 +194,14 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <div class="m3t-col">
-          <div class="m3t-col-hd">分</div>
-          <div class="m3t-list">
+        <div class="ge-time-col">
+          <div class="ge-time-col-hd">{{ locale.timePicker.minute }}</div>
+          <div class="ge-time-list">
             <button
               v-for="mm in MINUTES"
               :key="mm"
               type="button"
-              class="m3t-cell"
+              class="ge-time-cell"
               :data-active-min="parsed.mm === mm"
               :class="{ active: parsed.mm === mm }"
               @click="pickMinute(mm)"
@@ -211,15 +216,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.m3t-trigger {
+.ge-time-trigger {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
-  border-radius: 8px;
-  border: 1px solid var(--ss-line-strong);
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-md);
+  border: 1px solid var(--ge-border-strong);
+  background: var(--ge-bg);
+  color: var(--ge-fg);
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -228,39 +234,115 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.m3t-trigger.sz-md { min-height: 38px; padding: 7px 10px 7px 12px; font-size: 13.5px; width: 100%; border-radius: var(--ss-radius-md); }
-.m3t-trigger.sz-sm { min-height: 34px; padding: 5px 8px 5px 10px; font-size: 13px; }
-.m3t-trigger.sz-xs { min-height: 30px; padding: 3px 6px 3px 9px; font-size: 12.5px; min-width: 78px; }
-.m3t-trigger:hover:not(:disabled) { background: var(--md-sys-color-surface-container-low); }
-.m3t-trigger.open,
-.m3t-trigger:focus-visible { border-color: var(--md-sys-color-primary); }
-.m3t-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
-.m3t-trigger.empty .m3t-val { color: var(--md-sys-color-on-surface-variant); }
-.m3t-ico { font-size: 15px; color: var(--md-sys-color-on-surface-variant); flex: none; }
-.m3t-pop { width: 224px; padding: 10px; }
-.m3t-presets {
-  display: flex; flex-wrap: wrap; gap: 5px;
-  padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--ss-line);
+.ge-time-trigger.sz-md {
+  min-height: 38px;
+  padding: 7px 10px 7px 12px;
+  font-size: 13.5px;
+  width: 100%;
 }
-.m3t-chip {
-  border: 1px solid var(--ss-line); background: transparent; color: var(--md-sys-color-on-surface-variant);
-  border-radius: 99px; padding: 2px 8px; font-size: 11.5px; font-variant-numeric: tabular-nums; cursor: pointer;
+.ge-time-trigger.sz-sm {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 8px 0 10px;
+  font-size: 13px;
+  background: var(--ge-surface-lowest);
 }
-.m3t-chip:hover:not(.active) { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
-.m3t-chip.active { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); border-color: transparent; }
-.m3t-chip.active:hover { background: var(--md-sys-color-primary-hover); color: var(--md-sys-color-on-primary); }
-.m3t-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.m3t-col-hd { text-align: center; font-size: 11.5px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 4px; }
-.m3t-list { max-height: 184px; overflow-y: auto; display: grid; gap: 2px; }
-.m3t-cell {
-  border: 0; background: transparent; color: inherit; cursor: pointer;
-  padding: 5px 0; border-radius: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums;
+.ge-time-trigger.sz-xs {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px 0 9px;
+  font-size: 12.5px;
+  border-radius: 8px;
+  min-width: 78px;
 }
-.m3t-cell:hover:not(.active) { background: var(--md-sys-color-surface-container-high); }
-.m3t-cell.active,
-.m3t-cell.active:hover {
-  background: var(--md-sys-color-primary-container, var(--md-sys-color-surface-container-high));
-  color: var(--md-sys-color-on-primary-container, var(--md-sys-color-primary));
+.ge-time-trigger:hover:not(:disabled) {
+  background: var(--ge-surface-low);
+}
+.ge-time-trigger.open,
+.ge-time-trigger:focus-visible {
+  border-color: var(--ge-primary);
+}
+.ge-time-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ge-time-trigger.empty .ge-time-val {
+  color: var(--ge-fg-muted);
+}
+.ge-time-ico {
+  font-size: 15px;
+  color: var(--ge-fg-muted);
+  flex: none;
+}
+.ge-time-pop {
+  width: 224px;
+  padding: 10px;
+}
+.ge-time-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--ge-border);
+}
+.ge-time-chip {
+  border: 1px solid var(--ge-border);
+  background: transparent;
+  color: var(--ge-fg-muted);
+  border-radius: var(--ge-radius-pill);
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ge-time-chip:hover:not(.active) {
+  background: var(--ge-surface-high);
+  color: var(--ge-fg);
+}
+.ge-time-chip.active {
+  background: var(--ge-primary);
+  color: var(--ge-on-primary);
+  border-color: transparent;
+}
+.ge-time-chip.active:hover {
+  background: var(--ge-primary-hover);
+  color: var(--ge-on-primary);
+}
+.ge-time-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ge-time-col-hd {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ge-fg-muted);
+  margin-bottom: 4px;
+}
+.ge-time-list {
+  max-height: 184px;
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+}
+.ge-time-cell {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 5px 0;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ge-time-cell:hover:not(.active) {
+  background: var(--ge-surface-high);
+}
+.ge-time-cell.active,
+.ge-time-cell.active:hover {
+  background: var(--ge-surface-high);
+  color: var(--ge-primary);
   font-weight: 600;
 }
 </style>

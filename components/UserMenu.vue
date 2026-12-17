@@ -1,25 +1,29 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import Avatar from './Avatar.vue'
+import { useLocale } from '../utils/locale.js'
 
 const props = defineProps({
   user: { type: Object, required: true },
   accountUrl: { type: String, default: '' },
-  accountLabel: { type: String, default: '账号与设置' },
+  accountLabel: { type: String, default: '' },
   accountExternal: { type: Boolean, default: true },
   appendReturnTo: { type: Boolean, default: false },
   items: { type: Array, default: () => [] },
   showLogout: { type: Boolean, default: true },
-  logoutLabel: { type: String, default: '退出登录' },
+  logoutLabel: { type: String, default: '' },
   compact: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['logout', 'select', 'open-change'])
+const locale = useLocale()
 
 const open = ref(false)
 const root = ref(null)
 const currentHref = ref('')
 
-const initial = computed(() => String(props.user?.name || '?').trim().slice(0, 1) || '?')
+const resolvedAccountLabel = computed(() => props.accountLabel || locale.value.shell.accountCenter)
+const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.shell.logout)
 
 const resolvedAccountHref = computed(() => {
   const base = String(props.accountUrl || '').trim()
@@ -95,12 +99,11 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
       :class="{ active: open, compact }"
       aria-haspopup="menu"
       :aria-expanded="open"
-      :title="user.name || '账号菜单'"
-      :aria-label="user.name ? `${user.name} 账号菜单` : '账号菜单'"
+      :title="user.name || resolvedAccountLabel"
+      :aria-label="user.name || resolvedAccountLabel"
       @click="toggle"
     >
-      <img v-if="user.avatar" :src="user.avatar" referrerpolicy="no-referrer" alt="" class="ge-um-ava" />
-      <span v-else class="ge-um-ava ph">{{ initial }}</span>
+      <Avatar :src="user.avatar" :name="user.name" :size="26" />
       <span v-if="!compact" class="ge-um-meta">
         <span class="ge-um-name">{{ user.name }}</span>
         <span v-if="user.roleLabel" class="ge-um-role">{{ user.roleLabel }}</span>
@@ -109,12 +112,11 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
     </button>
 
     <Transition name="ge-um-pop">
-      <div v-if="open" class="ge-um-panel" role="menu" aria-label="账号菜单">
+      <div v-if="open" class="ge-um-panel" role="menu" :aria-label="resolvedAccountLabel">
         <div class="ge-um-head">
-          <img v-if="user.avatar" :src="user.avatar" referrerpolicy="no-referrer" alt="" class="ge-um-head-ava" />
-          <span v-else class="ge-um-head-ava ph">{{ initial }}</span>
+          <Avatar :src="user.avatar" :name="user.name" :size="32" />
           <div class="ge-um-head-text">
-            <div class="ge-um-head-name">{{ user.name || '已登录' }}</div>
+            <div class="ge-um-head-name">{{ user.name || resolvedAccountLabel }}</div>
             <div v-if="user.roleLabel || user.subtitle" class="ge-um-head-sub">
               {{ user.subtitle || user.roleLabel }}
             </div>
@@ -132,7 +134,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
             @click="setOpen(false)"
           >
             <span class="ms sm ge-um-ico" aria-hidden="true">manage_accounts</span>
-            <span class="ge-um-lbl">{{ accountLabel }}</span>
+            <span class="ge-um-lbl">{{ resolvedAccountLabel }}</span>
             <span v-if="accountExternal" class="ms sm ge-um-ext" aria-hidden="true">arrow_outward</span>
           </a>
 
@@ -158,7 +160,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
         <div v-if="showLogout" class="ge-um-group ge-um-foot">
           <button type="button" class="ge-um-item danger" role="menuitem" @click="onLogout">
             <span class="ms sm ge-um-ico" aria-hidden="true">logout</span>
-            <span class="ge-um-lbl">{{ logoutLabel }}</span>
+            <span class="ge-um-lbl">{{ resolvedLogoutLabel }}</span>
           </button>
         </div>
       </div>
@@ -177,10 +179,10 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 .ge-um-trigger {
   height: 34px;
   padding: 0 8px 0 4px;
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-line);
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface);
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border);
+  background: var(--ge-surface);
+  color: var(--ge-fg);
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -197,27 +199,13 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 
 .ge-um-trigger:hover,
 .ge-um-trigger.active {
-  border-color: var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--ge-border-strong);
+  background: var(--ge-surface-high);
 }
 
-.ge-um-ava {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: none;
-}
-
-.ge-um-ava.ph,
-.ge-um-head-ava.ph {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
+.ge-um-trigger:focus-visible {
+  outline: 2px solid var(--ge-primary);
+  outline-offset: 2px;
 }
 
 .ge-um-meta {
@@ -237,17 +225,17 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 .ge-um-role {
   font-size: 11px;
   padding: 1px 6px;
-  border-radius: var(--ss-radius-pill);
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-surface-highest);
+  color: var(--ge-fg-muted);
 }
 
 .ge-um-caret {
   font-size: 17px;
   width: 17px;
   height: 17px;
-  color: var(--md-sys-color-on-surface-faint);
-  transition: transform 0.16s var(--ss-ease);
+  color: var(--ge-fg-faint);
+  transition: transform 0.16s var(--ge-ease);
 }
 
 .ge-um-caret.open {
@@ -262,10 +250,10 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   min-width: 224px;
   max-width: min(280px, calc(100vw - 24px));
   padding: 6px;
-  border-radius: 14px;
-  border: 1px solid var(--ss-line-strong);
-  background: var(--ss-raised);
-  box-shadow: var(--ss-shadow-float);
+  border-radius: var(--ge-radius-lg);
+  border: 1px solid var(--ge-border-strong);
+  background: var(--ge-surface-raised);
+  box-shadow: var(--ge-shadow-float);
   transform-origin: top right;
 }
 
@@ -274,15 +262,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   align-items: center;
   gap: 10px;
   padding: 8px 10px 10px;
-  border-bottom: 1px solid var(--ss-line);
-}
-
-.ge-um-head-ava {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: none;
+  border-bottom: 1px solid var(--ge-border);
 }
 
 .ge-um-head-text {
@@ -295,7 +275,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 .ge-um-head-name {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -303,7 +283,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 
 .ge-um-head-sub {
   font-size: 11.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -317,7 +297,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 }
 
 .ge-um-foot {
-  border-top: 1px solid var(--ss-line);
+  border-top: 1px solid var(--ge-border);
   padding-bottom: 0;
 }
 
@@ -326,9 +306,9 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   min-height: 36px;
   padding: 0 10px;
   border: none;
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ge-radius-md);
   background: transparent;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-size: 13px;
   font-weight: 500;
   display: flex;
@@ -341,19 +321,19 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 }
 
 .ge-um-item:hover {
-  background: var(--ss-hover);
+  background: var(--ge-hover);
 }
 
 .ge-um-item.danger {
-  color: var(--md-sys-color-error);
+  color: var(--ge-error);
 }
 
 .ge-um-item.danger:hover {
-  background: var(--md-sys-color-error-soft);
+  background: var(--ge-error-soft);
 }
 
 .ge-um-ico {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .ge-um-item.danger .ge-um-ico {
@@ -370,12 +350,12 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 
 .ge-um-ext {
   font-size: 15px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 
 .ge-um-pop-enter-active,
 .ge-um-pop-leave-active {
-  transition: opacity 0.14s ease, transform 0.14s var(--ss-ease);
+  transition: opacity 0.14s ease, transform 0.14s var(--ge-ease);
 }
 
 .ge-um-pop-enter-from,

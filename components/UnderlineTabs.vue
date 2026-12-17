@@ -1,16 +1,30 @@
 <script setup>
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useLocale } from '../utils/locale.js'
 
 const props = defineProps({
   modelValue: { type: [String, Number], default: '' },
   items: { type: Array, default: () => [] },
-  ariaLabel: { type: String, default: '模块切换' },
+  ariaLabel: { type: String, default: '' },
   hideIcons: { type: Boolean, default: false },
   variant: { type: String, default: 'default' }, // 'default' | 'prominent'
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
+const locale = useLocale()
 const navEl = ref(null)
+
+const resolvedAriaLabel = computed(
+  () => props.ariaLabel || (locale.value.code.startsWith('en') ? 'Sections' : '模块切换'),
+)
+
+const activeTabValue = computed(() => {
+  const list = props.items || []
+  const matched = list.find((item) => item && !item.disabled && item.value === props.modelValue)
+  if (matched) return matched.value
+  const firstEnabled = list.find((item) => item && !item.disabled)
+  return firstEnabled ? firstEnabled.value : null
+})
 
 function select(item) {
   if (!item || item.disabled) return
@@ -31,10 +45,12 @@ function onKeyDown(e) {
     .map((item, idx) => ({ item, idx }))
     .filter((entry) => entry.item && !entry.item.disabled)
   if (enabled.length < 2) return
-  const curPos = Math.max(
-    0,
-    enabled.findIndex((entry) => entry.item.value === props.modelValue),
-  )
+  const focusedAttr = e.target?.closest?.('[data-tab-idx]')?.getAttribute?.('data-tab-idx')
+  const focusedIdx = focusedAttr != null ? Number(focusedAttr) : -1
+  let curPos = enabled.findIndex((entry) => entry.idx === focusedIdx)
+  if (curPos < 0) {
+    curPos = Math.max(0, enabled.findIndex((entry) => entry.item.value === props.modelValue))
+  }
   let nextPos = curPos
   if (e.key === 'ArrowRight') nextPos = (curPos + 1) % enabled.length
   else if (e.key === 'ArrowLeft') nextPos = (curPos - 1 + enabled.length) % enabled.length
@@ -45,7 +61,7 @@ function onKeyDown(e) {
   e.preventDefault()
   select(target.item)
   nextTick(() => {
-    const btn = navEl.value?.children?.[target.idx]
+    const btn = navEl.value?.querySelector?.(`[data-tab-idx="${target.idx}"]`)
     btn?.focus?.()
     btn?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
   })
@@ -57,15 +73,17 @@ watch(() => props.modelValue, scrollActiveIntoView)
 
 <template>
   <div class="ge-utabs-bar" :class="{ 'is-prominent': variant === 'prominent' }">
-    <nav ref="navEl" class="ge-utabs" role="tablist" :aria-label="ariaLabel" @keydown="onKeyDown">
+    <nav ref="navEl" class="ge-utabs" role="tablist" :aria-label="resolvedAriaLabel" @keydown="onKeyDown">
       <button
-        v-for="item in items"
+        v-for="(item, idx) in items"
         :key="String(item.value)"
         type="button"
         role="tab"
         class="ge-utab"
         :class="{ active: item.value === modelValue }"
+        :data-tab-idx="idx"
         :aria-selected="item.value === modelValue"
+        :tabindex="!item.disabled && item.value === activeTabValue ? 0 : -1"
         :disabled="Boolean(item.disabled)"
         @click="select(item)"
       >
@@ -73,7 +91,7 @@ watch(() => props.modelValue, scrollActiveIntoView)
         <span>{{ item.label }}</span>
         <span
           v-if="item.count !== undefined && item.count !== null && item.count !== 0"
-          class="ge-utab-cnt mono-num"
+          class="ge-utab-cnt ge-mono-num"
         >
           {{ item.count }}
         </span>
@@ -93,7 +111,7 @@ watch(() => props.modelValue, scrollActiveIntoView)
   gap: 12px;
   min-width: 0;
   max-width: 100%;
-  border-bottom: 1px solid var(--ss-line);
+  border-bottom: 1px solid var(--ge-border);
 }
 .ge-utabs {
   flex: 1;
@@ -120,13 +138,13 @@ watch(() => props.modelValue, scrollActiveIntoView)
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   flex: none;
-  transition: color 0.14s var(--ss-ease), border-color 0.14s var(--ss-ease);
+  transition: color 0.14s var(--ge-ease), border-color 0.14s var(--ge-ease);
 }
 .ge-utabs-bar.is-prominent .ge-utab {
   height: 44px;
@@ -135,31 +153,31 @@ watch(() => props.modelValue, scrollActiveIntoView)
   border-bottom-width: 3px;
 }
 .ge-utab:hover:not(:disabled) {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-utab:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--ge-primary);
   outline-offset: -2px;
-  border-radius: var(--ss-radius-sm) var(--ss-radius-sm) 0 0;
+  border-radius: var(--ge-radius-sm) var(--ge-radius-sm) 0 0;
 }
 .ge-utab:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .ge-utab.active {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-weight: 600;
-  border-bottom-color: var(--md-sys-color-primary);
+  border-bottom-color: var(--ge-primary);
 }
 .ge-utab-cnt {
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 6px;
-  background: var(--md-sys-color-surface-container-high);
+  border-radius: var(--ge-radius-sm);
+  background: var(--ge-surface-high);
   font-size: 12px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   display: inline-flex;
   align-items: center;
   justify-content: center;

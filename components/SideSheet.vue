@@ -1,44 +1,62 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
-import { pushModal } from '../utils/modalStack.js'
+import { closeActivePopover } from '../utils/floatingPopover.js'
+import { useLocale } from '../utils/locale.js'
+import { focusFirstInContainer, pushModal } from '../utils/modalStack.js'
 
-defineProps({
+const props = defineProps({
+  open: { type: Boolean, default: true },
   title: { type: String, default: '' },
   width: { type: String, default: '440px' },
+  closable: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['update:open', 'close'])
+const locale = useLocale()
 const vBackdropClose = backdropClose
 const panelEl = ref(null)
 
 let popModal = null
-let previousFocus = null
 
-onMounted(() => {
-  previousFocus = typeof document !== 'undefined' ? document.activeElement : null
+function requestClose() {
+  if (!props.closable) return
+  emit('update:open', false)
+  emit('close')
+}
+
+function enterModal() {
+  if (popModal) return
+  closeActivePopover()
   popModal = pushModal({
-    onEscape: () => emit('close'),
+    onEscape: requestClose,
     lockScroll: true,
     container: () => panelEl.value,
-    restoreFocus: false,
+    restoreFocus: true,
   })
   nextTick(() => {
-    const panel = panelEl.value
-    if (panel && !panel.contains(document.activeElement)) {
-      panel.focus?.({ preventScroll: true })
+    if (props.open && panelEl.value) {
+      focusFirstInContainer(panelEl.value)
     }
   })
-})
+}
 
-onBeforeUnmount(() => {
+function leaveModal() {
   popModal?.()
   popModal = null
-  const target = previousFocus
-  previousFocus = null
-  if (target && target.isConnected !== false && typeof target.focus === 'function') {
-    target.focus({ preventScroll: true })
-  }
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) enterModal()
+    else leaveModal()
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  leaveModal()
 })
 </script>
 
@@ -46,22 +64,30 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <Transition name="ge-sheet" appear>
       <div
+        v-if="open"
         class="ge-sheet-scrim"
-        v-backdrop-close="() => emit('close')"
+        v-backdrop-close="requestClose"
       >
         <aside
           ref="panelEl"
           tabindex="-1"
           class="ge-sheet-panel"
-          :style="{ '--sheet-w': width }"
+          data-ge-modal
+          :style="{ '--ge-sheet-w': width }"
           role="dialog"
           aria-modal="true"
           :aria-label="title || undefined"
         >
-          <header class="ge-sheet-head">
+          <header v-if="title || $slots.title || closable" class="ge-sheet-head">
             <h2><slot name="title">{{ title }}</slot></h2>
-            <button type="button" class="ge-sheet-close" aria-label="关闭" @click="emit('close')">
-              <span class="ms">close</span>
+            <button
+              v-if="closable"
+              type="button"
+              class="ge-icon-btn ge-sheet-close"
+              :aria-label="locale.common.close"
+              @click="requestClose"
+            >
+              <span class="ms" aria-hidden="true">close</span>
             </button>
           </header>
           <div class="ge-sheet-body">
@@ -81,18 +107,18 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 900;
-  background: var(--ss-scrim, rgba(12, 12, 14, 0.36));
+  background: var(--ge-scrim);
   backdrop-filter: blur(4px);
   display: flex;
   justify-content: flex-end;
 }
 .ge-sheet-panel {
-  width: min(var(--sheet-w, 440px), 100%);
+  width: min(var(--ge-sheet-w, 440px), 100%);
   height: 100%;
-  background: var(--ss-raised, var(--md-sys-color-surface, #ffffff));
-  color: var(--md-sys-color-on-surface, #18181b);
-  border-left: 1px solid var(--ss-line, rgba(0, 0, 0, 0.08));
-  box-shadow: var(--ss-shadow-float);
+  background: var(--ge-surface-raised);
+  color: var(--ge-fg);
+  border-left: 1px solid var(--ge-border);
+  box-shadow: var(--ge-shadow-float);
   display: flex;
   flex-direction: column;
 }
@@ -108,7 +134,7 @@ onBeforeUnmount(() => {
 }
 .ge-sheet-head {
   justify-content: space-between;
-  border-bottom: 1px solid var(--ss-line, rgba(0, 0, 0, 0.08));
+  border-bottom: 1px solid var(--ge-border);
 }
 .ge-sheet-head h2 {
   margin: 0;
@@ -119,24 +145,6 @@ onBeforeUnmount(() => {
 .ge-sheet-close {
   width: 34px;
   height: 34px;
-  border-radius: 9999px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant, #6b6b70);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.ge-sheet-close:hover {
-  background: var(--ss-hover, rgba(0, 0, 0, 0.04));
-  color: var(--md-sys-color-on-surface, #18181b);
-}
-.ge-sheet-close:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: 2px;
 }
 .ge-sheet-body {
   flex: 1;
@@ -144,7 +152,7 @@ onBeforeUnmount(() => {
   padding: 20px 22px;
 }
 .ge-sheet-foot {
-  border-top: 1px solid var(--ss-line, rgba(0, 0, 0, 0.08));
+  border-top: 1px solid var(--ge-border);
 }
 
 .ge-sheet-enter-active,
@@ -153,7 +161,7 @@ onBeforeUnmount(() => {
 }
 .ge-sheet-enter-active .ge-sheet-panel,
 .ge-sheet-leave-active .ge-sheet-panel {
-  transition: transform 0.26s var(--ss-ease-out, cubic-bezier(0.25, 0.8, 0.25, 1));
+  transition: transform 0.26s var(--ge-ease-out);
 }
 .ge-sheet-enter-from,
 .ge-sheet-leave-to {

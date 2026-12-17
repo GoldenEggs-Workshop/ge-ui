@@ -1,0 +1,44 @@
+/* @goldeneggs/ui v1.0 — Optional Zero-Specificity Base Reset (@layer ge.reset)
+ * Safe for progressive adoption: wrapped in :where() and lowest style layer so
+ * host app rules and component classes always take precedence cleanly.
+ */
+@layer ge.reset {
+  :where(*, *::before, *::after) {
+    box-sizing: border-box;
+  }
+
+  :where(html) {
+    overflow-y: scroll;
+  }
+
+  @supports (scrollbar-gutter: stable) {
+    :where(html) {
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+    }
+  }
+
+  :where(html, body) {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--ge-bg);
+    color: var(--ge-fg);
+    font-family: var(--ge-font-sans);
+    font-size: 14px;
+    line-height: 1.48;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :where(button, input, select, textarea) {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+}

@@ -42,7 +42,7 @@ function onItemClick(item) {
       @click="onItemClick(item)"
     >
       <span class="ge-metric-label">{{ item.label }}</span>
-      <span class="ge-metric-value" :class="{ 'mono-num': item.mono !== false }">{{ item.value }}</span>
+      <span class="ge-metric-value" :class="{ 'ge-mono-num': item.mono !== false }">{{ item.value }}</span>
       <span v-if="item.sub" class="ge-metric-sub">{{ item.sub }}</span>
     </component>
   </div>
@@ -54,9 +54,9 @@ function onItemClick(item) {
   grid-template-columns: repeat(var(--ge-metric-cols, 4), minmax(0, 1fr));
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--ss-line);
-  border-radius: var(--ss-radius-lg, 14px);
-  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--ge-border);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface-lowest);
   overflow: hidden;
 }
 
@@ -76,7 +76,7 @@ function onItemClick(item) {
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-family: inherit;
   text-align: left;
   position: relative;
@@ -88,7 +88,7 @@ function onItemClick(item) {
 }
 
 .ge-metric-cell + .ge-metric-cell {
-  border-left: 1px solid var(--ss-line);
+  border-left: 1px solid var(--ge-border);
 }
 
 .ge-metric-cell.is-clickable {
@@ -96,21 +96,21 @@ function onItemClick(item) {
   transition: background-color 0.14s ease;
 }
 .ge-metric-cell.is-clickable:hover {
-  background: var(--md-sys-color-surface-container-low);
+  background: var(--ge-surface-low);
 }
 .ge-metric-cell.is-clickable:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--ge-primary);
   outline-offset: -2px;
 }
 .ge-metric-cell.is-active {
-  background: var(--md-sys-color-surface-container);
+  background: var(--ge-surface);
 }
 
 .ge-metric-label {
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .ge-metric-value {
@@ -118,7 +118,7 @@ function onItemClick(item) {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.025em;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 
 .ge-metric-strip.is-compact .ge-metric-value {
@@ -126,25 +126,28 @@ function onItemClick(item) {
 }
 
 .ge-metric-cell.tone-success .ge-metric-value {
-  color: var(--md-sys-color-success);
+  color: var(--ge-success);
 }
 .ge-metric-cell.tone-warning .ge-metric-value {
-  color: var(--md-sys-color-warning);
+  color: var(--ge-warning);
 }
 .ge-metric-cell.tone-error .ge-metric-value {
-  color: var(--md-sys-color-error);
+  color: var(--ge-error);
+}
+.ge-metric-cell.tone-info .ge-metric-value {
+  color: var(--ge-info);
 }
 .ge-metric-cell.tone-accent .ge-metric-value {
-  color: var(--md-sys-color-accent);
+  color: var(--ge-accent);
 }
 .ge-metric-cell.tone-muted .ge-metric-value {
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 
 .ge-metric-sub {
   font-size: 12px;
   line-height: 1.4;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -159,10 +162,10 @@ function onItemClick(item) {
     border-left: none;
   }
   .ge-metric-cell:nth-child(2n) {
-    border-left: 1px solid var(--ss-line);
+    border-left: 1px solid var(--ge-border);
   }
   .ge-metric-cell:nth-child(n + 3) {
-    border-top: 1px solid var(--ss-line);
+    border-top: 1px solid var(--ge-border);
   }
 }
 
@@ -174,7 +177,7 @@ function onItemClick(item) {
     border-left: none;
   }
   .ge-metric-cell + .ge-metric-cell {
-    border-top: 1px solid var(--ss-line);
+    border-top: 1px solid var(--ge-border);
   }
 }
 </style>

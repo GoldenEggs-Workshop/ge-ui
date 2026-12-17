@@ -1,0 +1,549 @@
+/* @goldeneggs/ui v1.0 — Reusable Layout & Composition Patterns (@layer ge.patterns)
+ * Pure domain-neutral composition helpers: legend bar, copy pill, flat aside sections,
+ * entity list rows, focus locate pulse, and SettingsLayout content typography.
+ */
+@layer ge.patterns {
+  /* Legend bar & monospace copy pill */
+  .ge-legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 10px 14px;
+    border-radius: var(--ge-radius-md);
+    border: 1px solid var(--ge-border);
+    background: var(--ge-surface-low);
+    font-size: 12.5px;
+    color: var(--ge-fg-muted);
+  }
+  .ge-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ge-copy-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--ge-radius-pill);
+    border: 1px solid var(--ge-border-strong);
+    background: var(--ge-bg);
+    color: var(--ge-fg);
+    font-family: var(--ge-font-mono);
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .ge-copy-pill:hover {
+    background: var(--ge-surface-high);
+  }
+  .ge-copy-pill:focus-visible {
+    outline: 2px solid var(--ge-primary);
+    outline-offset: 2px;
+  }
+
+  /* Flat right-aside editorial sections (for TwoColumnLayout #aside) */
+  .ge-aside-flat {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ge-aside-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 0;
+    border-top: 1px solid var(--ge-border);
+    min-width: 0;
+  }
+  .ge-aside-sec:first-child {
+    padding-top: 2px;
+    border-top: none;
+  }
+  .ge-aside-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ge-aside-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .ge-aside-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ge-fg);
+  }
+  .ge-aside-cnt {
+    padding: 1px 7px;
+    border-radius: var(--ge-radius-sm);
+    background: var(--ge-surface-high);
+    color: var(--ge-fg-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .ge-aside-act {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ge-fg-muted);
+    cursor: pointer;
+    flex: none;
+  }
+  .ge-aside-act:hover {
+    color: var(--ge-fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* 1800ms focus locate pulse (for deep-link & dependency jumps) */
+  @keyframes geFocusPulse {
+    0% {
+      background-color: var(--ge-focus-bg);
+      box-shadow: inset 3px 0 0 var(--ge-primary);
+    }
+    70% {
+      background-color: var(--ge-focus-bg);
+      box-shadow: inset 3px 0 0 var(--ge-primary);
+    }
+    100% {
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
+  .ge-focus-pulse {
+    animation: geFocusPulse 1800ms ease-out;
+  }
+
+  /* Unified Entity / Workspace List Table Card */
+  .ge-list {
+    padding: 0;
+    overflow: hidden;
+    --ge-list-cols: minmax(240px, 2fr) minmax(170px, 1fr) minmax(130px, 0.8fr) minmax(175px, 1fr);
+  }
+  .ge-list-head,
+  .ge-list-row {
+    display: grid;
+    grid-template-columns: var(--ge-list-cols);
+    gap: 16px;
+  }
+  .ge-list-head {
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--ge-border);
+    background: var(--ge-surface-low);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ge-fg-muted);
+  }
+  .ge-list-row {
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--ge-border);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.14s ease;
+  }
+  .ge-list-row:last-child {
+    border-bottom: none;
+  }
+  .ge-list-row:hover {
+    background: var(--ge-surface-low);
+  }
+  .ge-list-row.is-archived {
+    opacity: 0.72;
+  }
+  .ge-list-skel-row {
+    pointer-events: none;
+  }
+  .ge-list-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ge-list-title-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .ge-list-name {
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ge-fg);
+  }
+  .ge-list-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: var(--ge-radius-pill);
+    background: var(--ge-surface);
+    color: var(--ge-fg-muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .ge-list-summary {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ge-fg-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ge-list-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ge-list-pips {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ge-list-pip {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ge-surface-highest);
+  }
+  .ge-list-pip.past {
+    background: color-mix(in srgb, var(--ge-primary) 42%, transparent);
+  }
+  .ge-list-pip.now {
+    background: var(--ge-primary);
+  }
+  .ge-list-stage-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .ge-list-stage-name {
+    color: var(--ge-fg);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ge-list-step-count {
+    font-size: 11.5px;
+    color: var(--ge-fg-muted);
+    flex: none;
+  }
+  .ge-list-owner {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .ge-list-owner-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ge-fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ge-list-owner-sub {
+    font-size: 11.5px;
+    color: var(--ge-fg-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ge-list-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    min-width: 0;
+  }
+  .ge-list-badges {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .ge-list-state-sub {
+    font-size: 11.5px;
+    color: var(--ge-fg-faint);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  @media (max-width: 860px) {
+    .ge-list-head {
+      display: none;
+    }
+    .ge-list-row {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 14px 16px;
+    }
+    .ge-list-owner {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+    }
+    .ge-list-state {
+      align-items: flex-start;
+    }
+    .ge-list-badges {
+      justify-content: flex-start;
+    }
+  }
+
+  /* SettingsLayout Content Typography, Form & Action Rows */
+  .ge-st-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+  }
+  .ge-st-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ge-border);
+  }
+  .ge-st-head-text {
+    min-width: 0;
+  }
+  .ge-st-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    color: var(--ge-fg);
+  }
+  .ge-st-desc {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ge-fg-muted);
+  }
+  .ge-st-head-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex: none;
+  }
+  .ge-st-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .ge-st-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+    min-width: 0;
+  }
+  .ge-st-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ge-st-field.full {
+    grid-column: 1 / -1;
+  }
+  .ge-st-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ge-fg-muted);
+  }
+  .ge-st-ro {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--ge-fg);
+    overflow-wrap: anywhere;
+  }
+  .ge-st-hint {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ge-fg-faint);
+  }
+  .ge-st-subblock {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ge-border);
+    min-width: 0;
+  }
+  .ge-st-subhead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ge-st-subtitle {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ge-fg);
+  }
+  .ge-st-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 14px;
+    border-top: 1px solid var(--ge-border);
+  }
+  .ge-st-footer-hint {
+    font-size: 12.5px;
+    color: var(--ge-fg-muted);
+  }
+  .ge-st-footer-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ge-st-resource-bar,
+  .ge-st-repo-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border: 1px solid var(--ge-border);
+    border-radius: var(--ge-radius-md);
+    background: var(--ge-surface-low);
+    min-width: 0;
+  }
+  .ge-st-resource-main,
+  .ge-st-repo-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .ge-st-resource-slug,
+  .ge-st-repo-slug {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ge-fg);
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .ge-st-resource-slug:hover,
+  .ge-st-repo-slug:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ge-st-resource-acts,
+  .ge-st-repo-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ge-st-resource-guide,
+  .ge-st-repo-guide {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    border-radius: var(--ge-radius-md);
+    border: 1px solid var(--ge-border);
+    background: var(--ge-surface-low);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ge-fg-muted);
+  }
+  .ge-st-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ge-st-inline-row > .ge-input,
+  .ge-st-inline-row > .ge-inp-wrap {
+    flex: 1;
+    min-width: 200px;
+  }
+  .ge-st-row-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .ge-st-row-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--ge-border);
+  }
+  .ge-st-row-item:first-child {
+    padding-top: 2px;
+  }
+  .ge-st-row-item:last-child {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+  .ge-st-danger-zone {
+    margin-top: 6px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--ge-error) 28%, var(--ge-border));
+    border-radius: var(--ge-radius-md);
+    background: color-mix(in srgb, var(--ge-error) 4%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 640px) {
+    .ge-st-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ge-focus-pulse {
+      animation: none;
+      background-color: var(--ge-focus-bg);
+      box-shadow: inset 3px 0 0 var(--ge-primary);
+    }
+  }
+}

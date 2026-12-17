@@ -1,14 +1,20 @@
 <script setup>
+import { computed } from 'vue'
+import { useLocale } from '../utils/locale.js'
+
 const props = defineProps({
   modelValue: { type: [String, Number, Array], default: '' },
   items: { type: Array, default: () => [] },
   multiple: { type: Boolean, default: false },
   scrollable: { type: Boolean, default: false },
   size: { type: String, default: 'md' }, // 'md' | 'sm'
-  ariaLabel: { type: String, default: '筛选' },
+  ariaLabel: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue', 'change'])
+const locale = useLocale()
+
+const resolvedAriaLabel = computed(() => props.ariaLabel || locale.value.filter.groupLabel)
 
 function isSelected(item) {
   if (props.multiple) {
@@ -35,7 +41,12 @@ function toggle(item) {
 </script>
 
 <template>
-  <div class="ge-chips" :class="[`size-${size}`, { 'is-scroll': scrollable }]" role="group" :aria-label="ariaLabel">
+  <div
+    class="ge-chips"
+    :class="[`size-${size}`, { 'is-scroll': scrollable }]"
+    role="group"
+    :aria-label="resolvedAriaLabel"
+  >
     <button
       v-for="item in items"
       :key="String(item.value)"
@@ -51,7 +62,7 @@ function toggle(item) {
       <span v-else-if="item.icon" class="ms ge-chip-ico" aria-hidden="true">{{ item.icon }}</span>
       <span>{{ item.label }}</span>
       <span v-if="item.tag" class="ge-chip-tag">{{ item.tag }}</span>
-      <span v-if="item.count !== undefined && item.count !== null" class="ge-chip-cnt mono-num">{{ item.count }}</span>
+      <span v-if="item.count !== undefined && item.count !== null" class="ge-chip-cnt ge-mono-num">{{ item.count }}</span>
     </button>
   </div>
 </template>
@@ -77,10 +88,10 @@ function toggle(item) {
   box-sizing: border-box;
   height: 32px;
   padding: 0 12px;
-  border-radius: var(--ss-radius-pill);
-  border: 1px solid var(--ss-line-strong);
-  background: var(--md-sys-color-surface-container-lowest);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-pill);
+  border: 1px solid var(--ge-border-strong);
+  background: var(--ge-surface-lowest);
+  color: var(--ge-fg-muted);
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
@@ -98,22 +109,26 @@ function toggle(item) {
   font-size: 12.5px;
 }
 .ge-chip:hover:not(:disabled):not(.active) {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
+}
+.ge-chip:focus-visible {
+  outline: 2px solid var(--ge-primary);
+  outline-offset: 2px;
 }
 .ge-chip:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .ge-chip.active {
-  background: var(--md-sys-color-primary);
-  border-color: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--ge-primary);
+  border-color: var(--ge-primary);
+  color: var(--ge-on-primary);
 }
 .ge-chip.active:hover:not(:disabled) {
-  background: var(--md-sys-color-primary-hover);
-  border-color: var(--md-sys-color-primary-hover);
-  color: var(--md-sys-color-on-primary);
+  background: var(--ge-primary-hover);
+  border-color: var(--ge-primary-hover);
+  color: var(--ge-on-primary);
 }
 .ge-chip-dot {
   width: 7px;
@@ -127,19 +142,19 @@ function toggle(item) {
 .ge-chip-tag {
   font-size: 10.5px;
   padding: 1px 5px;
-  border-radius: var(--ss-radius-pill);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg-muted);
 }
 .ge-chip.active .ge-chip-tag {
-  background: color-mix(in srgb, var(--md-sys-color-on-primary) 18%, transparent);
-  color: var(--md-sys-color-on-primary);
+  background: color-mix(in srgb, var(--ge-on-primary) 18%, transparent);
+  color: var(--ge-on-primary);
 }
 .ge-chip-cnt {
   font-size: 11px;
-  color: var(--md-sys-color-on-surface-faint);
+  color: var(--ge-fg-faint);
 }
 .ge-chip.active .ge-chip-cnt {
-  color: color-mix(in srgb, var(--md-sys-color-on-primary) 78%, transparent);
+  color: color-mix(in srgb, var(--ge-on-primary) 78%, transparent);
 }
 </style>

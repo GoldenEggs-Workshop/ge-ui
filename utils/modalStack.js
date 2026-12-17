@@ -1,7 +1,7 @@
 // Shared modal stack: reference-counted body scroll lock, LIFO top-most Escape handling,
 // keyboard Tab focus trapping, and safe focus restoration.
 // Defers Escape and Tab to native top-layer <dialog open> elements (such as ConfirmDialog)
-// and defers Escape to active floating popovers (M3Select / M3DatePicker / M3TimePicker).
+// and defers Escape to active floating popovers (Select / DatePicker / TimePicker / Popover / DropdownMenu).
 
 import { hasActivePopover, isInsideActivePopover } from './floatingPopover.js'
 

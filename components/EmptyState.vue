@@ -1,10 +1,16 @@
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { useLocale } from '../utils/locale.js'
+
+const props = defineProps({
   icon: { type: String, default: 'inbox' },
-  title: { type: String, default: '暂无数据' },
+  title: { type: String, default: '' },
   description: { type: String, default: '' },
   compact: { type: Boolean, default: false },
 })
+
+const locale = useLocale()
+const resolvedTitle = computed(() => props.title || locale.value.common.empty)
 </script>
 
 <template>
@@ -14,7 +20,7 @@ defineProps({
         <span class="ms">{{ icon || 'inbox' }}</span>
       </slot>
     </div>
-    <p class="ge-empty-title">{{ title }}</p>
+    <p class="ge-empty-title">{{ resolvedTitle }}</p>
     <p v-if="description" class="ge-empty-desc">{{ description }}</p>
     <div v-if="$slots.action" class="ge-empty-act">
       <slot name="action" />
@@ -31,7 +37,7 @@ defineProps({
   text-align: center;
   padding: 44px 20px;
   gap: 8px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-empty.compact {
   padding: 24px 16px;
@@ -39,9 +45,9 @@ defineProps({
 .ge-empty-ico {
   width: 44px;
   height: 44px;
-  border-radius: var(--ss-radius-lg);
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface-faint);
+  border-radius: var(--ge-radius-lg);
+  background: var(--ge-surface);
+  color: var(--ge-fg-faint);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -54,14 +60,14 @@ defineProps({
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
 }
 .ge-empty-desc {
   margin: 0;
   max-width: 340px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
 }
 .ge-empty-act {
   margin-top: 6px;

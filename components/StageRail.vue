@@ -3,11 +3,11 @@ import { computed } from 'vue'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
-  activeStep: { type: Number, default: 0 },
+  activeStep: { type: Number, default: -1 },
   activeKey: { type: [String, Number], default: '' },
   currentStep: { type: Number, default: 0 },
   dashedFuture: { type: Boolean, default: true },
-  ariaLabel: { type: String, default: '阶段进度' },
+  ariaLabel: { type: String, default: '' },
 })
 
 const emit = defineEmits(['select'])
@@ -15,27 +15,30 @@ const emit = defineEmits(['select'])
 const normalized = computed(() =>
   (props.items || []).map((raw, idx) => {
     const obj = typeof raw === 'string' ? { label: raw } : raw || {}
-    const stepNum = Number.isFinite(Number(obj.step)) && Number(obj.step) > 0 ? Number(obj.step) : idx + 1
+    const hasExplicitStep =
+      obj.step !== undefined && obj.step !== null && Number.isFinite(Number(obj.step)) && Number(obj.step) >= 0
+    const stepIdx = hasExplicitStep ? Number(obj.step) : idx
     let state = obj.state
     if (!state) {
-      if (props.currentStep > 0) {
-        state = stepNum < props.currentStep ? 'done' : stepNum === props.currentStep ? 'current' : 'future'
+      if (props.currentStep >= 0) {
+        state = stepIdx < props.currentStep ? 'done' : stepIdx === props.currentStep ? 'current' : 'future'
       } else {
         state = 'future'
       }
     }
-    const key = obj.key !== undefined && obj.key !== null ? obj.key : `${stepNum}-${obj.label || ''}`
+    const key = obj.key !== undefined && obj.key !== null ? obj.key : `${stepIdx}-${obj.label || ''}`
     const selectable = Boolean(obj.selectable)
     const isViewing =
       props.activeKey !== '' && props.activeKey !== null && props.activeKey !== undefined
         ? key === props.activeKey || obj.label === props.activeKey
-        : props.activeStep > 0
-          ? stepNum === props.activeStep
+        : props.activeStep >= 0
+          ? stepIdx === props.activeStep
           : state === 'current'
     return {
       raw,
       key,
-      step: stepNum,
+      index: idx,
+      displayNum: stepIdx + 1,
       label: String(obj.label || ''),
       title: String(obj.title || ''),
       state,
@@ -46,14 +49,14 @@ const normalized = computed(() =>
   }),
 )
 
-function onClick(item, idx) {
+function onClick(item) {
   if (!item.selectable) return
-  emit('select', item.raw, idx)
+  emit('select', { item: item.raw, index: item.index, key: item.key })
 }
 </script>
 
 <template>
-  <nav v-if="normalized.length" class="ge-sr" :aria-label="ariaLabel">
+  <nav v-if="normalized.length" class="ge-sr" :aria-label="ariaLabel || undefined">
     <template v-for="(item, idx) in normalized" :key="item.key">
       <span
         v-if="idx > 0"
@@ -69,18 +72,20 @@ function onClick(item, idx) {
         :title="item.title || undefined"
         :aria-current="item.state === 'current' ? 'step' : undefined"
         :aria-pressed="item.isViewing"
-        @click="onClick(item, idx)"
+        @click="onClick(item)"
       >
-        <span class="ge-sr-num mono-num">{{ item.step }}</span>
+        <span class="ge-sr-num ge-mono-num">{{ item.displayNum }}</span>
         <span class="ge-sr-name">{{ item.label }}</span>
       </button>
       <span
         v-else
-        class="ge-sr-step is-future is-disabled"
+        class="ge-sr-step is-disabled"
+        :class="`is-${item.state}`"
         :title="item.title || undefined"
+        :aria-current="item.state === 'current' ? 'step' : undefined"
         aria-disabled="true"
       >
-        <span class="ge-sr-num mono-num">{{ item.step }}</span>
+        <span class="ge-sr-num ge-mono-num">{{ item.displayNum }}</span>
         <span class="ge-sr-name">{{ item.label }}</span>
       </span>
     </template>
@@ -100,24 +105,24 @@ function onClick(item, idx) {
 .ge-sr-line {
   width: 26px;
   flex: none;
-  border-top: 1.5px solid var(--ge-track-line, var(--ss-line-strong));
+  border-top: 1.5px solid var(--ge-track-line);
 }
 .ge-sr-line.dashed {
   border-top-style: dashed;
 }
 .ge-sr-line.done {
-  border-top: 2px solid var(--ge-done-line, var(--md-sys-color-success));
+  border-top: 2px solid var(--ge-done-line);
 }
 .ge-sr-step {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   padding: 3px 7px 3px 3px;
-  border-radius: var(--ss-radius-pill);
+  border-radius: var(--ge-radius-pill);
   border: 1px solid transparent;
   background: transparent;
   font-size: 13.5px;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--ge-fg-muted);
   white-space: nowrap;
   flex: none;
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
@@ -126,26 +131,28 @@ button.ge-sr-step {
   cursor: pointer;
 }
 button.ge-sr-step:hover {
-  background: var(--ss-hover);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-hover);
+  color: var(--ge-fg);
 }
 button.ge-sr-step:focus-visible {
-  outline: 2px solid var(--md-sys-color-primary);
+  outline: 2px solid var(--ge-primary);
   outline-offset: 1px;
 }
 .ge-sr-step.is-viewing:not(.is-current) {
-  background: var(--md-sys-color-surface-container-high);
-  border-color: var(--ss-line-strong);
-  color: var(--md-sys-color-on-surface);
+  background: var(--ge-surface-high);
+  border-color: var(--ge-border-strong);
+  color: var(--ge-fg);
   font-weight: 600;
 }
 .ge-sr-step.is-current {
-  color: var(--md-sys-color-on-surface);
+  color: var(--ge-fg);
   font-weight: 700;
 }
 .ge-sr-step.is-disabled {
-  color: var(--md-sys-color-on-surface-faint);
   cursor: default;
+}
+.ge-sr-step.is-future.is-disabled {
+  color: var(--ge-fg-faint);
 }
 .ge-sr-num {
   width: 22px;
@@ -156,16 +163,16 @@ button.ge-sr-step:focus-visible {
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface-variant);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg-muted);
 }
 .ge-sr-step.is-done .ge-sr-num {
-  background: var(--ge-done-bg, var(--md-sys-color-success-soft));
-  color: var(--ge-done-ink, var(--md-sys-color-success));
+  background: var(--ge-done-bg);
+  color: var(--ge-done-ink);
 }
 .ge-sr-step.is-current .ge-sr-num {
-  background: var(--md-sys-color-primary);
-  color: var(--md-sys-color-on-primary);
+  background: var(--ge-primary);
+  color: var(--ge-on-primary);
 }
 @media (max-width: 640px) {
   .ge-sr {
