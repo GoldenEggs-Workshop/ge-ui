@@ -19,8 +19,8 @@ function listSourceFiles(dirs) {
   return out
 }
 
-test('public UI package contains zero internal domains, secrets, or native browser controls/dialogs', () => {
-  const files = listSourceFiles(['components', 'utils', 'styles', 'scripts'])
+test('public UI package and docs playground contain zero internal domains, secrets, or native browser controls/dialogs', () => {
+  const files = listSourceFiles(['components', 'utils', 'styles', 'scripts', 'playground'])
   assert.ok(files.length >= 15)
 
   for (const file of files) {
@@ -34,6 +34,18 @@ test('public UI package contains zero internal domains, secrets, or native brows
         `native picker found in ${rel}`,
       )
     }
+  }
+})
+
+test('docs playground navigation covers every exported Vue component in index.js', () => {
+  const indexSrc = fs.readFileSync(path.join(ROOT, 'index.js'), 'utf8')
+  const navSrc = fs.readFileSync(path.join(ROOT, 'playground', 'nav.js'), 'utf8')
+  const exportedComponents = [...indexSrc.matchAll(/export\s*\{\s*default\s+as\s+([A-Z][A-Za-z0-9]+)\s*\}/g)].map(
+    (m) => m[1],
+  )
+  assert.ok(exportedComponents.length >= 40, `expected >= 40 exported components, got ${exportedComponents.length}`)
+  for (const name of exportedComponents) {
+    assert.ok(navSrc.includes(`'${name}'`), `docs playground nav.js is missing component ${name}`)
   }
 })
 

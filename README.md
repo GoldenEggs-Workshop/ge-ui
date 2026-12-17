@@ -2,6 +2,8 @@
 
 轻量、克制的 **Material Design 3 Monochrome × Stageshow** Vue 3 组件与基础交互库。
 
+> **在线交互式组件文档与 Demo**：[`https://goldeneggs-workshop.github.io/ge-ui/`](https://goldeneggs-workshop.github.io/ge-ui/)（覆盖全部 45 个组件实时交互预览、可折叠源码、API 参考、Token 色板、防漂移指南与离线图标检索）
+
 - **零运行时第三方依赖**（仅需 `vue ^3.5`），纯 ESM 源码直出，由业务侧 Vite 直接编译与 tree-shake；
 - **全 Top-Layer 浮层引擎**：下拉框、日历、时间选择器基于 Popover API + Teleport，嵌在 `<dialog showModal()>` 或 `overflow: hidden` 容器内也绝不裁切；
 - **明暗双主题 + 易换肤 Token**：支持 `data-theme="light" | "dark"` 及系统深浅色自适应，业务应用覆盖少量 CSS 变量即可换肤；
@@ -199,12 +201,14 @@ document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
 
 ---
 
-## 本地交互式预览与测试
+## 本地交互式文档站与测试
 
 ```bash
 npm install
-npm run dev    # 打开交互式 Playground，实时试用全部组件与明暗主题
-npm test       # 运行 Node 内置单测与安全边界检查
+npm run dev              # 打开本地交互式文档与组件 Demo（实时试用明暗主题与品牌换肤）
+npm run icons:playground # 同步文档站离线图标子集
+npm run build:playground # 构建静态文档站至 dist-playground/（由 GitHub Actions 自动部署至 GitHub Pages）
+npm test                 # 运行 Node 内置单测、公开仓边界与文档全量覆盖校验
 ```
 
 ## 公开仓安全红线
