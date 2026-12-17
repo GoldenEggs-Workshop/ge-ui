@@ -109,7 +109,6 @@ function toggle(item) {
   background: var(--md-sys-color-primary);
   border-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  font-weight: 600;
 }
 .ge-chip.active:hover:not(:disabled) {
   background: var(--md-sys-color-primary-hover);

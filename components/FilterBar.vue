@@ -37,6 +37,7 @@ defineProps({
   justify-content: space-between;
   gap: 10px 12px;
   flex-wrap: wrap;
+  min-height: 32px;
 }
 .ge-fbar-left {
   display: flex;
@@ -58,6 +59,7 @@ defineProps({
   align-items: center;
   gap: 8px 10px;
   flex-wrap: wrap;
+  min-height: 32px;
 }
 @media (max-width: 640px) {
   .ge-fbar-right {

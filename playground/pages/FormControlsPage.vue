@@ -723,9 +723,9 @@ const SEARCH_INPUT_EVENTS = [
           <FilterChips v-model="fbTags" :items="fbTagItems" multiple size="sm" aria-label="按标签筛选" />
           <span class="doc-state-pill">命中 {{ filteredTasks.length }} / {{ SAMPLE_TASKS.length }} 项</span>
           <button
-            v-if="hasActiveFilters"
             type="button"
             class="m3-btn text sm"
+            :disabled="!hasActiveFilters"
             @click="resetFilters"
           >
             <span class="ms sm" aria-hidden="true">close</span>
@@ -772,20 +772,20 @@ const SEARCH_INPUT_EVENTS = [
     >
       <div class="doc-col">
         <div class="doc-col fc-chip-group">
+          <span class="m3-label">单选（dot + count + tag + disabled）：</span>
+          <FilterChips v-model="chipSingle" :items="chipSingleItems" aria-label="健康度筛选" />
           <div class="doc-row">
-            <span class="m3-label">单选（dot + count + tag + disabled）：</span>
             <span class="doc-state-pill">当前：{{ chipSingle }}</span>
           </div>
-          <FilterChips v-model="chipSingle" :items="chipSingleItems" aria-label="健康度筛选" />
         </div>
 
         <div class="doc-col fc-chip-group">
-          <div class="doc-row">
-            <span class="m3-label">多选 + scrollable 横向滚动（模拟窄屏容器 420px）：</span>
-            <span class="doc-state-pill">已选 {{ chipMulti.length }} 项：{{ chipMulti.join(', ') || '无' }}</span>
-          </div>
+          <span class="m3-label">多选 + scrollable 横向滚动（模拟窄屏容器 440px）：</span>
           <div class="fc-scroll-box">
             <FilterChips v-model="chipMulti" :items="chipMultiItems" multiple scrollable aria-label="能力标签多选" />
+          </div>
+          <div class="doc-row">
+            <span class="doc-state-pill">已选 {{ chipMulti.length }} 项：{{ chipMulti.join(', ') || '无' }}</span>
           </div>
         </div>
       </div>
