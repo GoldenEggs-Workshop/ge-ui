@@ -69,12 +69,12 @@ function toggle(item) {
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 1px;
 }
 .ge-chips.is-scroll::-webkit-scrollbar {
   display: none;
 }
 .ge-chip {
+  box-sizing: border-box;
   height: 32px;
   padding: 0 12px;
   border-radius: var(--ss-radius-pill);

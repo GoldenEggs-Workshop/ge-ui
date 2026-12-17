@@ -306,8 +306,8 @@ onBeforeUnmount(() => {
 }
 .m3s-trigger.inline { width: auto; }
 .m3s-trigger.sz-md { min-height: 38px; padding: 7px 10px 7px 12px; font-size: 13.5px; }
-.m3s-trigger.sz-sm { min-height: 34px; padding: 5px 8px 5px 11px; font-size: 13px; }
-.m3s-trigger.sz-xs { min-height: 30px; padding: 3px 6px 3px 9px; font-size: 12.5px; border-radius: 8px; gap: 4px; }
+.m3s-trigger.sz-sm { height: 32px; min-height: 32px; padding: 0 8px 0 11px; font-size: 13px; background: var(--md-sys-color-surface-container-lowest); }
+.m3s-trigger.sz-xs { height: 28px; min-height: 28px; padding: 0 6px 0 9px; font-size: 12.5px; border-radius: 8px; gap: 4px; }
 .m3s-trigger:hover:not(:disabled) { background: var(--md-sys-color-surface-container-low); }
 .m3s-trigger.open,
 .m3s-trigger:focus-visible { border-color: var(--md-sys-color-primary); }

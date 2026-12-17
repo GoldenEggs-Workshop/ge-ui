@@ -497,7 +497,8 @@ textarea {
   gap: 20px;
 }
 .m3-page-stack > header.ge-page-head,
-.m3-page-stack > div.ge-fbar {
+.m3-page-stack > div.ge-fbar,
+.m3-page-stack .ge-fbar {
   margin-bottom: 0;
 }
 .m3-page-stack > nav.ge-utabs {
@@ -779,6 +780,194 @@ textarea {
 }
 .ge-focus-pulse {
   animation: geFocusPulse 1800ms ease-out;
+}
+
+/* Unified Project / Entity List Table Card (shared across oaboard / rdboard / minigamedash) */
+.ge-pj-list {
+  padding: 0;
+  overflow: hidden;
+  --ge-pj-cols: minmax(240px, 2fr) minmax(170px, 1fr) minmax(130px, 0.8fr) minmax(175px, 1fr);
+}
+.ge-pj-thead,
+.ge-pj-row {
+  display: grid;
+  grid-template-columns: var(--ge-pj-cols);
+  gap: 16px;
+}
+.ge-pj-thead {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--ss-line);
+  background: var(--md-sys-color-surface-container-low);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.ge-pj-row {
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ss-line);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+.ge-pj-row:last-child {
+  border-bottom: none;
+}
+.ge-pj-row:hover {
+  background: var(--md-sys-color-surface-container-low);
+}
+.ge-pj-row.is-archived {
+  opacity: 0.72;
+}
+.ge-pj-skel-row {
+  pointer-events: none;
+}
+.ge-pj-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ge-pj-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.ge-pj-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--md-sys-color-on-surface);
+}
+.ge-pj-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--ss-radius-pill);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ge-pj-sum {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-pj-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ge-pj-pips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ge-pj-pip {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--md-sys-color-surface-container-highest);
+}
+.ge-pj-pip.past {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent);
+}
+.ge-pj-pip.now {
+  background: var(--md-sys-color-primary);
+}
+.ge-pj-stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.ge-pj-stage-name {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-pj-pct {
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  flex: none;
+}
+.ge-pj-owner {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ge-pj-owner-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-pj-owner-sub {
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ge-pj-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 0;
+}
+.ge-pj-badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.ge-pj-state-sub {
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+@media (max-width: 860px) {
+  .ge-pj-thead {
+    display: none;
+  }
+  .ge-pj-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .ge-pj-owner {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .ge-pj-state {
+    align-items: flex-start;
+  }
+  .ge-pj-badges {
+    justify-content: flex-start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

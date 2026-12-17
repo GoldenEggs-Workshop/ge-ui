@@ -292,7 +292,7 @@ onBeforeUnmount(() => {
 }
 .m3d-trigger.inline { width: auto; }
 .m3d-trigger.sz-md { min-height: 38px; padding: 7px 12px; font-size: 13.5px; }
-.m3d-trigger.sz-sm { min-height: 34px; padding: 5px 11px; font-size: 13px; }
+.m3d-trigger.sz-sm { height: 32px; min-height: 32px; padding: 0 11px; font-size: 13px; background: var(--md-sys-color-surface-container-lowest); }
 .m3d-trigger:hover:not(:disabled) { background: var(--md-sys-color-surface-container-low); }
 .m3d-trigger.open,
 .m3d-trigger:focus-visible { border-color: var(--md-sys-color-primary); }

@@ -58,6 +58,10 @@ function select(item, event) {
   background: var(--md-sys-color-surface-container);
   max-width: 100%;
 }
+.ge-seg.size-sm {
+  padding: 2px;
+  border-radius: var(--ss-radius-md);
+}
 .ge-seg.is-scroll {
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -99,7 +103,9 @@ function select(item, event) {
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .ge-seg.size-sm .ge-seg-btn {
-  padding: 5px 10px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: calc(var(--ss-radius-md) - 2px);
   font-size: 12.5px;
 }
 .ge-seg-btn:hover:not(:disabled):not(.disabled):not(.active):not([aria-current='page']) {
