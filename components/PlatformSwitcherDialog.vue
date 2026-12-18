@@ -64,7 +64,12 @@ function onPick(item, defaultExternal = null) {
 }
 
 const dialogEl = ref(null)
+const logoPlay = ref({})
 let popModal = null
+
+function triggerCardLogo(key) {
+  logoPlay.value = { ...logoPlay.value, [key]: (logoPlay.value[key] || 0) + 1 }
+}
 
 function enterModal() {
   if (popModal) return
@@ -139,11 +144,12 @@ onBeforeUnmount(() => {
             class="ge-ps-card"
             :class="{ active: item.key === current, disabled: Boolean(item.disabled) }"
             :disabled="Boolean(item.disabled)"
+            @mouseenter="!item.disabled && triggerCardLogo(item.key)"
             @click="onPick(item)"
           >
             <span class="ge-ps-icon" :style="item.color ? { '--ge-ps-c': item.color } : undefined">
               <slot name="icon" :item="item" :active="item.key === current">
-                <BrandLogo v-if="item.logo" :variant="item.logo" :size="26" />
+                <BrandLogo v-if="item.logo" :variant="item.logo" :size="26" :play-trigger="logoPlay[item.key] || 0" />
                 <span v-else-if="item.icon" class="ms ge-ps-glyph">{{ item.icon }}</span>
               </slot>
             </span>
@@ -172,10 +178,11 @@ onBeforeUnmount(() => {
             type="button"
             class="ge-ps-card ge-ps-account-card"
             :class="{ active: accountItem.key && accountItem.key === current }"
+            @mouseenter="triggerCardLogo('__account__')"
             @click="onPick(accountItem, true)"
           >
             <span class="ge-ps-icon ge-ps-account-ico">
-              <BrandLogo v-if="accountItem.logo" :variant="accountItem.logo" :size="22" />
+              <BrandLogo v-if="accountItem.logo" :variant="accountItem.logo" :size="22" :play-trigger="logoPlay.__account__ || 0" />
               <span v-else class="ms ge-ps-glyph">{{ accountItem.icon || 'manage_accounts' }}</span>
             </span>
             <span class="ge-ps-meta">

@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import {
+  AppShell,
   Avatar,
   BootScreen,
   BrandLogo,
@@ -421,7 +422,68 @@ describe('BrandLogo & BootScreen', () => {
       },
     })
     expect(w.find('.custom-mark').exists()).toBe(true)
-    expect(slotProps).toEqual({ size: 40, variant: 'flask', animated: true })
+    expect(slotProps).toEqual({ size: 40, variant: 'flask', animated: true, playing: true })
+  })
+
+  it('plays one full animation cycle on hover / playTrigger / play() and returns cleanly to static', async () => {
+    vi.useFakeTimers()
+    try {
+      const w = mount(BrandLogo, { props: { variant: 'egg', playOnHover: true } })
+      expect(w.find('svg').classes()).not.toContain('ge-logo-once-egg')
+      await w.find('svg').trigger('mouseenter')
+      expect(w.find('svg').classes()).toContain('ge-logo-once-egg')
+      expect(w.find('svg').classes()).toContain('ge-brand-mark--animated')
+      expect(w.find('.pac-seal').exists()).toBe(true)
+      vi.advanceTimersByTime(1350)
+      await w.vm.$nextTick()
+      expect(w.find('svg').classes()).not.toContain('ge-logo-once-egg')
+      expect(w.findAll('mask')).toHaveLength(1)
+
+      const w2 = mount(BrandLogo, { props: { variant: 'flask', playTrigger: 0 } })
+      await w2.setProps({ playTrigger: 1 })
+      expect(w2.find('svg').classes()).toContain('ge-logo-once-flask')
+      vi.advanceTimersByTime(2000)
+      await w2.vm.$nextTick()
+      expect(w2.find('svg').classes()).not.toContain('ge-logo-once-flask')
+
+      w2.vm.play()
+      await w2.vm.$nextTick()
+      expect(w2.find('svg').classes()).toContain('ge-logo-once-flask')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('AppShell and PlatformSwitcherDialog trigger one-shot BrandLogo animation on hover', async () => {
+    vi.useFakeTimers()
+    try {
+      const shell = mount(AppShell, {
+        props: { appName: 'Workspace', logo: 'grid', navItems: [{ key: 'home', label: 'Home', icon: 'home' }] },
+      })
+      await shell.find('.ge-brand-btn').trigger('mouseenter')
+      expect(shell.find('.ge-brand-btn svg.ge-brand-mark').classes()).toContain('ge-logo-once-grid')
+
+      const sw = mount(PlatformSwitcherDialog, {
+        props: {
+          open: true,
+          platforms: [{ key: 'rd', name: 'RD', logo: 'flask', url: '#rd' }],
+          accountItem: { key: 'id', name: 'ID', logo: 'pass', url: '#id' },
+        },
+        attachTo: document.body,
+      })
+      const platBtn = document.body.querySelector('.ge-ps-list .ge-ps-card')
+      platBtn.dispatchEvent(new MouseEvent('mouseenter'))
+      await sw.vm.$nextTick()
+      expect(platBtn.querySelector('svg.ge-brand-mark')?.classList.contains('ge-logo-once-flask')).toBe(true)
+
+      const accBtn = document.body.querySelector('.ge-ps-account-card')
+      accBtn.dispatchEvent(new MouseEvent('mouseenter'))
+      await sw.vm.$nextTick()
+      expect(accBtn.querySelector('svg.ge-brand-mark')?.classList.contains('ge-logo-once-pass')).toBe(true)
+      sw.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('BootScreen defaults to animated=true, size=48 and allows disabling animation', () => {

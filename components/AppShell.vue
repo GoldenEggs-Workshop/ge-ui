@@ -175,6 +175,11 @@ function onSelectCrumb(item, event) {
   }
 }
 
+const brandPlay = ref(0)
+function triggerBrandLogo() {
+  brandPlay.value += 1
+}
+
 defineExpose({ stageEl: contentEl, contentEl })
 </script>
 
@@ -188,20 +193,21 @@ defineExpose({ stageEl: contentEl, contentEl })
           type="button"
           class="ge-brand-btn"
           :title="isCollapsed ? `${appName} · ${locale.shell.switchPlatform}` : locale.shell.switchPlatform"
+          @mouseenter="triggerBrandLogo"
           @click="emit('switch-platform')"
         >
           <span class="ge-slot-ico">
             <slot name="logo" :size="26">
-              <BrandLogo :variant="logo" :size="26" />
+              <BrandLogo :variant="logo" :size="26" :play-trigger="brandPlay" />
             </slot>
           </span>
           <span class="ge-brand-name">{{ appName }}</span>
           <span class="ms ge-brand-caret" aria-hidden="true">unfold_more</span>
         </button>
-        <div v-else class="ge-brand-static" :title="appName">
+        <div v-else class="ge-brand-static" :title="appName" @mouseenter="triggerBrandLogo">
           <span class="ge-slot-ico">
             <slot name="logo" :size="26">
-              <BrandLogo :variant="logo" :size="26" />
+              <BrandLogo :variant="logo" :size="26" :play-trigger="brandPlay" />
             </slot>
           </span>
           <span class="ge-brand-name">{{ appName }}</span>
@@ -307,10 +313,11 @@ defineExpose({ stageEl: contentEl, contentEl })
             type="button"
             class="ge-mobile-brand"
             :title="locale.shell.switchPlatform"
+            @mouseenter="triggerBrandLogo"
             @click="emit('switch-platform')"
           >
             <slot name="logo" :size="22">
-              <BrandLogo :variant="logo" :size="22" />
+              <BrandLogo :variant="logo" :size="22" :play-trigger="brandPlay" />
             </slot>
             <span class="ms ge-mobile-caret" aria-hidden="true">unfold_more</span>
           </button>
@@ -491,6 +498,7 @@ defineExpose({ stageEl: contentEl, contentEl })
   border: 1px solid transparent;
   background: transparent;
   color: var(--ge-fg);
+  --ge-logo-cutout: var(--ge-surface-lowest);
   display: flex;
   align-items: center;
   gap: 0;
@@ -504,6 +512,7 @@ defineExpose({ stageEl: contentEl, contentEl })
 }
 .ge-brand-btn:hover {
   background: var(--ge-hover);
+  --ge-logo-cutout: color-mix(in srgb, var(--ge-fg) 5%, var(--ge-surface-lowest));
 }
 .ge-brand-name {
   flex: 1;
