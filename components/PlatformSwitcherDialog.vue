@@ -175,7 +175,8 @@ onBeforeUnmount(() => {
             @click="onPick(accountItem, true)"
           >
             <span class="ge-ps-icon ge-ps-account-ico">
-              <span class="ms ge-ps-glyph">{{ accountItem.icon || 'manage_accounts' }}</span>
+              <BrandLogo v-if="accountItem.logo" :variant="accountItem.logo" :size="22" />
+              <span v-else class="ms ge-ps-glyph">{{ accountItem.icon || 'manage_accounts' }}</span>
             </span>
             <span class="ge-ps-meta">
               <span class="ge-ps-name-row">

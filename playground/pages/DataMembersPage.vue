@@ -277,10 +277,12 @@ const emptySlotsRows = [
 const collapseOpen = ref(false)
 const collapseRuleOpen = ref(true)
 
+const logoAnimated = ref(false)
 const LOGO_VARIANTS = [
-  { variant: 'grid', name: 'grid', desc: '四象限几何网格（默认）' },
-  { variant: 'pad', name: 'pad', desc: '几何控制器标识' },
-  { variant: 'egg', name: 'egg', desc: '双弧几何标识' },
+  { variant: 'grid', name: 'grid', desc: '四象限紧凑网格（默认）' },
+  { variant: 'pass', name: 'pass', desc: '双半切分通行证卡' },
+  { variant: 'flask', name: 'flask', desc: '横切刻度实验量瓶' },
+  { variant: 'egg', name: 'egg', desc: '经典几何交互标识' },
 ]
 const LOGO_SIZES = [20, 28, 40]
 
@@ -293,10 +295,12 @@ const codeCollapse = `<CollapsePanel v-model:open="open">
   </template>
 </CollapsePanel>`
 
-const codeLogo = `<!-- 内置 3 种纯几何变体：grid / pad / egg -->
-<BrandLogo variant="grid" :size="20" label="工作台" />
-<BrandLogo variant="pad" :size="28" label="协作空间" />
-<BrandLogo variant="egg" :size="40" label="创意工坊" />
+const codeLogo = `<!-- 内置 4 种纯几何变体：grid / pass / flask / egg（支持 animated 循环加载动效） -->
+<BrandLogo variant="grid" :size="24" label="工作台" />
+<BrandLogo variant="pass" :size="24" label="账号中心" />
+<BrandLogo variant="flask" :size="24" label="研发空间" />
+<BrandLogo variant="egg" :size="24" label="创意工坊" />
+<BrandLogo variant="flask" :size="48" animated label="加载中" />
 
 <!-- 通过默认插槽注入任意自定义 SVG 品牌标识 -->
 <BrandLogo :size="32" label="自定义品牌">
@@ -320,12 +324,14 @@ const collapseSlotsRows = [
 
 const logoPropsRows = [
   { name: 'size', type: 'number | string', default: '28', desc: 'SVG 宽高像素尺寸（正方形 1:1）。' },
-  { name: 'variant', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '内置 3 种几何图形变体，自动响应明暗主题。' },
+  { name: 'variant', type: "'grid' | 'pass' | 'flask' | 'egg'", default: "'grid'", desc: '内置 4 种 16px 切分几何标识变体（兼容旧值 pad → flask），自动响应明暗主题。' },
+  { name: 'animated', type: 'boolean', default: 'false', desc: '开启对应变体的纯 CSS+SVG 循环加载动效，自动遵循 prefers-reduced-motion。' },
+  { name: 'cutout', type: 'string', default: "''", desc: '可选覆盖 animated 态镂空底色（默认跟随 --ge-logo-cutout / --ge-bg）。' },
   { name: 'label', type: 'string', default: "''", desc: '无障碍标签；提供时设置 role="img" 与 aria-label，否则标记为 aria-hidden="true"。' },
 ]
 
 const logoSlotsRows = [
-  { name: 'default', desc: '替换内置 SVG 的自定义品牌图形插槽，作用域参数 { size, variant }。' },
+  { name: 'default', desc: '替换内置 SVG 的自定义品牌图形插槽，作用域参数 { size, variant, animated }。' },
 ]
 
 // ── 4. MemberTable ──────────────────────────────────────────────────────────
@@ -850,13 +856,23 @@ const compactListEventsRows = [
     </DemoBlock>
 
     <DemoBlock
-      title="BrandLogo 3 种几何标识变体与自定义 #default SVG 插槽"
-      description="v1.0.0 收口为 grid / pad / egg 三种领域无关几何标识，同时开放默认插槽便于外部项目无缝注入自定义品牌 SVG。"
+      title="BrandLogo 4 种几何标识变体、循环加载动效与 #default 插槽"
+      description="内置 grid / pass / flask / egg 四种领域无关 16px 几何切分标识，静态态使用真透明 SVG mask，开启 animated 后自动切换为 60fps 纯 CSS+SVG 循环加载动效。"
       :code="codeLogo"
       surface="subtle"
     >
+      <template #controls>
+        <Button
+          size="sm"
+          :variant="logoAnimated ? 'filled' : 'outlined'"
+          @click="logoAnimated = !logoAnimated"
+        >
+          {{ logoAnimated ? '循环加载动效：开启' : '循环加载动效：关闭' }}
+        </Button>
+      </template>
+
       <div class="doc-col">
-        <div class="doc-grid-3">
+        <div class="doc-grid-2">
           <div v-for="item in LOGO_VARIANTS" :key="item.variant" class="doc-preview-frame dm-logo-card">
             <div class="dm-logo-meta">
               <code class="dm-logo-key">{{ item.name }}</code>
@@ -865,7 +881,12 @@ const compactListEventsRows = [
             <div class="dm-logo-sizes">
               <div v-for="sz in LOGO_SIZES" :key="sz" class="dm-logo-cell">
                 <div class="dm-logo-stage">
-                  <BrandLogo :variant="item.variant" :size="sz" :label="`${item.name} ${sz}px`" />
+                  <BrandLogo
+                    :variant="item.variant"
+                    :size="sz"
+                    :animated="logoAnimated"
+                    :label="`${item.name} ${sz}px`"
+                  />
                 </div>
                 <span class="dm-logo-px ge-mono-num">{{ sz }}px</span>
               </div>

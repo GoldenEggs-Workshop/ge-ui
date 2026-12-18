@@ -3,6 +3,8 @@ import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import {
   Avatar,
+  BootScreen,
+  BrandLogo,
   Button,
   Checkbox,
   ConfigProvider,
@@ -11,6 +13,7 @@ import {
   FormField,
   Input,
   Pagination,
+  PlatformSwitcherDialog,
   SearchInput,
   Skeleton,
   Switch,
@@ -352,5 +355,100 @@ describe('ConfigProvider i18n reactivity', () => {
     expect(enBtns).toEqual(['Use server', 'Keep mine'])
     expect(wrapper.find('.ge-search-in').attributes('placeholder')).toBe('Search…')
     expect(wrapper.find('.ge-search-clear').attributes('aria-label')).toBe('Clear search')
+  })
+})
+
+describe('BrandLogo & BootScreen', () => {
+  it('renders all 4 geometric variants statically with transparent SVG masks and maps legacy pad -> flask', () => {
+    const grid = mount(BrandLogo, { props: { variant: 'grid', size: 24, label: 'Workspace' } })
+    const gridSvg = grid.find('svg.ge-brand-mark')
+    expect(gridSvg.attributes('width')).toBe('24')
+    expect(gridSvg.attributes('role')).toBe('img')
+    expect(gridSvg.attributes('aria-label')).toBe('Workspace')
+    expect(gridSvg.findAll('path')).toHaveLength(4)
+    expect(gridSvg.classes()).not.toContain('ge-brand-mark--animated')
+
+    const pass = mount(BrandLogo, { props: { variant: 'pass', size: 32 } })
+    expect(pass.find('svg').attributes('aria-hidden')).toBe('true')
+    expect(pass.findAll('mask')).toHaveLength(2)
+
+    const flask = mount(BrandLogo, { props: { variant: 'flask' } })
+    expect(flask.findAll('mask')).toHaveLength(1)
+    expect(flask.findAll('path.bl-indigo')).toHaveLength(1)
+
+    const padAlias = mount(BrandLogo, { props: { variant: 'pad' } })
+    expect(padAlias.findAll('path.bl-indigo')).toHaveLength(1)
+    expect(padAlias.findAll('mask')).toHaveLength(1)
+
+    const egg = mount(BrandLogo, { props: { variant: 'egg' } })
+    expect(egg.findAll('mask')).toHaveLength(1)
+    expect(egg.findAll('path.bl-gold')).toHaveLength(1)
+  })
+
+  it('renders looping SVG+CSS loader structures when animated=true and respects cutout override', () => {
+    const cases = [
+      { variant: 'grid', cls: 'ge-logo-anim-grid', inner: '.oa-rotor' },
+      { variant: 'pass', cls: 'ge-logo-anim-pass', inner: '.id-half-l' },
+      { variant: 'flask', cls: 'ge-logo-anim-flask', inner: '.rd-grav-plane' },
+      { variant: 'egg', cls: 'ge-logo-anim-egg', inner: '.pac-seal' },
+    ]
+    for (const c of cases) {
+      const w = mount(BrandLogo, { props: { variant: c.variant, animated: true, cutout: '#141413' } })
+      const svg = w.find('svg.ge-brand-mark')
+      expect(svg.classes()).toContain('ge-brand-mark--animated')
+      expect(svg.classes()).toContain(c.cls)
+      expect(svg.find(c.inner).exists()).toBe(true)
+      expect(svg.attributes('style')).toContain('--ge-logo-cutout: #141413')
+    }
+
+    const eggAnim = mount(BrandLogo, { props: { variant: 'egg', animated: true } })
+    expect(eggAnim.find('.egg-track-1').exists()).toBe(true)
+    expect(eggAnim.find('.egg-track-2').exists()).toBe(true)
+
+    const flaskAnim = mount(BrandLogo, { props: { variant: 'flask', animated: true } })
+    expect(flaskAnim.find('clipPath').exists()).toBe(true)
+  })
+
+  it('passes size, variant, and animated to #default slot', () => {
+    let slotProps = null
+    const w = mount(BrandLogo, {
+      props: { variant: 'pad', size: 40, animated: true },
+      slots: {
+        default: (p) => {
+          slotProps = p
+          return h('span', { class: 'custom-mark' }, 'custom')
+        },
+      },
+    })
+    expect(w.find('.custom-mark').exists()).toBe(true)
+    expect(slotProps).toEqual({ size: 40, variant: 'flask', animated: true })
+  })
+
+  it('BootScreen defaults to animated=true, size=48 and allows disabling animation', () => {
+    const def = mount(BootScreen, { props: { logo: 'flask', label: 'Loading workspace…' } })
+    expect(def.find('.ge-boot-label').text()).toBe('Loading workspace…')
+    const svg = def.find('svg.ge-brand-mark')
+    expect(svg.attributes('width')).toBe('48')
+    expect(svg.classes()).toContain('ge-brand-mark--animated')
+    expect(svg.classes()).toContain('ge-logo-anim-flask')
+
+    const stat = mount(BootScreen, { props: { logo: 'pass', animated: false, size: 36 } })
+    const staticSvg = stat.find('svg.ge-brand-mark')
+    expect(staticSvg.attributes('width')).toBe('36')
+    expect(staticSvg.classes()).not.toContain('ge-brand-mark--animated')
+  })
+
+  it('PlatformSwitcherDialog renders BrandLogo on accountItem when logo is provided', () => {
+    const w = mount(PlatformSwitcherDialog, {
+      props: {
+        open: true,
+        platforms: [{ key: 'a', name: 'Workspace', logo: 'grid', url: '#a' }],
+        accountItem: { key: 'id', name: 'Account', logo: 'pass', url: '#id' },
+      },
+      attachTo: document.body,
+    })
+    const accountIco = document.body.querySelector('.ge-ps-account-ico')
+    expect(accountIco?.querySelector('svg.ge-brand-mark')).not.toBeNull()
+    w.unmount()
   })
 })

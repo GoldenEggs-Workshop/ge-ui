@@ -31,7 +31,8 @@ const loginLogo = ref('grid')
 
 const LOGO_TABS = [
   { value: 'grid', label: 'grid' },
-  { value: 'pad', label: 'pad' },
+  { value: 'pass', label: 'pass' },
+  { value: 'flask', label: 'flask' },
   { value: 'egg', label: 'egg' },
 ]
 
@@ -72,7 +73,7 @@ const codeLoginScreen = `<LoginScreen
 />`
 
 const codeAccessDenied = `<AccessDeniedScreen
-  logo="pad"
+  logo="flask"
   title="暂无「星辰研发站」访问权限"
   message="当前账号尚未开通该工作区权限，你可以切换到已授权平台，或前往账号中心查看权限状态。"
   :user="{ name: '林然' }"
@@ -84,7 +85,7 @@ const codeAccessDenied = `<AccessDeniedScreen
 />`
 
 const loginPropsRows = [
-  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体（亦支持 #logo 插槽完全替换）。' },
+  { name: 'logo', type: "'grid' | 'pass' | 'flask' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体（亦支持 #logo 插槽完全替换）。' },
   { name: 'title', type: 'string', default: '必填', desc: '登录卡片主标题（平台名称）。' },
   { name: 'subtitle', type: 'string', default: "''", desc: '辅助说明文案。' },
   { name: 'actionLabel', type: 'string', default: 'locale.login.actionLabel', desc: '主登录按钮文案（留空自动随 ConfigProvider 切换「立即登录 / Sign in」）。' },
@@ -103,7 +104,7 @@ const loginSlotsRows = [
 ]
 
 const denyPropsRows = [
-  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体（亦支持 #logo 插槽）。' },
+  { name: 'logo', type: "'grid' | 'pass' | 'flask' | 'egg'", default: "'grid'", desc: '顶部 BrandLogo 图形变体（亦支持 #logo 插槽）。' },
   { name: 'title / message', type: 'string', default: 'locale.accessDenied.*', desc: '受限页主标题与引导说明（留空自动随语言包切换）。' },
   { name: 'user', type: '{ name, avatar? } | null', default: 'null', desc: '当前已登录用户信息胶囊（内置 Avatar），帮助确认是否切错账号。' },
   { name: 'platforms', type: 'Array<{ key, name, url, desc?, logo?, icon? }>', default: '[]', desc: '可跳转的已授权平台快捷卡片列表。' },
@@ -409,7 +410,7 @@ const notifComposableRows = [
     >
       <div class="ac-auth-stage ac-deny-stage" @click="onDenyStageClick">
         <AccessDeniedScreen
-          logo="pad"
+          logo="flask"
           title="暂无「星辰研发站」访问权限"
           message="当前账号尚未开通该工作区权限，你可以切换到已授权平台，或前往账号中心查看权限状态。"
           :user="{ name: '林然' }"
@@ -504,7 +505,7 @@ const notifComposableRows = [
       <div class="doc-col">
         <header class="ac-mock-topbar ac-topbar-card">
           <div class="ac-mock-brand">
-            <BrandLogo variant="pad" :size="20" />
+            <BrandLogo variant="flask" :size="20" />
             <strong>星辰协作空间</strong>
           </div>
           <div class="ac-mock-right">

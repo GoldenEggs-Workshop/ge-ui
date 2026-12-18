@@ -190,7 +190,7 @@ const appShellCode = `<AppShell
 
 const appShellPropsRows = [
   { name: 'appName', type: 'string', default: '必填', desc: '应用名称，展示在侧栏顶部与面包屑首段。' },
-  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '传给内置 BrandLogo 的几何标识变体（亦可通过 #logo 插槽完全替换）。' },
+  { name: 'logo', type: "'grid' | 'pass' | 'flask' | 'egg'", default: "'grid'", desc: '传给内置 BrandLogo 的几何标识变体（亦可通过 #logo 插槽完全替换）。' },
   { name: 'title', type: 'string', default: "''", desc: '未传入 breadcrumbs 时的单级页面标题。' },
   { name: 'breadcrumbs', type: 'Array<ShellBreadcrumbItem | string> | null', default: 'null', desc: '多级面包屑数组；末项为当前页，前序含 href/key/onClick 时可点击。' },
   { name: 'homeHref', type: 'string', default: "''", desc: '顶栏应用名称回主页链接；未传时回退至首条主导航 href。' },
@@ -604,15 +604,17 @@ const transTabItems = [
 const bootLogo = ref('grid')
 const bootLogoItems = [
   { value: 'grid', label: 'grid' },
-  { value: 'pad', label: 'pad' },
+  { value: 'pass', label: 'pass' },
+  { value: 'flask', label: 'flask' },
   { value: 'egg', label: 'egg' },
 ]
-const bootSize = ref(36)
+const bootSize = ref(48)
 const bootSizeItems = [
-  { value: 28, label: '28px' },
   { value: 36, label: '36px' },
   { value: 48, label: '48px' },
+  { value: 64, label: '64px' },
 ]
+const bootAnimated = ref(true)
 const bootLabel = ref('')
 
 const pageTransitionCode = `<PageTransition>
@@ -624,7 +626,8 @@ const pageTransitionCode = `<PageTransition>
 
 const bootScreenCode = `<BootScreen
   logo="grid"
-  :size="36"
+  :size="48"
+  animated
   label="正在初始化工作区数据…"
 />`
 
@@ -633,13 +636,14 @@ const pageTransitionSlotsRows = [
 ]
 
 const bootScreenPropsRows = [
-  { name: 'logo', type: "'grid' | 'pad' | 'egg'", default: "'grid'", desc: '居中展示的 BrandLogo 变体（亦支持 #logo 自定义插槽）。' },
+  { name: 'logo', type: "'grid' | 'pass' | 'flask' | 'egg'", default: "'grid'", desc: '居中展示的 BrandLogo 变体（亦支持 #logo 自定义插槽）。' },
   { name: 'label', type: 'string', default: 'locale.common.loading', desc: 'Logo 下方的状态提示文本（位于 role="status" 区域内，留空跟随语言包）。' },
-  { name: 'size', type: 'number', default: '36', desc: 'BrandLogo 像素尺寸。' },
+  { name: 'size', type: 'number', default: '48', desc: 'BrandLogo 像素尺寸。' },
+  { name: 'animated', type: 'boolean', default: 'true', desc: '是否启用内置 BrandLogo 循环加载动效。' },
 ]
 
 const bootScreenSlotsRows = [
-  { name: 'logo', desc: '自定义启动图标内容，作用域参数 { size }。' },
+  { name: 'logo', desc: '自定义启动图标内容，作用域参数 { size, animated }。' },
 ]
 
 watch(
@@ -1246,11 +1250,14 @@ onBeforeUnmount(() => {
       <template #controls>
         <SegmentedTabs v-model="bootLogo" size="sm" label="logo" :items="bootLogoItems" />
         <SegmentedTabs v-model="bootSize" size="sm" label="size" :items="bootSizeItems" />
+        <Button size="sm" :variant="bootAnimated ? 'filled' : 'outlined'" @click="bootAnimated = !bootAnimated">
+          {{ bootAnimated ? '动效开' : '动效关' }}
+        </Button>
       </template>
 
       <div class="doc-col">
         <div class="boot-stage">
-          <BootScreen :logo="bootLogo" :size="bootSize" :label="bootLabel" />
+          <BootScreen :logo="bootLogo" :size="bootSize" :animated="bootAnimated" :label="bootLabel" />
         </div>
         <label class="ge-field boot-label-field">
           <span class="ge-label">自定义加载提示文案（留空则使用语言包默认值）</span>

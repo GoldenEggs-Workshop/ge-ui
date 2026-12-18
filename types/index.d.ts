@@ -3,7 +3,7 @@ import type { ComputedRef, DefineComponent, Directive, InjectionKey, Plugin, Ref
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'error'
 export type BadgeTone = Tone | 'accent'
 export type Size = 'xs' | 'sm' | 'md' | 'lg'
-export type LogoVariant = 'grid' | 'pad' | 'egg'
+export type LogoVariant = 'grid' | 'pass' | 'flask' | 'egg' | 'pad'
 export type Placement = 'top' | 'bottom' | 'left' | 'right'
 export type Align = 'start' | 'center' | 'end'
 
@@ -463,10 +463,12 @@ export const BrandLogo: GeComp<
   {
     size?: number | string
     variant?: LogoVariant
+    animated?: boolean
+    cutout?: string
     label?: string
   },
   Record<string, never>,
-  { default?: () => any }
+  { default?: (scope: { size: number | string; variant: 'grid' | 'pass' | 'flask' | 'egg'; animated: boolean }) => any }
 >
 
 export const Switch: GeComp<
@@ -711,9 +713,9 @@ export const CollapsePanel: GeComp<
 export const PageTransition: GeComp<Record<string, never>, Record<string, never>, { default?: () => any }>
 
 export const BootScreen: GeComp<
-  { logo?: LogoVariant; label?: string; size?: number },
+  { logo?: LogoVariant; label?: string; size?: number; animated?: boolean },
   Record<string, never>,
-  { logo?: () => any }
+  { logo?: (scope: { size: number; animated: boolean }) => any }
 >
 
 // --- Overlays, Menus & Feedback ---

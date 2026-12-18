@@ -162,7 +162,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 | `Skeleton` | 骨架屏占位 | `variant` (`text\|rect\|pill\|circle`), `width`, `height`, `lines`, `animated` |
 | `ConfigProvider` | 全局国际化与主题上下文 | `locale` (`'zh-CN'\|'en-US'\|Partial<LocaleConfig>`), `theme` (`''\|'light'\|'dark'`) |
 | `StatusBadge` | 语义状态徽标 | `label`, `tone` (`neutral\|success\|warning\|error\|info\|accent`), `dot`, `size` (`sm\|md`) |
-| `BrandLogo` | 几何 SVG 品牌标识 | `size`, `variant` (`grid\|pad\|egg`), `label`; Slot: `#default` 自定义 SVG |
+| `BrandLogo` | 几何 SVG 品牌标识与循环加载动效 | `size`, `variant` (`grid\|pass\|flask\|egg`), `animated`, `cutout`, `label`; Slot: `#default` 自定义 SVG |
 | `Switch` | 无障碍 `role="switch"` 开关 | `modelValue`, `label`, `description`, `stateText`, `onText`, `offText`, `size` (`md\|sm`), `disabled` |
 
 ### 表单选择器与筛选（6）
@@ -180,7 +180,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 
 | 组件 | 用途 | 核心 Props / 特性 |
 |---|---|---|
-| `AppShell` | 统一应用壳层（折叠侧栏 + 面包屑顶栏 + 移动底栏） | `appName`, `logo` (`grid\|pad\|egg`), `breadcrumbs`, `navItems`, `footerItems`, `activeKey`, `primaryAction`, `user`, `showSearch`, `v-model:collapsed` |
+| `AppShell` | 统一应用壳层（折叠侧栏 + 面包屑顶栏 + 移动底栏） | `appName`, `logo` (`grid\|pass\|flask\|egg`), `breadcrumbs`, `navItems`, `footerItems`, `activeKey`, `primaryAction`, `user`, `showSearch`, `v-model:collapsed` |
 | `PageHeader` | 统一页面标题栏 | `title`, `subtitle`, `backLabel`; `@back`; Slots: `#title`, `#subtitle`, `#meta`, `#actions` |
 | `BackBar` | 轻量顶部返回条 | `label`, `href`; `@back`; Slot: `#extra` |
 | `SegmentedTabs` | 分段选项卡（WAI-ARIA 方向键导航） | `modelValue`, `items`, `label`, `size` (`md\|sm`), `scrollable` |
@@ -189,7 +189,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 | `SettingsLayout` | 全宽左分割线设置布局（含移动端钻入） | `sections`（支持 `dirty` / `conflict` / `danger`）, `v-model`, `v-model:mobileDetail`, `navWidth` |
 | `CollapsePanel` | CSS Grid 0fr→1fr 平滑折叠容器 | `v-model:open`; Slot: `#default="{ open, toggle, setOpen }"`（折叠态自动注入 `inert`） |
 | `PageTransition` | 零闪烁仅入场切页动效 | Slot: `default`（自动响应 `prefers-reduced-motion`） |
-| `BootScreen` | 全屏冷启动加载页 | `logo` (`grid\|pad\|egg`), `label`, `size`; Slot: `#logo` |
+| `BootScreen` | 全屏冷启动加载页 | `logo` (`grid\|pass\|flask\|egg`), `label`, `size` (`48`), `animated` (`true`); Slot: `#logo` |
 
 ### 弹窗、浮层与反馈（11）
 

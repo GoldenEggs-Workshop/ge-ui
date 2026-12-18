@@ -354,7 +354,7 @@ export const DOC_GROUPS = [
       {
         id: 'collapse-logo',
         title: 'CollapsePanel & BrandLogo',
-        subtitle: '支持 v-model:open 的平滑折叠容器与 grid / pad / egg 几何品牌标识',
+        subtitle: '支持 v-model:open 的平滑折叠容器与 grid / pass / flask / egg 几何标识及循环加载动效',
         page: 'data',
         icon: 'expand_more',
         importNames: ['CollapsePanel', 'BrandLogo'],
