@@ -434,7 +434,7 @@ describe('BrandLogo & BootScreen', () => {
       expect(w.find('svg').classes()).toContain('ge-logo-once-egg')
       expect(w.find('svg').classes()).toContain('ge-brand-mark--animated')
       expect(w.find('.pac-seal').exists()).toBe(true)
-      vi.advanceTimersByTime(1350)
+      vi.advanceTimersByTime(2600)
       await w.vm.$nextTick()
       expect(w.find('svg').classes()).not.toContain('ge-logo-once-egg')
       expect(w.findAll('mask')).toHaveLength(1)
@@ -442,7 +442,7 @@ describe('BrandLogo & BootScreen', () => {
       const w2 = mount(BrandLogo, { props: { variant: 'flask', playTrigger: 0 } })
       await w2.setProps({ playTrigger: 1 })
       expect(w2.find('svg').classes()).toContain('ge-logo-once-flask')
-      vi.advanceTimersByTime(2000)
+      vi.advanceTimersByTime(3300)
       await w2.vm.$nextTick()
       expect(w2.find('svg').classes()).not.toContain('ge-logo-once-flask')
 

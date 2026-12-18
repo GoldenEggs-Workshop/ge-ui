@@ -1,6 +1,6 @@
 {
   "name": "@goldeneggs/ui",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Lightweight Material Design 3 monochrome UI library, CSS @layer design tokens, i18n ConfigProvider, client utilities, and self-hosted icon subset scripts for Vue 3.",
   "license": "MIT",
   "homepage": "https://goldeneggs-workshop.github.io/ge-ui/",

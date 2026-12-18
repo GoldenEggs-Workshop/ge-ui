@@ -19,10 +19,10 @@ const flaskClipId = `ge-logo-flask-c-${uid}`
 const eggMaskId = `ge-logo-egg-m-${uid}`
 
 const ONCE_DURATION_MS = {
-  grid: 2050,
-  pass: 1550,
-  flask: 1950,
-  egg: 1300,
+  grid: 3260,
+  pass: 3140,
+  flask: 3260,
+  egg: 2560,
 }
 
 const kind = computed(() => {
@@ -365,11 +365,11 @@ function onMouseEnter() {
 .ge-logo-anim-grid .q-bl { animation: geLogoGridBL 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 .ge-logo-anim-grid .q-br { animation: geLogoGridBR 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 
-.ge-logo-once-grid .oa-rotor { animation: geLogoGridRotor 2s linear 1 forwards; }
-.ge-logo-once-grid .q-tl { animation: geLogoGridTL 0.5s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
-.ge-logo-once-grid .q-tr { animation: geLogoGridTR 0.5s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
-.ge-logo-once-grid .q-bl { animation: geLogoGridBL 0.5s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
-.ge-logo-once-grid .q-br { animation: geLogoGridBR 0.5s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
+.ge-logo-once-grid .oa-rotor { animation: geLogoGridRotor 3.2s linear 1 forwards; }
+.ge-logo-once-grid .q-tl { animation: geLogoGridTL 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
+.ge-logo-once-grid .q-tr { animation: geLogoGridTR 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
+.ge-logo-once-grid .q-bl { animation: geLogoGridBL 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
+.ge-logo-once-grid .q-br { animation: geLogoGridBR 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
 
 @keyframes geLogoGridRotor {
   0%, 4% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.55, 0.02, 0.2, 1); }
@@ -414,10 +414,10 @@ function onMouseEnter() {
 .ge-logo-anim-pass .id-bar-1 { animation: geLogoPassBar 1.8s ease-out infinite; }
 .ge-logo-anim-pass .id-bar-2 { animation: geLogoPassBar 1.8s ease-out infinite 0.08s; }
 
-.ge-logo-once-pass .id-half-l { animation: geLogoPassOnceL 1.5s cubic-bezier(0.45, 0, 0.2, 1) 1 forwards; }
-.ge-logo-once-pass .id-half-r { animation: geLogoPassOnceR 1.5s cubic-bezier(0.45, 0, 0.2, 1) 1 forwards; }
-.ge-logo-once-pass .id-bar-1 { animation: geLogoPassOnceBar 1.42s ease-out 1 forwards; }
-.ge-logo-once-pass .id-bar-2 { animation: geLogoPassOnceBar 1.42s ease-out 0.07s 1 forwards; }
+.ge-logo-once-pass .id-half-l { animation: geLogoPassOnceL 1.5s cubic-bezier(0.45, 0, 0.2, 1) 2 forwards; }
+.ge-logo-once-pass .id-half-r { animation: geLogoPassOnceR 1.5s cubic-bezier(0.45, 0, 0.2, 1) 2 forwards; }
+.ge-logo-once-pass .id-bar-1 { animation: geLogoPassOnceBar 1.5s ease-out 2 forwards; }
+.ge-logo-once-pass .id-bar-2 { animation: geLogoPassOnceBar 1.5s ease-out 0.08s 2 forwards; }
 
 @keyframes geLogoPassL {
   0%, 10% { transform: translate(0px, 0px); }
@@ -461,8 +461,8 @@ function onMouseEnter() {
   animation-delay: -2.22s;
 }
 
-.ge-logo-once-flask .rd-glass-tilt { animation: geLogoFlaskOnceGlass 1.9s linear 1 forwards; }
-.ge-logo-once-flask .rd-grav-plane { animation: geLogoFlaskOnceGrav 1.9s linear 1 forwards; }
+.ge-logo-once-flask .rd-glass-tilt { animation: geLogoFlaskOnceGlass 3.2s linear 1 forwards; }
+.ge-logo-once-flask .rd-grav-plane { animation: geLogoFlaskOnceGrav 3.2s linear 1 forwards; }
 
 @keyframes geLogoFlaskGlass {
   0%, 100% { transform: rotate(-10deg); }
@@ -474,14 +474,18 @@ function onMouseEnter() {
 }
 @keyframes geLogoFlaskOnceGlass {
   0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  26% { transform: rotate(-10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  74% { transform: rotate(10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  13% { transform: rotate(-10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  38% { transform: rotate(10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  63% { transform: rotate(-10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  87% { transform: rotate(10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
   100% { transform: rotate(0deg); }
 }
 @keyframes geLogoFlaskOnceGrav {
   0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  32% { transform: rotate(11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  80% { transform: rotate(-11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  16.5% { transform: rotate(11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  41.5% { transform: rotate(-11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  66.5% { transform: rotate(11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  90.5% { transform: rotate(-11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
   100% { transform: rotate(0deg); }
 }
 
@@ -497,16 +501,16 @@ function onMouseEnter() {
 .ge-logo-anim-egg .egg-appear-1 { animation: geLogoEggAppear 2.5s linear infinite -0.7s; }
 .ge-logo-anim-egg .egg-appear-2 { animation: geLogoEggAppear 2.5s linear infinite -1.95s; }
 
-.ge-logo-once-egg .pac-top { animation: geLogoEggOnceTop 1.25s linear 1 forwards; }
-.ge-logo-once-egg .pac-bot { animation: geLogoEggOnceBot 1.25s linear 1 forwards; }
-.ge-logo-once-egg .pac-seal { animation: geLogoEggOnceSeal 1.25s step-end 1 forwards; }
-.ge-logo-once-egg .pac-eye-orbit { animation: geLogoEggOnceEyeOrb 1.25s linear 1 forwards; }
-.ge-logo-once-egg .pac-eye { animation: geLogoEggOnceEyeSq 1.25s ease-in-out 1 forwards; }
-.ge-logo-once-egg .pac-wrap { animation: geLogoEggOnceGulp 1.25s ease-in-out 1 forwards; }
-.ge-logo-once-egg .egg-track-1 { animation: geLogoEggOnceEatTrack 1.25s linear 1 forwards; }
-.ge-logo-once-egg .egg-appear-1 { animation: geLogoEggOnceEatAppear 1.25s linear 1 forwards; }
-.ge-logo-once-egg .egg-track-2 { animation: geLogoEggOnceSpawnTrack 1.25s linear 1 forwards; }
-.ge-logo-once-egg .egg-appear-2 { animation: geLogoEggOnceSpawnAppear 1.25s linear 1 forwards; }
+.ge-logo-once-egg .pac-top { animation: geLogoEggOnceTop 1.25s linear 2 forwards; }
+.ge-logo-once-egg .pac-bot { animation: geLogoEggOnceBot 1.25s linear 2 forwards; }
+.ge-logo-once-egg .pac-seal { animation: geLogoEggOnceSeal 1.25s step-end 2 forwards; }
+.ge-logo-once-egg .pac-eye-orbit { animation: geLogoEggOnceEyeOrb 1.25s linear 2 forwards; }
+.ge-logo-once-egg .pac-eye { animation: geLogoEggOnceEyeSq 1.25s ease-in-out 2 forwards; }
+.ge-logo-once-egg .pac-wrap { animation: geLogoEggOnceGulp 1.25s ease-in-out 2 forwards; }
+.ge-logo-once-egg .egg-track-1 { animation: geLogoEggOnceEatTrack 1.25s linear 2 forwards; }
+.ge-logo-once-egg .egg-appear-1 { animation: geLogoEggOnceEatAppear 1.25s linear 2 forwards; }
+.ge-logo-once-egg .egg-track-2 { animation: geLogoEggOnceSpawnTrack 1.25s linear 2 forwards; }
+.ge-logo-once-egg .egg-appear-2 { animation: geLogoEggOnceSpawnAppear 1.25s linear 2 forwards; }
 
 @keyframes geLogoEggTop {
   0% { transform: rotate(-44deg); animation-timing-function: cubic-bezier(0.6, 0, 0.18, 1); }
