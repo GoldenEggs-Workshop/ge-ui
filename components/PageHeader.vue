@@ -30,12 +30,16 @@ const emit = defineEmits(['back'])
 </template>
 
 <style scoped>
+@layer ge.base {
+  .ge-page-head {
+    margin-bottom: 18px;
+  }
+}
 .ge-page-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
   flex-wrap: wrap;
 }
 .ge-ph-left {

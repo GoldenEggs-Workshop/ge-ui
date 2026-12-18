@@ -21,15 +21,21 @@ defineProps({
 </template>
 
 <style scoped>
+@layer ge.base {
+  .ge-fbar {
+    margin-bottom: 14px;
+  }
+  .ge-fbar.compact {
+    margin-bottom: 10px;
+  }
+}
 .ge-fbar {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 14px;
 }
 .ge-fbar.compact {
   gap: 8px;
-  margin-bottom: 10px;
 }
 .ge-fbar-row {
   display: flex;

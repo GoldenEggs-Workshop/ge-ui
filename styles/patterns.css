@@ -539,6 +539,19 @@
     }
   }
 
+  /* Page stack overrides default component bottom margins regardless of async chunk order */
+  .ge-page-stack > .ge-page-head,
+  .ge-page-stack > header.ge-page-head,
+  .ge-page-stack > div.ge-fbar,
+  .ge-page-stack .ge-fbar,
+  .ge-page-stack .ge-fbar.compact {
+    margin-bottom: 0;
+  }
+  .ge-page-stack > .ge-utabs-bar,
+  .ge-page-stack > nav.ge-utabs {
+    margin-bottom: -6px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ge-focus-pulse {
       animation: none;

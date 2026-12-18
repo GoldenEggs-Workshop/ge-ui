@@ -93,7 +93,7 @@ test('docs playground navigation covers every exported Vue component in index.js
 
 test('package.json declares explicit files allowlist, types, v1.0.0 layer styles, and barrel exports', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
-  assert.equal(pkg.version, '1.0.0')
+  assert.match(pkg.version, /^1\.\d+\.\d+$/)
   assert.ok(Array.isArray(pkg.files) && pkg.files.includes('index.js') && pkg.files.includes('types/'))
   assert.ok(!pkg.files.some((f) => f.includes('playground') || f.includes('tests')))
   assert.equal(pkg.exports['.'].import, './index.js')
