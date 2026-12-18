@@ -326,14 +326,12 @@ const logoPropsRows = [
   { name: 'size', type: 'number | string', default: '28', desc: 'SVG 宽高像素尺寸（正方形 1:1）。' },
   { name: 'variant', type: "'grid' | 'pass' | 'flask' | 'egg'", default: "'grid'", desc: '内置 4 种 16px 切分几何标识变体（兼容旧值 pad → flask），自动响应明暗主题。' },
   { name: 'animated', type: 'boolean', default: 'false', desc: '开启对应变体的纯 CSS+SVG 循环加载动效，自动遵循 prefers-reduced-motion。' },
-  { name: 'playOnHover', type: 'boolean', default: 'false', desc: '鼠标悬停图标时完整播放一次微动效并平滑回到静态帧（不中断、不跳帧）。' },
-  { name: 'playTrigger', type: 'number', default: '0', desc: '外部容器悬停时递增该计数即可触发一次完整播放（亦支持 ref.play()）。' },
-  { name: 'cutout', type: 'string', default: "''", desc: '可选覆盖动效态镂空底色（默认跟随 --ge-logo-cutout / --ge-bg）。' },
+  { name: 'cutout', type: 'string', default: "''", desc: '可选覆盖 animated 态镂空底色（默认跟随 --ge-logo-cutout / --ge-bg）。' },
   { name: 'label', type: 'string', default: "''", desc: '无障碍标签；提供时设置 role="img" 与 aria-label，否则标记为 aria-hidden="true"。' },
 ]
 
 const logoSlotsRows = [
-  { name: 'default', desc: '替换内置 SVG 的自定义品牌图形插槽，作用域参数 { size, variant, animated, playing }。' },
+  { name: 'default', desc: '替换内置 SVG 的自定义品牌图形插槽，作用域参数 { size, variant, animated }。' },
 ]
 
 // ── 4. MemberTable ──────────────────────────────────────────────────────────
@@ -887,7 +885,6 @@ const compactListEventsRows = [
                     :variant="item.variant"
                     :size="sz"
                     :animated="logoAnimated"
-                    play-on-hover
                     :label="`${item.name} ${sz}px`"
                   />
                 </div>

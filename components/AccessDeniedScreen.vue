@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import Avatar from './Avatar.vue'
 import BrandLogo from './BrandLogo.vue'
 import { useLocale } from '../utils/locale.js'
@@ -25,11 +25,6 @@ const resolvedMessage = computed(() =>
 )
 const resolvedAccountLabel = computed(() => props.accountLabel || locale.value.accessDenied.accountLabel)
 const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.accessDenied.logoutLabel)
-
-const logoPlay = ref({})
-function triggerCardLogo(key) {
-  logoPlay.value = { ...logoPlay.value, [key]: (logoPlay.value[key] || 0) + 1 }
-}
 </script>
 
 <template>
@@ -38,7 +33,7 @@ function triggerCardLogo(key) {
       <div class="ge-deny-head">
         <div class="ge-deny-mark">
           <slot name="logo" :size="34">
-            <BrandLogo :variant="logo" :size="34" play-on-hover />
+            <BrandLogo :variant="logo" :size="34" />
           </slot>
         </div>
         <h1 class="ge-deny-title">{{ resolvedTitle }}</h1>
@@ -56,11 +51,10 @@ function triggerCardLogo(key) {
           :key="item.key"
           :href="item.url"
           class="ge-deny-plat"
-          @mouseenter="triggerCardLogo(item.key)"
           @click="emit('select-platform', item)"
         >
           <span class="ge-deny-plat-ico">
-            <BrandLogo v-if="item.logo" :variant="item.logo" :size="22" :play-trigger="logoPlay[item.key] || 0" />
+            <BrandLogo v-if="item.logo" :variant="item.logo" :size="22" />
             <span v-else class="ms">{{ item.icon || 'workspaces' }}</span>
           </span>
           <span class="ge-deny-plat-meta">
@@ -124,7 +118,6 @@ function triggerCardLogo(key) {
   height: 52px;
   border-radius: var(--ge-radius-lg);
   background: var(--ge-surface);
-  --ge-logo-cutout: var(--ge-surface);
   border: 1px solid var(--ge-border);
   display: inline-flex;
   align-items: center;

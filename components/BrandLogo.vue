@@ -1,12 +1,10 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, useId } from 'vue'
 
 const props = defineProps({
   size: { type: [Number, String], default: 28 },
   variant: { type: String, default: 'grid' }, // 'grid' | 'pass' | 'flask' | 'egg' ('pad' alias -> 'flask')
   animated: { type: Boolean, default: false },
-  playOnHover: { type: Boolean, default: false },
-  playTrigger: { type: Number, default: 0 },
   cutout: { type: String, default: '' },
   label: { type: String, default: '' },
 })
@@ -18,13 +16,6 @@ const flaskMaskId = `ge-logo-flask-m-${uid}`
 const flaskClipId = `ge-logo-flask-c-${uid}`
 const eggMaskId = `ge-logo-egg-m-${uid}`
 
-const ONCE_DURATION_MS = {
-  grid: 3260,
-  pass: 3140,
-  flask: 3260,
-  egg: 2560,
-}
-
 const kind = computed(() => {
   if (props.variant === 'pass') return 'pass'
   if (props.variant === 'flask' || props.variant === 'pad') return 'flask'
@@ -32,68 +23,16 @@ const kind = computed(() => {
   return 'grid'
 })
 
-const playingOnce = ref(false)
-let onceTimer = null
-
-function prefersReducedMotion() {
-  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
-}
-
-function play() {
-  if (props.animated || playingOnce.value || prefersReducedMotion()) return
-  playingOnce.value = true
-  clearTimeout(onceTimer)
-  onceTimer = setTimeout(() => {
-    playingOnce.value = false
-    onceTimer = null
-  }, ONCE_DURATION_MS[kind.value] || 1800)
-}
-
-watch(
-  () => props.playTrigger,
-  (val, prev) => {
-    if (val > 0 && val !== prev) play()
-  },
-)
-
-watch(
-  () => props.animated,
-  (val) => {
-    if (val && playingOnce.value) {
-      clearTimeout(onceTimer)
-      onceTimer = null
-      playingOnce.value = false
-    }
-  },
-)
-
-onBeforeUnmount(() => {
-  clearTimeout(onceTimer)
-  onceTimer = null
-})
-
-defineExpose({ play })
-
-const isMotion = computed(() => props.animated || playingOnce.value)
-const isOnce = computed(() => !props.animated && playingOnce.value)
 const svgStyle = computed(() => (props.cutout ? { '--ge-logo-cutout': props.cutout } : undefined))
-
-function onMouseEnter() {
-  if (props.playOnHover) play()
-}
 </script>
 
 <template>
-  <slot :size="size" :variant="kind" :animated="animated" :playing="isMotion">
-    <!-- 1. PASS: 16px vertical split pass card (static mask / ID-B1 loop or one-shot) -->
+  <slot :size="size" :variant="kind" :animated="animated">
+    <!-- 1. PASS: 16px vertical split pass card (static mask / ID-B1 large animated) -->
     <svg
       v-if="kind === 'pass'"
       class="ge-brand-mark"
-      :class="{
-        'ge-brand-mark--animated': isMotion,
-        'ge-logo-anim-pass': animated,
-        'ge-logo-once-pass': isOnce,
-      }"
+      :class="{ 'ge-brand-mark--animated ge-logo-anim-pass': animated }"
       :style="svgStyle"
       :width="size"
       :height="size"
@@ -102,9 +41,8 @@ function onMouseEnter() {
       :role="label ? 'img' : undefined"
       :aria-label="label || undefined"
       :aria-hidden="label ? undefined : 'true'"
-      @mouseenter="onMouseEnter"
     >
-      <template v-if="isMotion">
+      <template v-if="animated">
         <g class="id-half-l">
           <path d="M56 50 L120 50 L120 206 L56 206 C38 206 24 192 24 174 L24 82 C24 64 38 50 56 50 Z" class="bl-main" />
           <circle cx="74" cy="108" r="20" class="bl-cutout" />
@@ -142,15 +80,11 @@ function onMouseEnter() {
       </template>
     </svg>
 
-    <!-- 2. FLASK: 16px horizontal split graduated lab flask (static mask / RD-3B loop or one-shot) -->
+    <!-- 2. FLASK: 16px horizontal split graduated lab flask (static mask / RD-3B sine pendulum) -->
     <svg
       v-else-if="kind === 'flask'"
       class="ge-brand-mark"
-      :class="{
-        'ge-brand-mark--animated': isMotion,
-        'ge-logo-anim-flask': animated,
-        'ge-logo-once-flask': isOnce,
-      }"
+      :class="{ 'ge-brand-mark--animated ge-logo-anim-flask': animated }"
       :style="svgStyle"
       :width="size"
       :height="size"
@@ -159,9 +93,8 @@ function onMouseEnter() {
       :role="label ? 'img' : undefined"
       :aria-label="label || undefined"
       :aria-hidden="label ? undefined : 'true'"
-      @mouseenter="onMouseEnter"
     >
-      <template v-if="isMotion">
+      <template v-if="animated">
         <defs>
           <clipPath :id="flaskClipId">
             <rect x="-44" y="-116" width="88" height="26" rx="13" />
@@ -201,15 +134,11 @@ function onMouseEnter() {
       </template>
     </svg>
 
-    <!-- 3. EGG: arcade chomper + golden egg (static mask / MINI-R2 loop or one-shot chomp & respawn) -->
+    <!-- 3. EGG: arcade chomper + golden egg (static mask / MINI-R2 wait & fast snap) -->
     <svg
       v-else-if="kind === 'egg'"
       class="ge-brand-mark"
-      :class="{
-        'ge-brand-mark--animated': isMotion,
-        'ge-logo-anim-egg': animated,
-        'ge-logo-once-egg': isOnce,
-      }"
+      :class="{ 'ge-brand-mark--animated ge-logo-anim-egg': animated }"
       :style="svgStyle"
       :width="size"
       :height="size"
@@ -218,9 +147,8 @@ function onMouseEnter() {
       :role="label ? 'img' : undefined"
       :aria-label="label || undefined"
       :aria-hidden="label ? undefined : 'true'"
-      @mouseenter="onMouseEnter"
     >
-      <template v-if="isMotion">
+      <template v-if="animated">
         <g transform="translate(193 128)">
           <g class="egg-track-1">
             <g class="egg-appear-1 ge-logo-piv">
@@ -284,15 +212,11 @@ function onMouseEnter() {
       </template>
     </svg>
 
-    <!-- 4. GRID: 16px compact 4-tile geometric grid (outer R26 / inner r6; OA-1 loop or one-shot) -->
+    <!-- 4. GRID: 16px compact 4-tile geometric grid (outer R26 / inner r6; OA-1 stepped rotation) -->
     <svg
       v-else
       class="ge-brand-mark"
-      :class="{
-        'ge-brand-mark--animated': isMotion,
-        'ge-logo-anim-grid': animated,
-        'ge-logo-once-grid': isOnce,
-      }"
+      :class="{ 'ge-brand-mark--animated ge-logo-anim-grid': animated }"
       :style="svgStyle"
       :width="size"
       :height="size"
@@ -301,25 +225,24 @@ function onMouseEnter() {
       :role="label ? 'img' : undefined"
       :aria-label="label || undefined"
       :aria-hidden="label ? undefined : 'true'"
-      @mouseenter="onMouseEnter"
     >
       <g transform="translate(128 128)">
-        <g :class="isMotion ? 'oa-rotor ge-logo-piv' : undefined">
-          <rect v-if="isMotion" x="-108" y="-108" width="216" height="216" fill="transparent" />
+        <g :class="animated ? 'oa-rotor ge-logo-piv' : undefined">
+          <rect v-if="animated" x="-108" y="-108" width="216" height="216" fill="transparent" />
           <path
-            :class="isMotion ? 'q-tl bl-main' : 'bl-main'"
+            :class="animated ? 'q-tl bl-main' : 'bl-main'"
             d="M-82 -108 L-14 -108 A6 6 0 0 1 -8 -102 L-8 -14 A6 6 0 0 1 -14 -8 L-102 -8 A6 6 0 0 1 -108 -14 L-108 -82 A26 26 0 0 1 -82 -108 Z"
           />
           <path
-            :class="isMotion ? 'q-tr bl-accent' : 'bl-accent'"
+            :class="animated ? 'q-tr bl-accent' : 'bl-accent'"
             d="M14 -108 L82 -108 A26 26 0 0 1 108 -82 L108 -14 A6 6 0 0 1 102 -8 L14 -8 A6 6 0 0 1 8 -14 L8 -102 A6 6 0 0 1 14 -108 Z"
           />
           <path
-            :class="isMotion ? 'q-bl bl-indigo' : 'bl-indigo'"
+            :class="animated ? 'q-bl bl-indigo' : 'bl-indigo'"
             d="M-102 8 L-14 8 A6 6 0 0 1 -8 14 L-8 102 A6 6 0 0 1 -14 108 L-82 108 A26 26 0 0 1 -108 82 L-108 14 A6 6 0 0 1 -102 8 Z"
           />
           <path
-            :class="isMotion ? 'q-br bl-gold' : 'bl-gold'"
+            :class="animated ? 'q-br bl-gold' : 'bl-gold'"
             d="M14 8 L102 8 A6 6 0 0 1 108 14 L108 82 A26 26 0 0 1 82 108 L14 108 A6 6 0 0 1 8 102 L8 14 A6 6 0 0 1 14 8 Z"
           />
         </g>
@@ -358,19 +281,22 @@ function onMouseEnter() {
   fill: var(--ge-logo-cutout, var(--ge-bg));
 }
 
-/* ================= 1. GRID (OA-1 loop & one-shot) ================= */
-.ge-logo-anim-grid .oa-rotor { animation: geLogoGridRotor 3.2s linear infinite; }
-.ge-logo-anim-grid .q-tl { animation: geLogoGridTL 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.ge-logo-anim-grid .q-tr { animation: geLogoGridTR 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.ge-logo-anim-grid .q-bl { animation: geLogoGridBL 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-.ge-logo-anim-grid .q-br { animation: geLogoGridBR 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
-
-.ge-logo-once-grid .oa-rotor { animation: geLogoGridRotor 3.2s linear 1 forwards; }
-.ge-logo-once-grid .q-tl { animation: geLogoGridTL 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
-.ge-logo-once-grid .q-tr { animation: geLogoGridTR 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
-.ge-logo-once-grid .q-bl { animation: geLogoGridBL 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
-.ge-logo-once-grid .q-br { animation: geLogoGridBR 0.8s cubic-bezier(0.4, 0, 0.2, 1) 4 forwards; }
-
+/* 1. GRID loader (stepped 90deg rotation + inward quadrant pinch) */
+.ge-logo-anim-grid .oa-rotor {
+  animation: geLogoGridRotor 3.2s linear infinite;
+}
+.ge-logo-anim-grid .q-tl {
+  animation: geLogoGridTL 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.ge-logo-anim-grid .q-tr {
+  animation: geLogoGridTR 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.ge-logo-anim-grid .q-bl {
+  animation: geLogoGridBL 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.ge-logo-anim-grid .q-br {
+  animation: geLogoGridBR 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
 @keyframes geLogoGridRotor {
   0%, 4% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.55, 0.02, 0.2, 1); }
   19% { transform: rotate(93deg); animation-timing-function: ease-out; }
@@ -403,22 +329,23 @@ function onMouseEnter() {
   76% { transform: translate(1.5px, 1.5px); }
 }
 
-/* ================= 2. PASS (ID-B1 loop & one-shot) ================= */
-.ge-logo-anim-pass .id-bar-anim,
-.ge-logo-once-pass .id-bar-anim {
+/* 2. PASS loader (large vertical split + damped snap + bar reveal) */
+.ge-logo-anim-pass .id-bar-anim {
   transform-box: fill-box;
   transform-origin: 0% 50%;
 }
-.ge-logo-anim-pass .id-half-l { animation: geLogoPassL 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
-.ge-logo-anim-pass .id-half-r { animation: geLogoPassR 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
-.ge-logo-anim-pass .id-bar-1 { animation: geLogoPassBar 1.8s ease-out infinite; }
-.ge-logo-anim-pass .id-bar-2 { animation: geLogoPassBar 1.8s ease-out infinite 0.08s; }
-
-.ge-logo-once-pass .id-half-l { animation: geLogoPassOnceL 1.5s cubic-bezier(0.45, 0, 0.2, 1) 2 forwards; }
-.ge-logo-once-pass .id-half-r { animation: geLogoPassOnceR 1.5s cubic-bezier(0.45, 0, 0.2, 1) 2 forwards; }
-.ge-logo-once-pass .id-bar-1 { animation: geLogoPassOnceBar 1.5s ease-out 2 forwards; }
-.ge-logo-once-pass .id-bar-2 { animation: geLogoPassOnceBar 1.5s ease-out 0.08s 2 forwards; }
-
+.ge-logo-anim-pass .id-half-l {
+  animation: geLogoPassL 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+.ge-logo-anim-pass .id-half-r {
+  animation: geLogoPassR 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+.ge-logo-anim-pass .id-bar-1 {
+  animation: geLogoPassBar 1.8s ease-out infinite;
+}
+.ge-logo-anim-pass .id-bar-2 {
+  animation: geLogoPassBar 1.8s ease-out infinite 0.08s;
+}
 @keyframes geLogoPassL {
   0%, 10% { transform: translate(0px, 0px); }
   32% { transform: translate(-12px, -22px); }
@@ -436,34 +363,15 @@ function onMouseEnter() {
   62%, 88% { transform: scaleX(1); opacity: 1; }
   100% { transform: scaleX(0.42); opacity: 0.65; }
 }
-@keyframes geLogoPassOnceL {
-  0% { transform: translate(0px, 0px); }
-  30% { transform: translate(-12px, -22px); }
-  56% { transform: translate(2.5px, 4px); }
-  72%, 100% { transform: translate(0px, 0px); }
-}
-@keyframes geLogoPassOnceR {
-  0% { transform: translate(0px, 0px); }
-  30% { transform: translate(12px, 22px); }
-  56% { transform: translate(-2.5px, -4px); }
-  72%, 100% { transform: translate(0px, 0px); }
-}
-@keyframes geLogoPassOnceBar {
-  0% { transform: scaleX(1); opacity: 1; }
-  22%, 44% { transform: scaleX(0.42); opacity: 0.65; }
-  68%, 100% { transform: scaleX(1); opacity: 1; }
-}
 
-/* ================= 3. FLASK (RD-3B loop & one-shot) ================= */
-.ge-logo-anim-flask .rd-glass-tilt { animation: geLogoFlaskGlass 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+/* 3. FLASK loader (harmonic sine tilt + lagged gravity horizon) */
+.ge-logo-anim-flask .rd-glass-tilt {
+  animation: geLogoFlaskGlass 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
 .ge-logo-anim-flask .rd-grav-plane {
   animation: geLogoFlaskGrav 2.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   animation-delay: -2.22s;
 }
-
-.ge-logo-once-flask .rd-glass-tilt { animation: geLogoFlaskOnceGlass 3.2s linear 1 forwards; }
-.ge-logo-once-flask .rd-grav-plane { animation: geLogoFlaskOnceGrav 3.2s linear 1 forwards; }
-
 @keyframes geLogoFlaskGlass {
   0%, 100% { transform: rotate(-10deg); }
   50% { transform: rotate(10deg); }
@@ -472,46 +380,38 @@ function onMouseEnter() {
   0%, 100% { transform: rotate(11.2deg); }
   50% { transform: rotate(-11.2deg); }
 }
-@keyframes geLogoFlaskOnceGlass {
-  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  13% { transform: rotate(-10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  38% { transform: rotate(10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  63% { transform: rotate(-10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  87% { transform: rotate(10deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  100% { transform: rotate(0deg); }
+
+/* 4. EGG loader (anticipatory open wait + distant fade-in + fast snap) */
+.ge-logo-anim-egg .pac-top {
+  animation: geLogoEggTop 1.25s linear infinite;
 }
-@keyframes geLogoFlaskOnceGrav {
-  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  16.5% { transform: rotate(11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  41.5% { transform: rotate(-11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  66.5% { transform: rotate(11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  90.5% { transform: rotate(-11.2deg); animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
-  100% { transform: rotate(0deg); }
+.ge-logo-anim-egg .pac-bot {
+  animation: geLogoEggBot 1.25s linear infinite;
 }
-
-/* ================= 4. EGG (MINI-R2 loop & one-shot chomp/respawn) ================= */
-.ge-logo-anim-egg .pac-top { animation: geLogoEggTop 1.25s linear infinite; }
-.ge-logo-anim-egg .pac-bot { animation: geLogoEggBot 1.25s linear infinite; }
-.ge-logo-anim-egg .pac-seal { animation: geLogoEggSeal 1.25s step-end infinite; }
-.ge-logo-anim-egg .pac-eye-orbit { animation: geLogoEggEyeOrb 1.25s linear infinite; }
-.ge-logo-anim-egg .pac-eye { animation: geLogoEggEyeSq 1.25s ease-in-out infinite; }
-.ge-logo-anim-egg .pac-wrap { animation: geLogoEggGulp 1.25s ease-in-out infinite; }
-.ge-logo-anim-egg .egg-track-1 { animation: geLogoEggTrack 2.5s linear infinite -0.7s; }
-.ge-logo-anim-egg .egg-track-2 { animation: geLogoEggTrack 2.5s linear infinite -1.95s; }
-.ge-logo-anim-egg .egg-appear-1 { animation: geLogoEggAppear 2.5s linear infinite -0.7s; }
-.ge-logo-anim-egg .egg-appear-2 { animation: geLogoEggAppear 2.5s linear infinite -1.95s; }
-
-.ge-logo-once-egg .pac-top { animation: geLogoEggOnceTop 1.25s linear 2 forwards; }
-.ge-logo-once-egg .pac-bot { animation: geLogoEggOnceBot 1.25s linear 2 forwards; }
-.ge-logo-once-egg .pac-seal { animation: geLogoEggOnceSeal 1.25s step-end 2 forwards; }
-.ge-logo-once-egg .pac-eye-orbit { animation: geLogoEggOnceEyeOrb 1.25s linear 2 forwards; }
-.ge-logo-once-egg .pac-eye { animation: geLogoEggOnceEyeSq 1.25s ease-in-out 2 forwards; }
-.ge-logo-once-egg .pac-wrap { animation: geLogoEggOnceGulp 1.25s ease-in-out 2 forwards; }
-.ge-logo-once-egg .egg-track-1 { animation: geLogoEggOnceEatTrack 1.25s linear 2 forwards; }
-.ge-logo-once-egg .egg-appear-1 { animation: geLogoEggOnceEatAppear 1.25s linear 2 forwards; }
-.ge-logo-once-egg .egg-track-2 { animation: geLogoEggOnceSpawnTrack 1.25s linear 2 forwards; }
-.ge-logo-once-egg .egg-appear-2 { animation: geLogoEggOnceSpawnAppear 1.25s linear 2 forwards; }
-
+.ge-logo-anim-egg .pac-seal {
+  animation: geLogoEggSeal 1.25s step-end infinite;
+}
+.ge-logo-anim-egg .pac-eye-orbit {
+  animation: geLogoEggEyeOrb 1.25s linear infinite;
+}
+.ge-logo-anim-egg .pac-eye {
+  animation: geLogoEggEyeSq 1.25s ease-in-out infinite;
+}
+.ge-logo-anim-egg .pac-wrap {
+  animation: geLogoEggGulp 1.25s ease-in-out infinite;
+}
+.ge-logo-anim-egg .egg-track-1 {
+  animation: geLogoEggTrack 2.5s linear infinite -0.7s;
+}
+.ge-logo-anim-egg .egg-track-2 {
+  animation: geLogoEggTrack 2.5s linear infinite -1.95s;
+}
+.ge-logo-anim-egg .egg-appear-1 {
+  animation: geLogoEggAppear 2.5s linear infinite -0.7s;
+}
+.ge-logo-anim-egg .egg-appear-2 {
+  animation: geLogoEggAppear 2.5s linear infinite -1.95s;
+}
 @keyframes geLogoEggTop {
   0% { transform: rotate(-44deg); animation-timing-function: cubic-bezier(0.6, 0, 0.18, 1); }
   20%, 38% { transform: rotate(5deg); animation-timing-function: cubic-bezier(0.25, 0.85, 0.35, 1); }
@@ -554,53 +454,7 @@ function onMouseEnter() {
   100% { transform: scale(0.05); opacity: 0; }
 }
 
-@keyframes geLogoEggOnceTop {
-  0% { transform: rotate(-43deg); animation-timing-function: cubic-bezier(0.6, 0, 0.18, 1); }
-  22%, 38% { transform: rotate(5deg); animation-timing-function: cubic-bezier(0.25, 0.85, 0.35, 1); }
-  72%, 100% { transform: rotate(-43deg); }
-}
-@keyframes geLogoEggOnceBot {
-  0% { transform: rotate(43deg); animation-timing-function: cubic-bezier(0.6, 0, 0.18, 1); }
-  22%, 38% { transform: rotate(-5deg); animation-timing-function: cubic-bezier(0.25, 0.85, 0.35, 1); }
-  72%, 100% { transform: rotate(43deg); }
-}
-@keyframes geLogoEggOnceSeal {
-  0% { opacity: 0; }
-  21% { opacity: 1; }
-  39% { opacity: 0; }
-  100% { opacity: 0; }
-}
-@keyframes geLogoEggOnceEyeOrb {
-  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.6, 0, 0.18, 1); }
-  22%, 38% { transform: rotate(9deg); animation-timing-function: cubic-bezier(0.25, 0.85, 0.35, 1); }
-  72%, 100% { transform: rotate(0deg); }
-}
-@keyframes geLogoEggOnceEyeSq {
-  0%, 17%, 42%, 100% { transform: scale(1, 1); }
-  29% { transform: scale(1.14, 0.66); }
-}
-@keyframes geLogoEggOnceGulp {
-  0%, 19%, 42%, 100% { transform: scale(1, 1); }
-  29% { transform: scale(1.05, 0.95); }
-}
-@keyframes geLogoEggOnceEatTrack {
-  0% { transform: translateX(0px); animation-timing-function: cubic-bezier(0.55, 0.05, 0.85, 0.45); }
-  24%, 100% { transform: translateX(-71px); }
-}
-@keyframes geLogoEggOnceEatAppear {
-  0%, 10% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.85, 0.5); }
-  24%, 100% { transform: scale(0.28); opacity: 0; }
-}
-@keyframes geLogoEggOnceSpawnTrack {
-  0%, 42% { transform: translateX(51px); animation-timing-function: cubic-bezier(0.22, 0.82, 0.32, 1); }
-  94%, 100% { transform: translateX(0px); }
-}
-@keyframes geLogoEggOnceSpawnAppear {
-  0%, 42% { transform: scale(0.05); opacity: 0; animation-timing-function: cubic-bezier(0.22, 0.82, 0.32, 1); }
-  88%, 100% { transform: scale(1); opacity: 1; }
-}
-
-/* Reduced motion: slow continuous loaders proportionally (2.5x) to preserve exact phase alignment */
+/* Reduced motion: slow all timelines proportionally (2.5x) to preserve exact phase alignment */
 @media (prefers-reduced-motion: reduce) {
   .ge-logo-anim-grid .oa-rotor { animation-duration: 8s; }
   .ge-logo-anim-grid .q-tl,

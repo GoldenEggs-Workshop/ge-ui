@@ -464,14 +464,11 @@ export const BrandLogo: GeComp<
     size?: number | string
     variant?: LogoVariant
     animated?: boolean
-    playOnHover?: boolean
-    playTrigger?: number
     cutout?: string
     label?: string
   },
   Record<string, never>,
-  { default?: (scope: { size: number | string; variant: 'grid' | 'pass' | 'flask' | 'egg'; animated: boolean; playing: boolean }) => any },
-  { play: () => void }
+  { default?: (scope: { size: number | string; variant: 'grid' | 'pass' | 'flask' | 'egg'; animated: boolean }) => any }
 >
 
 export const Switch: GeComp<

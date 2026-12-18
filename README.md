@@ -162,7 +162,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 | `Skeleton` | 骨架屏占位 | `variant` (`text\|rect\|pill\|circle`), `width`, `height`, `lines`, `animated` |
 | `ConfigProvider` | 全局国际化与主题上下文 | `locale` (`'zh-CN'\|'en-US'\|Partial<LocaleConfig>`), `theme` (`''\|'light'\|'dark'`) |
 | `StatusBadge` | 语义状态徽标 | `label`, `tone` (`neutral\|success\|warning\|error\|info\|accent`), `dot`, `size` (`sm\|md`) |
-| `BrandLogo` | 几何 SVG 品牌标识与加载/悬停动效 | `size`, `variant` (`grid\|pass\|flask\|egg`), `animated`, `playOnHover`, `playTrigger`, `cutout`, `label`; Expose: `play()`; Slot: `#default` |
+| `BrandLogo` | 几何 SVG 品牌标识与循环加载动效 | `size`, `variant` (`grid\|pass\|flask\|egg`), `animated`, `cutout`, `label`; Slot: `#default` 自定义 SVG |
 | `Switch` | 无障碍 `role="switch"` 开关 | `modelValue`, `label`, `description`, `stateText`, `onText`, `offText`, `size` (`md\|sm`), `disabled` |
 
 ### 表单选择器与筛选（6）

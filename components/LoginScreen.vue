@@ -24,7 +24,7 @@ const resolvedActionLabel = computed(() => props.actionLabel || locale.value.log
       <div class="ge-login-head">
         <div class="ge-login-mark">
           <slot name="logo" :size="36">
-            <BrandLogo :variant="logo" :size="36" play-on-hover />
+            <BrandLogo :variant="logo" :size="36" />
           </slot>
         </div>
         <h1 class="ge-login-title">{{ title }}</h1>
@@ -92,7 +92,6 @@ const resolvedActionLabel = computed(() => props.actionLabel || locale.value.log
   height: 56px;
   border-radius: var(--ge-radius-lg);
   background: var(--ge-surface);
-  --ge-logo-cutout: var(--ge-surface);
   border: 1px solid var(--ge-border);
   display: inline-flex;
   align-items: center;
