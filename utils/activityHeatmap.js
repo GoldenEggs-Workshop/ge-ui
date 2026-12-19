@@ -51,6 +51,7 @@ export function buildActivityHeatmapGrid({
   let activeCount = 0
   let totalDays = 0
   let prevMonthKey = ''
+  let lastLabelWeek = -99
 
   for (let w = 0; w < safeWeeks; w++) {
     const weekStartMs = gridStartMs + w * 7 * DAY_MS
@@ -71,10 +72,16 @@ export function buildActivityHeatmapGrid({
         const isFirstWeekOrMonthStart = w === 0 || dt.getUTCDate() === 1
         if (monthKey !== prevMonthKey && (isFirstWeekOrMonthStart || d === 0)) {
           const mIdx = dt.getUTCMonth()
-          monthLabel = Array.isArray(monthNames) && monthNames[mIdx]
+          const candidateLabel = Array.isArray(monthNames) && monthNames[mIdx]
             ? monthNames[mIdx]
             : `${mIdx + 1}月`
+          // Prevent adjacent-column month label overlap (e.g., col 0 ends month & col 1 starts next month)
+          if (w - lastLabelWeek < 2 && columns.length > 0 && columns[columns.length - 1].monthLabel) {
+            columns[columns.length - 1].monthLabel = ''
+          }
+          monthLabel = candidateLabel
           prevMonthKey = monthKey
+          lastLabelWeek = w
         }
       }
       days.push({

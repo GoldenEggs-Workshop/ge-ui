@@ -3,6 +3,9 @@ import { computed, ref, watch } from 'vue'
 import CollapsePanel from './CollapsePanel.vue'
 import Dialog from './Dialog.vue'
 import StatusBadge from './StatusBadge.vue'
+import { useLocale } from '../utils/locale.js'
+
+const locale = useLocale()
 
 const props = defineProps({
   title: { type: String, default: '参考背景' },
@@ -48,6 +51,22 @@ function openFlagDialog(item) {
   activeItem.value = item
   selectedReason.value = String(props.flagOptions[0]?.value || '')
   dialogOpen.value = true
+}
+
+function onRadioKeydown(e, idx) {
+  const opts = Array.isArray(props.flagOptions) ? props.flagOptions : []
+  if (!opts.length) return
+  let next = -1
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (idx + 1) % opts.length
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (idx - 1 + opts.length) % opts.length
+  else if (e.key === 'Home') next = 0
+  else if (e.key === 'End') next = opts.length - 1
+  if (next < 0) return
+  e.preventDefault()
+  selectedReason.value = String(opts[next]?.value || '')
+  const group = e.currentTarget?.parentElement
+  const btn = group?.querySelectorAll?.('[role="radio"]')?.[next]
+  if (btn && typeof btn.focus === 'function') btn.focus()
 }
 
 function submitFlag() {
@@ -117,14 +136,16 @@ function submitFlag() {
         <p v-if="flagDialogHint" class="ge-ctx-hint">{{ flagDialogHint }}</p>
         <div class="ge-ctx-reasons" role="radiogroup" :aria-label="flagDialogTitle">
           <button
-            v-for="opt in flagOptions"
+            v-for="(opt, idx) in flagOptions"
             :key="opt.value"
             type="button"
             role="radio"
             class="ge-ctx-reason"
             :class="{ selected: selectedReason === opt.value }"
             :aria-checked="selectedReason === opt.value"
+            :tabindex="selectedReason === opt.value || (!selectedReason && idx === 0) ? 0 : -1"
             @click="selectedReason = opt.value"
+            @keydown="onRadioKeydown($event, idx)"
           >
             <span class="ge-ctx-radio-dot" aria-hidden="true" />
             <span class="ge-ctx-reason-copy">
@@ -135,14 +156,14 @@ function submitFlag() {
         </div>
       </div>
       <template #foot>
-        <button type="button" class="ge-btn text sm" @click="dialogOpen = false">取消</button>
+        <button type="button" class="ge-btn text sm" @click="dialogOpen = false">{{ locale.common.cancel }}</button>
         <button
           type="button"
           class="ge-btn filled sm"
           :disabled="!selectedReason || submittingId === activeItem?.id"
           @click="submitFlag"
         >
-          提交反馈
+          {{ locale.code === 'en-US' ? 'Submit' : '提交反馈' }}
         </button>
       </template>
     </Dialog>
@@ -316,6 +337,8 @@ function submitFlag() {
   font-size: 13px;
   line-height: 1.5;
   color: var(--ge-fg);
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .ge-ctx-hint {

@@ -186,15 +186,21 @@ const resolvedEmptySubtitle = computed(() => {
 
 async function fetchHistory() {
   if (loadingHistory.value || !props.report?.id || typeof props.loadVersions !== 'function') return
+  const reqId = props.report.id
+  const reqVersion = props.report.currentVersion
   loadingHistory.value = true
   try {
-    const list = await props.loadVersions(props.report.id)
-    versions.value = Array.isArray(list) ? list : Array.isArray(list?.versions) ? list.versions : []
-    activeVersionNum.value = props.report.currentVersion
+    const list = await props.loadVersions(reqId)
+    if (props.report?.id !== reqId) return
+    const arr = Array.isArray(list) ? list : Array.isArray(list?.versions) ? list.versions : []
+    versions.value = arr.length ? arr : null
+    if (arr.length) activeVersionNum.value = props.report?.currentVersion ?? reqVersion
   } catch (err) {
-    toast(err?.message || locale.value.digest.loadVersionsFailed, 'error')
+    if (props.report?.id === reqId) {
+      toast(err?.message || locale.value.digest.loadVersionsFailed, 'error')
+    }
   } finally {
-    loadingHistory.value = false
+    if (props.report?.id === reqId) loadingHistory.value = false
   }
 }
 

@@ -133,6 +133,24 @@ function formatRunBannerLine(run) {
   }
 }
 
+const formattedActiveRuns = computed(() =>
+  normalizedActiveRuns.value.map((run, rIdx) => ({
+    key: run.id || `${run.date || run.reportDate || ''}-${rIdx}`,
+    ...formatRunBannerLine(run),
+  })),
+)
+
+function hasActiveRunForDate(dateStr) {
+  if (!dateStr) return false
+  return normalizedActiveRuns.value.some((run) => (run.date || run.reportDate) === dateStr)
+}
+
+function cardBusyForReport(r) {
+  if (normalizedActiveRuns.value.length > 0) return false
+  if (pendingRevise && r?.id) return Boolean(props.busy && pendingRevise.id === r.id)
+  return Boolean(props.busy && props.reports.length <= 1)
+}
+
 const safeInitialVisible = computed(() => Math.max(1, Number(props.initialVisible) || 1))
 const visibleReports = computed(() =>
   expanded.value ? props.reports : props.reports.slice(0, safeInitialVisible.value),
@@ -175,7 +193,7 @@ function closeRevise() {
 }
 
 function submitRevise() {
-  if (props.busy || !revTarget.value) return
+  if (effectiveBusy.value || !revTarget.value) return
   const fb = revFeedback.value.trim()
   if (!fb) {
     toast(locale.value.digest.reviseRequired, 'error')
@@ -183,9 +201,17 @@ function submitRevise() {
   }
   const target = revTarget.value
   revDrafts.set(target.id, { version: target.currentVersion, text: fb })
-  pendingRevise = { id: target.id, version: target.currentVersion }
+  pendingRevise = { id: target.id, date: target.reportDate || '', version: target.currentVersion }
   // Keep dialog open while async revision runs so failed submits never discard user draft.
   emit('revise', { report: target, feedback: fb })
+}
+
+function finishPendingRevise() {
+  if (!pendingRevise) return
+  revDrafts.delete(pendingRevise.id)
+  pendingRevise = null
+  revFeedback.value = ''
+  revOpen.value = false
 }
 
 watch(
@@ -194,20 +220,23 @@ watch(
     if (!pendingRevise || !Array.isArray(list)) return
     const updated = list.find((r) => r?.id === pendingRevise.id)
     if (updated && Number(updated.currentVersion) > Number(pendingRevise.version)) {
-      revDrafts.delete(pendingRevise.id)
-      pendingRevise = null
-      revFeedback.value = ''
-      revOpen.value = false
+      finishPendingRevise()
     }
   },
   { deep: true },
 )
 
 watch(
-  () => props.busy,
-  (isBusy, wasBusy) => {
-    if (wasBusy && !isBusy && pendingRevise) {
-      // Revision settled without version bump (failed) — keep dialog & draft open for instant retry.
+  () => [props.busy, normalizedActiveRuns.value.length],
+  ([isBusy], [wasBusy]) => {
+    if (!pendingRevise) return
+    // Async worker accepted (202 queued/running): close dialog cleanly & clear submitted draft.
+    if (hasActiveRunForDate(pendingRevise.date)) {
+      finishPendingRevise()
+      return
+    }
+    if (wasBusy && !isBusy) {
+      // Revision settled without version bump or queued run (failed) — keep dialog & draft open for instant retry.
       pendingRevise = null
     }
   },
@@ -247,20 +276,20 @@ watch(
     </div>
 
     <div
-      v-for="(run, rIdx) in normalizedActiveRuns"
-      :key="run.id || `${run.date || run.reportDate || ''}-${rIdx}`"
+      v-for="item in formattedActiveRuns"
+      :key="item.key"
       class="ge-dgp-run-banner"
-      :class="{ 'is-queued': formatRunBannerLine(run).queued }"
+      :class="{ 'is-queued': item.queued }"
       role="status"
       aria-live="polite"
     >
       <span class="ge-dgp-spinner" aria-hidden="true" />
-      <span v-if="formatRunBannerLine(run).datePart" class="ge-dgp-run-date ge-mono-num">
-        {{ formatRunBannerLine(run).datePart }}
+      <span v-if="item.datePart" class="ge-dgp-run-date ge-mono-num">
+        {{ item.datePart }}
       </span>
-      <span class="ge-dgp-run-text">{{ formatRunBannerLine(run).stageText }}</span>
-      <span v-if="formatRunBannerLine(run).elapsedPart" class="ge-dgp-run-elapsed ge-mono-num">
-        · {{ formatRunBannerLine(run).elapsedPart }}
+      <span class="ge-dgp-run-text">{{ item.stageText }}</span>
+      <span v-if="item.elapsedPart" class="ge-dgp-run-elapsed ge-mono-num">
+        · {{ item.elapsedPart }}
       </span>
     </div>
 
@@ -286,7 +315,7 @@ watch(
         :show-header="false"
         :can-edit="canEdit"
         :ready="ready"
-        :busy="busy"
+        :busy="cardBusyForReport(r)"
         :active-run="activeRunForReport(r)"
         :load-versions="loadVersions"
         :source-labels="sourceLabels"
@@ -371,9 +400,9 @@ watch(
           type="submit"
           :form="revFormId"
           class="ge-btn filled sm"
-          :disabled="busy || !revFeedback.trim()"
+          :disabled="effectiveBusy || !revFeedback.trim()"
         >
-          {{ busy ? locale.digest.revisingLabel : isEn ? 'Submit' : '提交修订' }}
+          {{ effectiveBusy ? locale.digest.revisingLabel : isEn ? 'Submit' : '提交修订' }}
         </button>
       </template>
     </Dialog>

@@ -161,4 +161,57 @@ describe('ContextNotesCard collapsible read-only notes & zero-free-text flag dia
     expect(wrapper.emitted('flag')?.[0]).toEqual([{ id: 'c1', reason: 'inaccurate' }])
     wrapper.unmount()
   })
+
+  it('closes DigestPanel revise dialog cleanly when async worker queues activeRun and avoids overlapping heatmap labels', async () => {
+    // 2026-12-19 with 16 weeks starts around Mon 2026-08-31 -> col 0 & col 1 must NOT both carry month labels
+    const grid = buildActivityHeatmapGrid({ endDate: '2026-12-19', weeks: 16 })
+    for (let i = 1; i < grid.columns.length; i++) {
+      if (grid.columns[i].monthLabel) {
+        expect(grid.columns[i - 1].monthLabel).toBe('')
+      }
+    }
+
+    const wrapper = mount(DigestPanel, {
+      attachTo: document.body,
+      props: {
+        canEdit: true,
+        ready: true,
+        busy: false,
+        today: '2026-12-19',
+        reports: [
+          {
+            id: 'rep-async-1',
+            reportDate: '2026-12-18',
+            currentVersion: 1,
+            latest: { version: 1, source: 'auto', headline: '昨日推进', summary: '完成构建', items: [] },
+          },
+        ],
+        activeRuns: [],
+      },
+    })
+
+    const reviseBtn = wrapper.findAll('button').find((b) => b.text().includes('反馈修订') || b.text().includes('修订'))
+    expect(reviseBtn).toBeTruthy()
+    await reviseBtn.trigger('click')
+    const area = document.body.querySelector('.ge-dgp-dlg-area')
+    expect(area).not.toBeNull()
+    area.value = '补充联调进度'
+    area.dispatchEvent(new Event('input'))
+    await wrapper.vm.$nextTick()
+
+    const form = document.body.querySelector('.ge-dgp-dlg-form')
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('revise')?.length).toBe(1)
+
+    // Simulate async 202 worker queue: busy flips true -> false while activeRuns picks up queued run
+    await wrapper.setProps({
+      busy: true,
+      activeRuns: [{ id: 'job-rev-1', status: 'queued', stage: 'queued', date: '2026-12-18' }],
+    })
+    await wrapper.setProps({ busy: false })
+    await wrapper.vm.$nextTick()
+    expect(document.body.querySelector('.ge-dgp-dlg-area')).toBeNull()
+    wrapper.unmount()
+  })
 })

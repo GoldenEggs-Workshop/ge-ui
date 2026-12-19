@@ -108,6 +108,7 @@ function onSelectDay(day) {
               />
               <span
                 v-else
+                role="img"
                 class="ge-hm-cell"
                 :class="{
                   'is-active': day.active,
@@ -189,7 +190,7 @@ function onSelectDay(day) {
 }
 .ge-hm-scroll {
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding: 3px 3px 4px;
 }
 .ge-hm-matrix {
   display: inline-flex;
@@ -265,7 +266,8 @@ function onSelectDay(day) {
   outline: 2px solid var(--ge-fg);
   outline-offset: 1px;
 }
-.ge-hm-cell.is-selected {
+.ge-hm-cell.is-selected,
+.ge-hm-cell.is-clickable.is-selected:hover {
   box-shadow: 0 0 0 1.5px var(--ge-surface-lowest), 0 0 0 3px var(--ge-fg);
 }
 </style>

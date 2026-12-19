@@ -48,6 +48,7 @@ export interface LocaleConfig {
   settings: Record<string, any>
   notifications: Record<string, any>
   digest: Record<string, any>
+  heatmap: Record<string, any>
   accessDenied: Record<string, any>
   login: Record<string, any>
   platformSwitcher: Record<string, any>
@@ -1142,9 +1143,9 @@ export const DigestCard: GeComp<
     activeRun?: DigestActiveRun | null
     loadVersions?: ((reportId: string) => Promise<any>) | null
     sourceLabels?: Record<string, string>
-    statusLabels?: Record<string, string | { label: string; tone?: BadgeTone }>
+    statusLabels?: Record<string, string>
     versionLabels?: Record<string, string>
-    sourcesSummary?: DigestSourceSummaryItem[] | ((stats: Record<string, any>) => DigestSourceSummaryItem[]) | null
+    sourcesSummary?: DigestSourceSummaryItem[] | ((version: Record<string, any> | null, report?: Record<string, any> | null, fallbackMeta?: Record<string, any> | null) => DigestSourceSummaryItem[]) | null
     generateLabel?: string
     reviseLabel?: string
     emptyTitle?: string
@@ -1152,7 +1153,7 @@ export const DigestCard: GeComp<
   },
   {
     open: (payload: Record<string, any>) => void
-    generate: (payload: { date: string }) => void
+    generate: (payload: { date: string; report?: Record<string, any> | null }) => void
     revise: (report: Record<string, any>) => void
   },
   { 'header-extra'?: () => any; meta?: () => any; 'empty-actions'?: () => any }
@@ -1178,13 +1179,13 @@ export const DigestPanel: GeComp<
     generateHint?: string
     reviseLabel?: string
     sourceLabels?: Record<string, string>
-    statusLabels?: Record<string, string | { label: string; tone?: BadgeTone }>
+    statusLabels?: Record<string, string>
     versionLabels?: Record<string, string>
-    sourcesSummary?: DigestSourceSummaryItem[] | ((stats: Record<string, any>) => DigestSourceSummaryItem[]) | null
+    sourcesSummary?: DigestSourceSummaryItem[] | ((version: Record<string, any> | null, report?: Record<string, any> | null, fallbackMeta?: Record<string, any> | null) => DigestSourceSummaryItem[]) | null
   },
   {
     generate: (payload: { date: string }) => void
-    revise: (payload: { reportId: string; date: string; instruction: string; report: Record<string, any> }) => void
+    revise: (payload: { report: Record<string, any>; feedback: string }) => void
     refresh: () => void
   }
 >
