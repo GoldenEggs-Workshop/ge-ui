@@ -61,9 +61,9 @@ test('components and styles contain zero internal business terms or legacy CSS p
   }
 })
 
-test('index.js exports all 54 Vue components and every one is declared in types/index.d.ts', () => {
+test('index.js exports all 55 Vue components and every one is declared in types/index.d.ts', () => {
   const exportedComponents = getExportedComponents()
-  assert.equal(exportedComponents.length, 54, `expected 54 exported components, got ${exportedComponents.length}`)
+  assert.equal(exportedComponents.length, 55, `expected 55 exported components, got ${exportedComponents.length}`)
 
   const dtsSrc = fs.readFileSync(path.join(ROOT, 'types', 'index.d.ts'), 'utf8')
   const compFiles = fs
@@ -86,7 +86,7 @@ test('index.js exports all 54 Vue components and every one is declared in types/
 test('docs playground navigation covers every exported Vue component in index.js', () => {
   const exportedComponents = getExportedComponents()
   const navSrc = fs.readFileSync(path.join(ROOT, 'playground', 'nav.js'), 'utf8')
-  assert.equal(exportedComponents.length, 54, `expected 54 exported components, got ${exportedComponents.length}`)
+  assert.equal(exportedComponents.length, 55, `expected 55 exported components, got ${exportedComponents.length}`)
   const missing = exportedComponents.filter((name) => !new RegExp(`['"]${name}['"]`).test(navSrc))
   assert.deepEqual(missing, [], `docs playground nav.js is missing components: ${missing.join(', ')}`)
 })

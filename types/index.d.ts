@@ -256,6 +256,23 @@ export interface ActivityHeatmapGrid {
   totalDays: number
 }
 
+export interface ContextNoteItem {
+  id: string
+  tag?: string
+  text: string
+  pinned?: boolean
+  flagged?: boolean
+  reportedByMe?: boolean
+  flaggable?: boolean
+  meta?: string
+}
+
+export interface ContextFlagOption {
+  value: string
+  label: string
+  description?: string
+}
+
 export interface NotificationTabItem {
   key: string
   label: string
@@ -1085,6 +1102,30 @@ export const ActivityHeatmap: GeComp<
     ariaLabel?: string
   },
   { select: (date: string) => void }
+>
+
+export const ContextNotesCard: GeComp<
+  {
+    title?: string
+    subtitle?: string
+    items?: ContextNoteItem[]
+    loading?: boolean
+    defaultOpen?: boolean
+    emptyText?: string
+    pinnedLabel?: string
+    flaggedLabel?: string
+    flagActionLabel?: string
+    flagDialogTitle?: string
+    flagDialogHint?: string
+    flagOptions?: ContextFlagOption[]
+    submittingId?: string
+    compact?: boolean
+  },
+  {
+    flag: (payload: { id: string; reason: string }) => void
+    toggle: (open: boolean) => void
+  },
+  { 'item-actions'?: (slotProps: { item: ContextNoteItem }) => any }
 >
 
 export const DigestCard: GeComp<

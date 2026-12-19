@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import {
   ActivityHeatmap,
+  ContextNotesCard,
   DigestCard,
   DigestPanel,
   buildActivityHeatmapGrid,
@@ -109,6 +110,55 @@ describe('DigestCard & DigestPanel activeRun spinner and stage banner', () => {
     expect(wrapper.find('.ge-dgp-run-banner').text()).toContain('排队等待中')
     // Forwarded to matching DigestCard as well
     expect(wrapper.find('.ge-dg-run-banner.is-queued').exists()).toBe(true)
+    wrapper.unmount()
+  })
+})
+
+describe('ContextNotesCard collapsible read-only notes & zero-free-text flag dialog', () => {
+  it('starts collapsed by default, toggles open, and emits preset flag without any free-text input', async () => {
+    const wrapper = mount(ContextNotesCard, {
+      attachTo: document.body,
+      props: {
+        title: '工作背景',
+        items: [
+          { id: 'c1', tag: '近期主攻', text: '主攻核心模块重构', pinned: true, meta: '2026-12-19' },
+          { id: 'c2', tag: '持续卡点', text: '等待审核通过', flagged: true, meta: '2026-12-18' },
+        ],
+        flagOptions: [
+          { value: 'outdated', label: '已过时' },
+          { value: 'wrong_scope', label: '归属有误' },
+          { value: 'inaccurate', label: '事实不准' },
+        ],
+      },
+    })
+
+    const headBtn = wrapper.find('button.ge-ctx-head')
+    expect(headBtn.attributes('aria-expanded')).toBe('false')
+    expect(headBtn.find('.ms.ge-ctx-chev').exists()).toBe(true)
+    await headBtn.trigger('click')
+    expect(headBtn.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.emitted('toggle')?.[0]).toEqual([true])
+    expect(wrapper.findAll('li.ge-ctx-row').length).toBe(2)
+
+    const flagBtns = wrapper.findAll('button.ge-ctx-flag-btn')
+    expect(flagBtns.length).toBe(2)
+    await flagBtns[0].trigger('click')
+
+    // Zero free-text inputs/textareas inside the feedback dialog
+    const dialogPanel = document.body.querySelector('.ge-dlg')
+    expect(dialogPanel).not.toBeNull()
+    expect(dialogPanel.querySelector('input, textarea')).toBeNull()
+
+    const radios = dialogPanel.querySelectorAll('button[role="radio"]')
+    expect(radios.length).toBe(3)
+    radios[2].click()
+    await wrapper.vm.$nextTick()
+
+    const submitBtn = dialogPanel.querySelector('.ge-dlg-foot .ge-btn.filled')
+    submitBtn.click()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.emitted('flag')?.[0]).toEqual([{ id: 'c1', reason: 'inaccurate' }])
     wrapper.unmount()
   })
 })

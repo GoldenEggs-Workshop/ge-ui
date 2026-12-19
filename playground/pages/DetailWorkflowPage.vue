@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import {
   ActivityHeatmap,
   Button,
+  ContextNotesCard,
   DetailHero,
   DigestCard,
   DigestPanel,
@@ -1022,6 +1023,28 @@ const digestPanelEventsRows = [
           @select="(d) => toast(`定位到日期：${d}`, 'info')"
         />
       </div>
+    </DemoBlock>
+
+    <DemoBlock
+      title="ContextNotesCard 折叠式只读背景与零自由输入反馈"
+      description="默认折叠不打扰主视图；展开查看只读客观条目，点击反馈仅提供预设单选，杜绝自由文本工单化。"
+      code="<ContextNotesCard title='工作背景' :items='notes' :flag-options='reasons' @flag='onFlag' />"
+      surface="subtle"
+    >
+      <ContextNotesCard
+        title="参考背景"
+        subtitle="默认折叠，仅展示客观摘要条目"
+        :items="[
+          { id: 'n1', tag: '近期主攻', text: '主攻渲染管线合批与打包体积极限优化', pinned: true, meta: '2026-05-18' },
+          { id: 'n2', tag: '外部依赖', text: '等待第三方接口联调文档确认回调签名字段', flagged: true, meta: '2026-05-16' },
+        ]"
+        :flag-options="[
+          { value: 'outdated', label: '已过时', description: '事项已完成或不再适用' },
+          { value: 'wrong_scope', label: '归属有误', description: '该条目不属于当前项目或成员' },
+          { value: 'inaccurate', label: '事实不准', description: '表述与实际情况存在偏差' },
+        ]"
+        @flag="({ id, reason }) => toast(`已提交预设反馈：${id} (${reason})`, 'info')"
+      />
     </DemoBlock>
 
     <ApiTable title="DigestCard Props" kind="props" :rows="digestCardPropsRows" />
