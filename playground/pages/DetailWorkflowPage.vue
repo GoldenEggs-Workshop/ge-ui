@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import {
+  ActivityHeatmap,
   Button,
   DetailHero,
   DigestCard,
@@ -1003,6 +1004,24 @@ const digestPanelEventsRows = [
         @revise="onPanelRevise"
         @refresh="onPanelRefresh"
       />
+    </DemoBlock>
+
+    <DemoBlock
+      title="ActivityHeatmap 纯二元按日活跃热力图"
+      description="仅区分「有记录」与「无记录」两态，不做深浅工作量色阶；点击任意日期格子即可定位查看当日摘要。"
+      code="<ActivityHeatmap :active-dates='dates' end-date='2026-05-18' :weeks='16' :selected-date='selectedDay' @select='d => selectedDay = d' />"
+      surface="subtle"
+    >
+      <div class="ge-card" style="padding: 16px 20px">
+        <ActivityHeatmap
+          title="近期活跃记录"
+          :active-dates="['2026-05-18', '2026-05-15', '2026-05-14', '2026-05-12', '2026-05-08', '2026-05-05', '2026-04-28', '2026-04-21']"
+          end-date="2026-05-18"
+          :weeks="16"
+          selected-date="2026-05-18"
+          @select="(d) => toast(`定位到日期：${d}`, 'info')"
+        />
+      </div>
     </DemoBlock>
 
     <ApiTable title="DigestCard Props" kind="props" :rows="digestCardPropsRows" />

@@ -222,6 +222,40 @@ export interface DigestSourceSummaryItem {
   value: string | number
 }
 
+export interface DigestActiveRun {
+  id?: string
+  status?: 'queued' | 'running' | string
+  stage?: 'queued' | 'collecting' | 'thinking' | 'writing' | 'saving' | string
+  startedAt?: string | null
+  createdAt?: string | null
+  date?: string
+  reportDate?: string
+  label?: string
+}
+
+export interface ActivityHeatmapDay {
+  date: string
+  active: boolean
+  isFuture: boolean
+  weekday: number
+}
+
+export interface ActivityHeatmapWeek {
+  weekIndex: number
+  startDate: string
+  monthLabel: string
+  days: ActivityHeatmapDay[]
+}
+
+export interface ActivityHeatmapGrid {
+  columns: ActivityHeatmapWeek[]
+  startDate: string
+  endDate: string
+  weeks: number
+  activeCount: number
+  totalDays: number
+}
+
 export interface NotificationTabItem {
   key: string
   label: string
@@ -1035,6 +1069,24 @@ export const PriorityCard: GeComp<
   { default?: () => any; actions?: () => any }
 >
 
+export const ActivityHeatmap: GeComp<
+  {
+    activeDates?: string[]
+    endDate?: string
+    weeks?: number
+    selectedDate?: string
+    clickable?: boolean
+    title?: string
+    activeLabel?: string
+    inactiveLabel?: string
+    showLegend?: boolean
+    showSummary?: boolean
+    compact?: boolean
+    ariaLabel?: string
+  },
+  { select: (date: string) => void }
+>
+
 export const DigestCard: GeComp<
   {
     report?: Record<string, any> | null
@@ -1046,6 +1098,7 @@ export const DigestCard: GeComp<
     canEdit?: boolean
     ready?: boolean
     busy?: boolean
+    activeRun?: DigestActiveRun | null
     loadVersions?: ((reportId: string) => Promise<any>) | null
     sourceLabels?: Record<string, string>
     statusLabels?: Record<string, string | { label: string; tone?: BadgeTone }>
@@ -1071,6 +1124,8 @@ export const DigestPanel: GeComp<
     canEdit?: boolean
     ready?: boolean
     busy?: boolean
+    activeRun?: DigestActiveRun | null
+    activeRuns?: DigestActiveRun[]
     today?: string
     loadVersions?: ((reportId: string) => Promise<any>) | null
     initialVisible?: number
@@ -1305,6 +1360,14 @@ export declare function computePopoverStyle(
   panelEl: HTMLElement | null,
   options?: PopoverPositionOptions,
 ): Record<string, string>
+
+export declare function buildActivityHeatmapGrid(options?: {
+  activeDates?: string[]
+  endDate?: string
+  weeks?: number
+  monthNames?: string[] | null
+}): ActivityHeatmapGrid
+export declare function formatElapsedDuration(seconds: number, localeCode?: string): string
 
 export declare const GeUI: Plugin
 export default GeUI

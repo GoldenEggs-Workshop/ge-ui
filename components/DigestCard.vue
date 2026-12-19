@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Avatar from './Avatar.vue'
 import GeSelect from './Select.vue'
 import StatusBadge from './StatusBadge.vue'
+import { formatElapsedDuration } from '../utils/activityHeatmap.js'
 import { useLocale } from '../utils/locale.js'
 import { toast } from '../utils/toast.js'
 
@@ -16,6 +17,7 @@ const props = defineProps({
   canEdit: { type: Boolean, default: false },
   ready: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
+  activeRun: { type: Object, default: null },
   loadVersions: { type: Function, default: null },
   sourceLabels: { type: Object, default: () => ({}) },
   statusLabels: {
@@ -51,6 +53,61 @@ const versions = ref(null)
 const activeVersionNum = ref(null)
 const loadingHistory = ref(false)
 const rawOpen = ref(false)
+const nowTick = ref(Date.now())
+let tickTimer = null
+
+const isBusy = computed(() => Boolean(props.busy || props.activeRun))
+
+function syncTickTimer(active) {
+  if (active) {
+    nowTick.value = Date.now()
+    if (!tickTimer) {
+      tickTimer = setInterval(() => {
+        nowTick.value = Date.now()
+      }, 1000)
+    }
+  } else if (tickTimer) {
+    clearInterval(tickTimer)
+    tickTimer = null
+  }
+}
+
+watch(
+  () => Boolean(props.activeRun || props.busy),
+  (active) => syncTickTimer(active),
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  if (tickTimer) {
+    clearInterval(tickTimer)
+    tickTimer = null
+  }
+})
+
+const activeRunBanner = computed(() => {
+  const run = props.activeRun
+  if (!run && !props.busy) return null
+  const isQueued = run?.status === 'queued' || run?.stage === 'queued'
+  const stageKey = run?.stage || (isQueued ? 'queued' : '')
+  const stageMap = locale.value.digest.stages || {}
+  const stageText =
+    run?.label ||
+    (stageKey && stageMap[stageKey]) ||
+    (isQueued ? locale.value.digest.queuedLabel : locale.value.digest.runningLabel)
+  const startRaw = run?.startedAt || run?.createdAt || null
+  const startMs = startRaw ? Date.parse(startRaw) : NaN
+  const elapsedSec = Number.isFinite(startMs) ? Math.max(0, Math.floor((nowTick.value - startMs) / 1000)) : null
+  const elapsedText =
+    elapsedSec != null
+      ? locale.value.digest.elapsedLabel(formatElapsedDuration(elapsedSec, locale.value.code))
+      : ''
+  return {
+    queued: isQueued,
+    stageText,
+    elapsedText,
+  }
+})
 
 watch(
   () => [props.report?.id, props.report?.currentVersion, props.report?.updatedAt],
@@ -354,36 +411,52 @@ const versionMetaLine = computed(() => {
             v-if="canEdit"
             type="button"
             class="ge-btn text sm"
-            :disabled="!ready || busy"
+            :disabled="!ready || isBusy"
             @click="emit('generate', { report, date: resolvedMeta.reportDate })"
           >
-            <span class="ms sm" :class="{ 'ge-dg-spin': busy }" aria-hidden="true">refresh</span>
-            <span>{{ busy ? locale.digest.generatingLabel : resolvedGenerateLabel }}</span>
+            <span v-if="isBusy" class="ge-dg-spinner" aria-hidden="true" />
+            <span v-else class="ms sm" aria-hidden="true">refresh</span>
+            <span>{{ isBusy ? locale.digest.generatingLabel : resolvedGenerateLabel }}</span>
           </button>
           <button
             v-if="canEdit"
             type="button"
             class="ge-btn tonal sm"
-            :disabled="!ready || busy"
+            :disabled="!ready || isBusy"
             @click="emit('revise', report)"
           >
             <span class="ms sm" aria-hidden="true">edit</span>
             <span>{{ resolvedReviseLabel }}</span>
           </button>
         </template>
-        <slot v-else name="empty-actions" :date="resolvedMeta.reportDate" :busy="busy" :ready="ready">
+        <slot v-else name="empty-actions" :date="resolvedMeta.reportDate" :busy="isBusy" :ready="ready">
           <button
             v-if="canEdit"
             type="button"
             class="ge-btn tonal sm"
-            :disabled="!ready || busy"
+            :disabled="!ready || isBusy"
             @click="emit('generate', { report, date: resolvedMeta.reportDate })"
           >
-            <span class="ms sm" aria-hidden="true">auto_awesome</span>
-            <span>{{ busy ? locale.digest.generatingLabel : resolvedGenerateLabel }}</span>
+            <span v-if="isBusy" class="ge-dg-spinner" aria-hidden="true" />
+            <span v-else class="ms sm" aria-hidden="true">auto_awesome</span>
+            <span>{{ isBusy ? locale.digest.generatingLabel : resolvedGenerateLabel }}</span>
           </button>
         </slot>
       </div>
+    </div>
+
+    <div
+      v-if="activeRunBanner"
+      class="ge-dg-run-banner"
+      :class="{ 'is-queued': activeRunBanner.queued }"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="ge-dg-spinner" aria-hidden="true" />
+      <span class="ge-dg-run-text">{{ activeRunBanner.stageText }}</span>
+      <span v-if="activeRunBanner.elapsedText" class="ge-dg-run-elapsed ge-mono-num">
+        · {{ activeRunBanner.elapsedText }}
+      </span>
     </div>
 
     <div v-if="$slots.meta" class="ge-dg-meta-slot">
@@ -779,6 +852,38 @@ const versionMetaLine = computed(() => {
 }
 .ge-dg-spin {
   animation: ge-dg-spin 0.9s linear infinite;
+}
+.ge-dg-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.75px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-top-color: currentColor;
+  display: inline-block;
+  flex: none;
+  animation: ge-dg-spin 0.75s linear infinite;
+}
+.ge-dg-run-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-info-soft, var(--ge-surface-low));
+  color: var(--ge-info, var(--ge-fg));
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.ge-dg-run-banner.is-queued {
+  background: var(--ge-surface-low);
+  color: var(--ge-fg-muted);
+}
+.ge-dg-run-text {
+  font-weight: 500;
+}
+.ge-dg-run-elapsed {
+  font-size: 12px;
+  opacity: 0.85;
 }
 @keyframes ge-dg-spin {
   to {

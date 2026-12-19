@@ -47,6 +47,7 @@ export { default as ToastStack } from './components/ToastStack.vue'
 export { default as Tooltip } from './components/Tooltip.vue'
 
 // Data, Members, Workflows & Digests
+export { default as ActivityHeatmap } from './components/ActivityHeatmap.vue'
 export { default as CompactMemberList } from './components/CompactMemberList.vue'
 export { default as DataTable } from './components/DataTable.vue'
 export { default as DetailHero } from './components/DetailHero.vue'
@@ -75,6 +76,7 @@ export { backdropClose } from './utils/backdropClose.js'
 export { pushModal, activeModalCount, getFocusableElements, focusFirstInContainer } from './utils/modalStack.js'
 export { filterCommandItems, groupCommandItems } from './utils/commandPalette.js'
 export { formatRelativeTime, useNotificationCenter } from './utils/notifications.js'
+export { buildActivityHeatmapGrid, formatElapsedDuration } from './utils/activityHeatmap.js'
 export { paginateItems, buildPageNumbers } from './utils/pagination.js'
 export {
   setCachePrefix,

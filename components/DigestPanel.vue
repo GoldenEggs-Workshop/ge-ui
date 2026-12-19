@@ -1,9 +1,10 @@
 <script setup>
-import { computed, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import DatePicker from './DatePicker.vue'
 import Dialog from './Dialog.vue'
 import DigestCard from './DigestCard.vue'
 import EmptyState from './EmptyState.vue'
+import { formatElapsedDuration } from '../utils/activityHeatmap.js'
 import { useLocale } from '../utils/locale.js'
 import { toast } from '../utils/toast.js'
 
@@ -13,6 +14,8 @@ const props = defineProps({
   canEdit: { type: Boolean, default: false },
   ready: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
+  activeRun: { type: Object, default: null },
+  activeRuns: { type: Array, default: () => [] },
   today: { type: String, default: '' },
   loadVersions: { type: Function, default: null },
   initialVisible: { type: Number, default: 1 },
@@ -65,6 +68,70 @@ const revTarget = ref(null)
 const revFeedback = ref('')
 const revDrafts = new Map()
 let pendingRevise = null
+
+const normalizedActiveRuns = computed(() => {
+  const list = Array.isArray(props.activeRuns) ? props.activeRuns.filter(Boolean) : []
+  if (props.activeRun) {
+    const exists = props.activeRun.id && list.some((r) => r.id === props.activeRun.id)
+    if (!exists) return [props.activeRun, ...list]
+  }
+  return list
+})
+
+const hasActiveRuns = computed(() => normalizedActiveRuns.value.length > 0)
+const effectiveBusy = computed(() => Boolean(props.busy || hasActiveRuns.value))
+
+const nowTick = ref(Date.now())
+let tickTimer = null
+watch(
+  hasActiveRuns,
+  (active) => {
+    if (active) {
+      nowTick.value = Date.now()
+      if (!tickTimer) {
+        tickTimer = setInterval(() => {
+          nowTick.value = Date.now()
+        }, 1000)
+      }
+    } else if (tickTimer) {
+      clearInterval(tickTimer)
+      tickTimer = null
+    }
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  if (tickTimer) {
+    clearInterval(tickTimer)
+    tickTimer = null
+  }
+})
+
+function activeRunForReport(r) {
+  if (!r?.reportDate) return null
+  return normalizedActiveRuns.value.find((run) => (run.date || run.reportDate) === r.reportDate) || null
+}
+
+function formatRunBannerLine(run) {
+  const isQueued = run?.status === 'queued' || run?.stage === 'queued'
+  const stageMap = locale.value.digest.stages || {}
+  const stageText =
+    run?.label ||
+    (run?.stage && stageMap[run.stage]) ||
+    (isQueued ? locale.value.digest.queuedLabel : locale.value.digest.runningLabel)
+  const datePart = run?.date || run?.reportDate || ''
+  const startRaw = run?.startedAt || run?.createdAt || null
+  const startMs = startRaw ? Date.parse(startRaw) : NaN
+  const elapsedPart = Number.isFinite(startMs)
+    ? locale.value.digest.elapsedLabel(formatElapsedDuration(Math.max(0, Math.floor((nowTick.value - startMs) / 1000)), locale.value.code))
+    : ''
+  return {
+    queued: isQueued,
+    datePart,
+    stageText,
+    elapsedPart,
+  }
+}
 
 const safeInitialVisible = computed(() => Math.max(1, Number(props.initialVisible) || 1))
 const visibleReports = computed(() =>
@@ -159,11 +226,12 @@ watch(
           v-if="canEdit"
           type="button"
           class="ge-btn filled sm"
-          :disabled="!ready || busy"
+          :disabled="!ready || effectiveBusy"
           @click="openGenerate"
         >
-          <span class="ms sm" aria-hidden="true">auto_awesome</span>
-          <span>{{ busy ? locale.digest.generatingLabel : resolvedGenerateLabel }}</span>
+          <span v-if="effectiveBusy" class="ge-dgp-spinner" aria-hidden="true" />
+          <span v-else class="ms sm" aria-hidden="true">auto_awesome</span>
+          <span>{{ effectiveBusy ? locale.digest.generatingLabel : resolvedGenerateLabel }}</span>
         </button>
         <button
           type="button"
@@ -176,6 +244,24 @@ watch(
           <span class="ms" :class="{ 'ge-dgp-spin': loading }" aria-hidden="true">refresh</span>
         </button>
       </div>
+    </div>
+
+    <div
+      v-for="(run, rIdx) in normalizedActiveRuns"
+      :key="run.id || `${run.date || run.reportDate || ''}-${rIdx}`"
+      class="ge-dgp-run-banner"
+      :class="{ 'is-queued': formatRunBannerLine(run).queued }"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="ge-dgp-spinner" aria-hidden="true" />
+      <span v-if="formatRunBannerLine(run).datePart" class="ge-dgp-run-date ge-mono-num">
+        {{ formatRunBannerLine(run).datePart }}
+      </span>
+      <span class="ge-dgp-run-text">{{ formatRunBannerLine(run).stageText }}</span>
+      <span v-if="formatRunBannerLine(run).elapsedPart" class="ge-dgp-run-elapsed ge-mono-num">
+        · {{ formatRunBannerLine(run).elapsedPart }}
+      </span>
     </div>
 
     <div v-if="loading && !reports.length" class="ge-card ge-dgp-skel" aria-busy="true">
@@ -201,6 +287,7 @@ watch(
         :can-edit="canEdit"
         :ready="ready"
         :busy="busy"
+        :active-run="activeRunForReport(r)"
         :load-versions="loadVersions"
         :source-labels="sourceLabels"
         :status-labels="statusLabels"
@@ -358,6 +445,41 @@ watch(
 }
 .ge-dgp-spin {
   animation: ge-dgp-spin 0.9s linear infinite;
+}
+.ge-dgp-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.75px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-top-color: currentColor;
+  display: inline-block;
+  flex: none;
+  animation: ge-dgp-spin 0.75s linear infinite;
+}
+.ge-dgp-run-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-info-soft, var(--ge-surface-low));
+  color: var(--ge-info, var(--ge-fg));
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.ge-dgp-run-banner.is-queued {
+  background: var(--ge-surface-low);
+  color: var(--ge-fg-muted);
+}
+.ge-dgp-run-date {
+  font-weight: 600;
+}
+.ge-dgp-run-text {
+  font-weight: 500;
+}
+.ge-dgp-run-elapsed {
+  font-size: 12px;
+  opacity: 0.85;
 }
 @keyframes ge-dgp-spin {
   to {
