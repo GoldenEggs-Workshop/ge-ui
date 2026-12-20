@@ -82,6 +82,9 @@ const normalizedActiveRuns = computed(() => {
 
 const hasActiveRuns = computed(() => normalizedActiveRuns.value.length > 0)
 const effectiveBusy = computed(() => Boolean(props.busy || hasActiveRuns.value))
+const revTargetBusy = computed(() =>
+  Boolean(props.busy || (revTarget.value?.reportDate && hasActiveRunForDate(revTarget.value.reportDate))),
+)
 
 const nowTick = ref(Date.now())
 let tickTimer = null
@@ -199,7 +202,7 @@ function closeRevise() {
 }
 
 function submitRevise() {
-  if (effectiveBusy.value || !revTarget.value) return
+  if (revTargetBusy.value || !revTarget.value) return
   const fb = revFeedback.value.trim()
   if (!fb) {
     toast(locale.value.digest.reviseRequired, 'error')
@@ -427,9 +430,9 @@ watch(
           type="submit"
           :form="revFormId"
           class="ge-btn filled sm"
-          :disabled="effectiveBusy || !revFeedback.trim()"
+          :disabled="revTargetBusy || !revFeedback.trim()"
         >
-          {{ effectiveBusy ? locale.digest.revisingLabel : isEn ? 'Submit' : '提交修订' }}
+          {{ revTargetBusy ? locale.digest.revisingLabel : isEn ? 'Submit' : '提交修订' }}
         </button>
       </template>
     </Dialog>

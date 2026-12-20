@@ -248,11 +248,11 @@ function onSelectDay(day) {
 }
 .ge-hm-scroll {
   overflow-x: auto;
-  padding: 2px 0 3px;
+  padding: 3px 4px 4px;
 }
 .ge-hm.is-fluid .ge-hm-scroll {
   overflow-x: hidden;
-  padding: 2px 0 3px;
+  padding: 3px 4px 4px;
 }
 .ge-hm-matrix {
   display: inline-flex;
@@ -263,13 +263,14 @@ function onSelectDay(day) {
   display: flex;
   width: 100%;
   padding-right: 0;
+  box-sizing: border-box;
 }
 .ge-hm-weekdays {
   display: grid;
   grid-template-rows: 15px repeat(7, 1fr);
   gap: var(--ge-hm-gap);
   flex: none;
-  width: 14px;
+  width: 18px;
 }
 .ge-hm-month-spacer,
 .ge-hm-month {

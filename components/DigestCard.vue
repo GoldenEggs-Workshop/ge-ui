@@ -433,7 +433,7 @@ const versionMetaLine = computed(() => {
             @click="emit('revise', report)"
           >
             <span class="ms sm" aria-hidden="true">edit</span>
-            <span>{{ report?.pendingRevision ? locale.digest.pendingRevisionEdit : resolvedReviseLabel }}</span>
+            <span>{{ report?.pendingRevision?.feedback ? locale.digest.pendingRevisionEdit : resolvedReviseLabel }}</span>
           </button>
         </template>
         <slot v-else name="empty-actions" :date="resolvedMeta.reportDate" :busy="isBusy" :ready="ready">
@@ -459,7 +459,7 @@ const versionMetaLine = computed(() => {
     >
       <div class="ge-dg-pending-main">
         <span class="ms sm" aria-hidden="true">schedule</span>
-        <span class="ge-dg-pending-label">{{ locale.digest.pendingRevisionLabel }}：</span>
+        <span class="ge-dg-pending-label">{{ locale.digest.pendingRevisionLabel }}{{ isEn ? ': ' : '：' }}</span>
         <span class="ge-dg-pending-text">{{ report.pendingRevision.feedback }}</span>
       </div>
       <div v-if="canEdit" class="ge-dg-pending-acts">

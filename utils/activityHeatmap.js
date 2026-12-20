@@ -76,9 +76,10 @@ export function buildActivityHeatmapGrid({
           const candidateLabel = Array.isArray(monthNames) && monthNames[mIdx]
             ? monthNames[mIdx]
             : `${mIdx + 1}月`
-          // Suppress month label on the very last column so multi-char labels ("12月"/"Dec")
-          // never overflow past the right edge of edge-aligned grids.
-          if (w < safeWeeks - 1) {
+          // Suppress month label on the last 2 columns (when >= 6 weeks) so 3-char labels
+          // ("10月"/"11月"/"12月"/"Dec", spanning ~2.5 columns in compact/fluid grids) never clip at the right edge.
+          const maxLabelCol = safeWeeks >= 6 ? safeWeeks - 2 : safeWeeks - 1
+          if (w < maxLabelCol) {
             // Prevent adjacent or near-adjacent month labels from overlapping
             // (3-char labels like "10月"/"11月"/"12月" span ~2.5 columns in compact mode).
             if (w - lastLabelWeek < MIN_MONTH_LABEL_GAP && lastLabelWeek >= 0 && columns[lastLabelWeek]?.monthLabel) {

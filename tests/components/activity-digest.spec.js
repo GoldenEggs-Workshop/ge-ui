@@ -214,4 +214,109 @@ describe('ContextNotesCard collapsible read-only notes & zero-free-text flag dia
     expect(document.body.querySelector('.ge-dgp-dlg-area')).toBeNull()
     wrapper.unmount()
   })
+
+  it('DigestPanel allows revising Date B while Date A has an activeRun, supports allowGenerate=false & pendingRevision banner/cancel', async () => {
+    const wrapper = mount(DigestPanel, {
+      attachTo: document.body,
+      props: {
+        canEdit: true,
+        allowGenerate: false,
+        ready: true,
+        busy: false,
+        initialVisible: 4,
+        today: '2026-12-20',
+        reports: [
+          {
+            id: 'rep-a',
+            reportDate: '2026-12-19',
+            currentVersion: 1,
+            latest: { version: 1, source: 'auto', headline: 'Date A', summary: 'A', items: [] },
+          },
+          {
+            id: 'rep-b',
+            reportDate: '2026-12-18',
+            currentVersion: 1,
+            latest: { version: 1, source: 'auto', headline: 'Date B', summary: 'B', items: [] },
+            pendingRevision: {
+              id: 'pr-1',
+              feedback: '补充昨晚联调结论',
+              updatedAt: '2026-12-19T12:00:00Z',
+            },
+          },
+        ],
+        activeRuns: [{ id: 'job-a', status: 'running', stage: 'llm', date: '2026-12-19' }],
+      },
+    })
+
+    // allowGenerate=false hides manual generate button
+    const genBtn = wrapper.findAll('button').find((b) => b.text().includes('生成日报'))
+    expect(genBtn).toBeFalsy()
+
+    // Pending revision banner renders & cancel-pending emits
+    const pendingBanner = wrapper.find('.ge-dg-pending-banner')
+    expect(pendingBanner.exists()).toBe(true)
+    expect(pendingBanner.text()).toContain('补充昨晚联调结论')
+    const cancelPendingBtn = pendingBanner.find('button')
+    await cancelPendingBtn.trigger('click')
+    expect(wrapper.emitted('cancel-pending')?.length).toBe(1)
+
+    // Date B revise dialog must NOT be blocked by Date A's activeRun
+    const editPendingBtn = wrapper.findAll('button').find((b) => b.text().includes('编辑暂存'))
+    expect(editPendingBtn).toBeTruthy()
+    await editPendingBtn.trigger('click')
+    const submitBtn = document.body.querySelector('.ge-dlg-foot .ge-btn.filled')
+    expect(submitBtn).not.toBeNull()
+    expect(submitBtn.disabled).toBe(false)
+
+    const area = document.body.querySelector('.ge-dgp-dlg-area')
+    area.value = '更新后的意见'
+    area.dispatchEvent(new Event('input'))
+    await wrapper.vm.$nextTick()
+    const form = document.body.querySelector('.ge-dgp-dlg-form')
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('revise')?.length).toBe(1)
+    expect(wrapper.emitted('revise')[0][0].report.id).toBe('rep-b')
+    wrapper.unmount()
+  })
+
+  it('ActivityHeatmap autoWeeks/fluid attaches & cleans up ResizeObserver and suppresses last-2-col month labels', async () => {
+    const grid = buildActivityHeatmapGrid({ endDate: '2026-12-09', weeks: 16 })
+    expect(grid.columns[grid.columns.length - 1].monthLabel).toBe('')
+    expect(grid.columns[grid.columns.length - 2].monthLabel).toBe('')
+
+    let disconnected = false
+    let observedEl = null
+    const OrigRO = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class MockRO {
+      constructor(cb) {
+        this.cb = cb
+      }
+      observe(el) {
+        observedEl = el
+      }
+      disconnect() {
+        disconnected = true
+      }
+    }
+    try {
+      const wrapper = mount(ActivityHeatmap, {
+        props: {
+          activeDates: ['2026-12-18'],
+          endDate: '2026-12-19',
+          autoWeeks: true,
+          fluid: true,
+          minWeeks: 12,
+          maxWeeks: 52,
+        },
+      })
+      await wrapper.vm.$nextTick()
+      expect(observedEl).not.toBeNull()
+      expect(wrapper.find('.ge-hm.is-fluid').exists()).toBe(true)
+      wrapper.unmount()
+      expect(disconnected).toBe(true)
+    } finally {
+      globalThis.ResizeObserver = OrigRO
+    }
+  })
 })
