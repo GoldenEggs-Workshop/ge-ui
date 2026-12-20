@@ -329,10 +329,16 @@ const svgStyle = computed(() => (props.cutout ? { '--ge-logo-cutout': props.cuto
   76% { transform: translate(1.5px, 1.5px); }
 }
 
-/* 2. PASS loader (large vertical split + damped snap + bar reveal) */
+/* 2. PASS loader (large vertical split + damped snap + width-animated bar reveal) */
 .ge-logo-anim-pass .id-bar-anim {
-  transform-box: fill-box;
-  transform-origin: 0% 50%;
+  --bar-min: 24px;
+  --bar-max: 54px;
+  --bar-under: 22px;
+}
+.ge-logo-anim-pass .id-bar-2.id-bar-anim {
+  --bar-min: 20px;
+  --bar-max: 38px;
+  --bar-under: 18.9px;
 }
 .ge-logo-anim-pass .id-half-l {
   animation: geLogoPassL 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
@@ -341,10 +347,11 @@ const svgStyle = computed(() => (props.cutout ? { '--ge-logo-cutout': props.cuto
   animation: geLogoPassR 1.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
 }
 .ge-logo-anim-pass .id-bar-1 {
-  animation: geLogoPassBar 1.8s ease-out infinite;
+  animation: geLogoPassBar 1.8s infinite;
 }
+/* -1.72s = -(1.8s - 0.08s): +80ms phase lag with seamless loop-seam bounce closure */
 .ge-logo-anim-pass .id-bar-2 {
-  animation: geLogoPassBar 1.8s ease-out infinite 0.08s;
+  animation: geLogoPassBar 1.8s -1.72s infinite;
 }
 @keyframes geLogoPassL {
   0%, 10% { transform: translate(0px, 0px); }
@@ -359,9 +366,25 @@ const svgStyle = computed(() => (props.cutout ? { '--ge-logo-cutout': props.cuto
   62%, 100% { transform: translate(0px, 0px); }
 }
 @keyframes geLogoPassBar {
-  0%, 46% { transform: scaleX(0.42); opacity: 0.65; }
-  62%, 88% { transform: scaleX(1); opacity: 1; }
-  100% { transform: scaleX(0.42); opacity: 0.65; }
+  0%, 44% {
+    width: var(--bar-min);
+    opacity: 0.65;
+    animation-timing-function: cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+  62%, 84% {
+    width: var(--bar-max);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.65, 1);
+  }
+  93% {
+    width: var(--bar-under);
+    opacity: 0.62;
+    animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
+  }
+  100% {
+    width: var(--bar-min);
+    opacity: 0.65;
+  }
 }
 
 /* 3. FLASK loader (harmonic sine tilt + lagged gravity horizon) */
@@ -465,7 +488,7 @@ const svgStyle = computed(() => (props.cutout ? { '--ge-logo-cutout': props.cuto
   .ge-logo-anim-pass .id-half-l,
   .ge-logo-anim-pass .id-half-r,
   .ge-logo-anim-pass .id-bar-1 { animation-duration: 4.5s; }
-  .ge-logo-anim-pass .id-bar-2 { animation-duration: 4.5s; animation-delay: 0.2s; }
+  .ge-logo-anim-pass .id-bar-2 { animation-duration: 4.5s; animation-delay: -4.3s; }
 
   .ge-logo-anim-flask .rd-glass-tilt { animation-duration: 6s; }
   .ge-logo-anim-flask .rd-grav-plane { animation-duration: 6s; animation-delay: -5.55s; }
