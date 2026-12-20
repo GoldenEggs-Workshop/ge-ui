@@ -57,6 +57,7 @@ function onItemClick(item) {
   border: 1px solid var(--ge-border);
   border-radius: var(--ge-radius-lg);
   background: var(--ge-surface-lowest);
+  box-shadow: var(--ge-shadow-card);
   overflow: hidden;
 }
 
@@ -65,6 +66,7 @@ function onItemClick(item) {
   border-right: none;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 
 .ge-metric-cell {
