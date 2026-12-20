@@ -142,6 +142,9 @@ export const zhCN = {
     contributorsLabel: '参与成员',
     gapsLabel: '风险与待确认',
     noReportForDate: (date) => `${date} · 尚未生成报告`,
+    pendingRevisionLabel: '已暂存待处理修订',
+    pendingRevisionEdit: '编辑暂存',
+    pendingRevisionCancel: '撤回暂存',
   },
   heatmap: {
     ariaLabel: '按日活跃记录',
@@ -306,6 +309,9 @@ export const enUS = {
     contributorsLabel: 'Contributors',
     gapsLabel: 'Open items & risks',
     noReportForDate: (date) => `${date} · Not generated yet`,
+    pendingRevisionLabel: 'Staged revision pending',
+    pendingRevisionEdit: 'Edit staged',
+    pendingRevisionCancel: 'Withdraw',
   },
   heatmap: {
     ariaLabel: 'Daily activity calendar',

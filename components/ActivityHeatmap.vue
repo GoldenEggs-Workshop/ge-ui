@@ -196,6 +196,7 @@ function onSelectDay(day) {
   display: inline-flex;
   align-items: flex-start;
   gap: 6px;
+  padding-right: 22px;
 }
 .ge-hm-weekdays {
   display: flex;

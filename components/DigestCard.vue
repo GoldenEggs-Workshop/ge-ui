@@ -15,6 +15,7 @@ const props = defineProps({
   href: { type: String, default: '' },
   canOpen: { type: Boolean, default: false },
   canEdit: { type: Boolean, default: false },
+  allowGenerate: { type: Boolean, default: true },
   ready: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
   activeRun: { type: Object, default: null },
@@ -45,7 +46,7 @@ const props = defineProps({
   emptyDescription: { type: String, default: '' },
 })
 
-const emit = defineEmits(['open', 'generate', 'revise'])
+const emit = defineEmits(['open', 'generate', 'revise', 'cancel-pending'])
 const locale = useLocale()
 const isEn = computed(() => locale.value.code === 'en-US')
 
@@ -414,7 +415,7 @@ const versionMetaLine = computed(() => {
             </button>
           </template>
           <button
-            v-if="canEdit"
+            v-if="canEdit && allowGenerate"
             type="button"
             class="ge-btn text sm"
             :disabled="!ready || isBusy"
@@ -432,12 +433,12 @@ const versionMetaLine = computed(() => {
             @click="emit('revise', report)"
           >
             <span class="ms sm" aria-hidden="true">edit</span>
-            <span>{{ resolvedReviseLabel }}</span>
+            <span>{{ report?.pendingRevision ? locale.digest.pendingRevisionEdit : resolvedReviseLabel }}</span>
           </button>
         </template>
         <slot v-else name="empty-actions" :date="resolvedMeta.reportDate" :busy="isBusy" :ready="ready">
           <button
-            v-if="canEdit"
+            v-if="canEdit && allowGenerate"
             type="button"
             class="ge-btn tonal sm"
             :disabled="!ready || isBusy"
@@ -448,6 +449,28 @@ const versionMetaLine = computed(() => {
             <span>{{ isBusy ? locale.digest.generatingLabel : resolvedGenerateLabel }}</span>
           </button>
         </slot>
+      </div>
+    </div>
+
+    <div
+      v-if="report?.pendingRevision?.feedback"
+      class="ge-dg-pending-banner"
+      role="status"
+    >
+      <div class="ge-dg-pending-main">
+        <span class="ms sm" aria-hidden="true">schedule</span>
+        <span class="ge-dg-pending-label">{{ locale.digest.pendingRevisionLabel }}：</span>
+        <span class="ge-dg-pending-text">{{ report.pendingRevision.feedback }}</span>
+      </div>
+      <div v-if="canEdit" class="ge-dg-pending-acts">
+        <button
+          type="button"
+          class="ge-btn text sm"
+          :disabled="isBusy"
+          @click="emit('cancel-pending', report)"
+        >
+          {{ locale.digest.pendingRevisionCancel }}
+        </button>
       </div>
     </div>
 
@@ -890,6 +913,46 @@ const versionMetaLine = computed(() => {
 .ge-dg-run-elapsed {
   font-size: 12px;
   opacity: 0.85;
+}
+.ge-dg-pending-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--ge-radius-md);
+  background: var(--ge-warning-soft, var(--ge-surface-low));
+  color: var(--ge-fg);
+  font-size: 12.5px;
+  line-height: 1.45;
+  flex-wrap: wrap;
+}
+.ge-dg-pending-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.ge-dg-pending-main .ms {
+  color: var(--ge-warning, var(--ge-fg-muted));
+  flex: none;
+  align-self: center;
+}
+.ge-dg-pending-label {
+  font-weight: 500;
+  color: var(--ge-fg);
+  white-space: nowrap;
+}
+.ge-dg-pending-text {
+  color: var(--ge-fg-muted);
+  word-break: break-word;
+}
+.ge-dg-pending-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
 }
 @keyframes ge-dg-spin {
   to {

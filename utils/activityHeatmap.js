@@ -47,6 +47,7 @@ export function buildActivityHeatmapGrid({
     if (isValidYmd(d)) activeSet.add(d)
   }
 
+  const MIN_MONTH_LABEL_GAP = 3
   const columns = []
   let activeCount = 0
   let totalDays = 0
@@ -75,9 +76,10 @@ export function buildActivityHeatmapGrid({
           const candidateLabel = Array.isArray(monthNames) && monthNames[mIdx]
             ? monthNames[mIdx]
             : `${mIdx + 1}月`
-          // Prevent adjacent-column month label overlap (e.g., col 0 ends month & col 1 starts next month)
-          if (w - lastLabelWeek < 2 && columns.length > 0 && columns[columns.length - 1].monthLabel) {
-            columns[columns.length - 1].monthLabel = ''
+          // Prevent adjacent or near-adjacent month labels from overlapping
+          // (3-char labels like "10月"/"11月"/"12月" span ~2.5 columns in compact mode).
+          if (w - lastLabelWeek < MIN_MONTH_LABEL_GAP && lastLabelWeek >= 0 && columns[lastLabelWeek]?.monthLabel) {
+            columns[lastLabelWeek].monthLabel = ''
           }
           monthLabel = candidateLabel
           prevMonthKey = monthKey

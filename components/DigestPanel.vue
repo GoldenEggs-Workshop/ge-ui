@@ -12,6 +12,7 @@ const props = defineProps({
   reports: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   canEdit: { type: Boolean, default: false },
+  allowGenerate: { type: Boolean, default: true },
   ready: { type: Boolean, default: false },
   busy: { type: Boolean, default: false },
   activeRun: { type: Object, default: null },
@@ -26,13 +27,14 @@ const props = defineProps({
   generateLabel: { type: String, default: '' },
   generateHint: { type: String, default: '' },
   reviseLabel: { type: String, default: '' },
+  reviseHint: { type: String, default: '' },
   sourceLabels: { type: Object, default: () => ({}) },
   statusLabels: { type: Object, default: undefined },
   versionLabels: { type: Object, default: undefined },
   sourcesSummary: { type: [Array, Function], default: null },
 })
 
-const emit = defineEmits(['generate', 'revise', 'refresh'])
+const emit = defineEmits(['generate', 'revise', 'cancel-pending', 'refresh'])
 const locale = useLocale()
 const uid = useId()
 const genFormId = `ge-dgp-gen-${uid}`
@@ -175,7 +177,11 @@ function handleCardGenerate(payload) {
 function openRevise(report) {
   revTarget.value = report
   const saved = revDrafts.get(report?.id)
-  revFeedback.value = saved && saved.version === report?.currentVersion ? saved.text : ''
+  if (saved && saved.version === report?.currentVersion) {
+    revFeedback.value = saved.text
+  } else {
+    revFeedback.value = report?.pendingRevision?.feedback || ''
+  }
   revOpen.value = true
 }
 
@@ -201,7 +207,13 @@ function submitRevise() {
   }
   const target = revTarget.value
   revDrafts.set(target.id, { version: target.currentVersion, text: fb })
-  pendingRevise = { id: target.id, date: target.reportDate || '', version: target.currentVersion }
+  pendingRevise = {
+    id: target.id,
+    date: target.reportDate || '',
+    version: target.currentVersion,
+    pendingUpdatedAt: target.pendingRevision?.updatedAt || '',
+    pendingFeedback: target.pendingRevision?.feedback || '',
+  }
   // Keep dialog open while async revision runs so failed submits never discard user draft.
   emit('revise', { report: target, feedback: fb })
 }
@@ -219,7 +231,17 @@ watch(
   (list) => {
     if (!pendingRevise || !Array.isArray(list)) return
     const updated = list.find((r) => r?.id === pendingRevise.id)
-    if (updated && Number(updated.currentVersion) > Number(pendingRevise.version)) {
+    if (!updated) return
+    if (Number(updated.currentVersion) > Number(pendingRevise.version)) {
+      finishPendingRevise()
+      return
+    }
+    const nextPending = updated.pendingRevision
+    if (
+      nextPending?.feedback &&
+      (nextPending.updatedAt !== pendingRevise.pendingUpdatedAt ||
+        nextPending.feedback !== pendingRevise.pendingFeedback)
+    ) {
       finishPendingRevise()
     }
   },
@@ -252,7 +274,7 @@ watch(
       </div>
       <div class="ge-dgp-acts">
         <button
-          v-if="canEdit"
+          v-if="canEdit && allowGenerate"
           type="button"
           class="ge-btn filled sm"
           :disabled="!ready || effectiveBusy"
@@ -314,6 +336,7 @@ watch(
         :report="r"
         :show-header="false"
         :can-edit="canEdit"
+        :allow-generate="allowGenerate"
         :ready="ready"
         :busy="cardBusyForReport(r)"
         :active-run="activeRunForReport(r)"
@@ -326,6 +349,7 @@ watch(
         :revise-label="resolvedReviseLabel"
         @generate="handleCardGenerate"
         @revise="openRevise"
+        @cancel-pending="emit('cancel-pending', $event)"
       />
       <button
         v-if="reports.length > safeInitialVisible"
@@ -379,6 +403,9 @@ watch(
       <form :id="revFormId" class="ge-dgp-dlg-form" @submit.prevent="submitRevise">
         <p class="ge-dgp-dlg-hint ge-mono-num">
           {{ revTarget.reportDate }} · v{{ revTarget.currentVersion }}
+        </p>
+        <p v-if="reviseHint" class="ge-dgp-dlg-hint">
+          {{ reviseHint }}
         </p>
         <div class="ge-field">
           <span class="ge-label">{{ resolvedReviseLabel }}</span>

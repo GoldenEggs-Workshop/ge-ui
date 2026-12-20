@@ -1144,6 +1144,7 @@ export const DigestCard: GeComp<
     href?: string
     canOpen?: boolean
     canEdit?: boolean
+    allowGenerate?: boolean
     ready?: boolean
     busy?: boolean
     activeRun?: DigestActiveRun | null
@@ -1161,6 +1162,7 @@ export const DigestCard: GeComp<
     open: (payload: Record<string, any>) => void
     generate: (payload: { date: string; report?: Record<string, any> | null }) => void
     revise: (report: Record<string, any>) => void
+    'cancel-pending': (report: Record<string, any>) => void
   },
   { 'header-extra'?: () => any; meta?: () => any; 'empty-actions'?: () => any }
 >
@@ -1170,6 +1172,7 @@ export const DigestPanel: GeComp<
     reports?: Array<Record<string, any>>
     loading?: boolean
     canEdit?: boolean
+    allowGenerate?: boolean
     ready?: boolean
     busy?: boolean
     activeRun?: DigestActiveRun | null
@@ -1184,6 +1187,7 @@ export const DigestPanel: GeComp<
     generateLabel?: string
     generateHint?: string
     reviseLabel?: string
+    reviseHint?: string
     sourceLabels?: Record<string, string>
     statusLabels?: Record<string, string>
     versionLabels?: Record<string, string>
@@ -1192,6 +1196,7 @@ export const DigestPanel: GeComp<
   {
     generate: (payload: { date: string }) => void
     revise: (payload: { report: Record<string, any>; feedback: string }) => void
+    'cancel-pending': (report: Record<string, any>) => void
     refresh: () => void
   }
 >
