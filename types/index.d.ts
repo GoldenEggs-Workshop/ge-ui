@@ -192,7 +192,13 @@ export interface DetailHeroStep {
 export interface SettingsLayoutSection {
   id: string
   label: string
+  group?: string
   summary?: string
+  tag?: string
+  count?: number | string | null
+  badgeTone?: 'neutral' | 'info' | 'success' | 'warning' | 'error'
+  dotTone?: 'warning' | 'error' | 'success' | 'info' | ''
+  statusTitle?: string
   dirty?: boolean
   conflict?: boolean
   danger?: boolean

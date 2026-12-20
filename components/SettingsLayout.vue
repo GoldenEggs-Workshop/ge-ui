@@ -17,6 +17,43 @@ const locale = useLocale()
 const resolvedBackLabel = computed(() => props.backLabel || locale.value.settings.backLabel)
 const resolvedNavLabel = computed(() => props.navLabel || locale.value.settings.navLabel)
 
+const groupedSections = computed(() => {
+  const groups = []
+  for (const s of Array.isArray(props.sections) ? props.sections : []) {
+    if (!s || !s.id) continue
+    const label = typeof s.group === 'string' ? s.group.trim() : ''
+    const last = groups[groups.length - 1]
+    if (last && last.label === label) {
+      last.items.push(s)
+    } else {
+      groups.push({ key: `${groups.length}:${label}`, label, items: [s] })
+    }
+  }
+  return groups
+})
+
+function hasCount(s) {
+  if (s?.count === null || s?.count === undefined || s?.count === '') return false
+  if (typeof s.count === 'number') return s.count > 0
+  return true
+}
+
+function resolveDotClass(s) {
+  if (s?.conflict) return 'is-conflict'
+  if (s?.dirty) return 'is-dirty'
+  if (s?.dotTone && ['warning', 'error', 'success', 'info'].includes(s.dotTone)) {
+    return `is-${s.dotTone}`
+  }
+  return ''
+}
+
+function resolveBadgeClass(s) {
+  if (s?.badgeTone && ['warning', 'error', 'success', 'info'].includes(s.badgeTone)) {
+    return `is-${s.badgeTone}`
+  }
+  return ''
+}
+
 function chooseDesktop(id) {
   if (!id) return
   emit('update:modelValue', id)
@@ -43,55 +80,77 @@ function backToMobileList() {
   >
     <!-- Desktop left section navigation -->
     <nav class="ge-st-nav" :aria-label="resolvedNavLabel">
-      <button
-        v-for="s in sections"
-        :key="s.id"
-        type="button"
-        class="ge-st-nav-item"
-        :class="{
-          active: modelValue === s.id,
-          'is-danger': Boolean(s.danger),
-        }"
-        :aria-current="modelValue === s.id ? 'page' : undefined"
-        @click="chooseDesktop(s.id)"
+      <div
+        v-for="(grp, gIdx) in groupedSections"
+        :key="grp.key"
+        class="ge-st-nav-group"
+        :class="{ 'has-label': Boolean(grp.label), 'is-first': gIdx === 0 }"
       >
-        <span class="ge-st-nav-label">{{ s.label }}</span>
-        <span
-          v-if="s.conflict || s.dirty"
-          class="ge-st-dot"
-          :class="s.conflict ? 'is-conflict' : 'is-dirty'"
-          :title="s.statusTitle || undefined"
-          aria-hidden="true"
-        />
-      </button>
+        <div v-if="grp.label" class="ge-st-nav-group-label">{{ grp.label }}</div>
+        <button
+          v-for="s in grp.items"
+          :key="s.id"
+          type="button"
+          class="ge-st-nav-item"
+          :class="{
+            active: modelValue === s.id,
+            'is-danger': Boolean(s.danger),
+          }"
+          :aria-current="modelValue === s.id ? 'page' : undefined"
+          @click="chooseDesktop(s.id)"
+        >
+          <span class="ge-st-nav-label">{{ s.label }}</span>
+          <span
+            v-if="s.tag || hasCount(s) || resolveDotClass(s)"
+            class="ge-st-nav-meta"
+            :title="s.statusTitle || undefined"
+          >
+            <span v-if="s.tag" class="ge-st-tag" :class="resolveBadgeClass(s)">{{ s.tag }}</span>
+            <span v-if="hasCount(s)" class="ge-st-count" :class="resolveBadgeClass(s)">{{ s.count }}</span>
+            <span
+              v-if="resolveDotClass(s)"
+              class="ge-st-dot"
+              :class="resolveDotClass(s)"
+              aria-hidden="true"
+            />
+          </span>
+        </button>
+      </div>
     </nav>
 
     <!-- Mobile category summary list -->
     <div class="ge-st-mobile-list" role="list" :aria-label="resolvedNavLabel">
-      <button
-        v-for="s in sections"
-        :key="`m-${s.id}`"
-        type="button"
-        role="listitem"
-        class="ge-st-mobile-row"
-        :class="{ 'is-danger': Boolean(s.danger) }"
-        @click="chooseMobile(s.id)"
-      >
-        <span class="ge-st-mobile-left">
-          <span class="ge-st-mobile-label">{{ s.label }}</span>
-          <span
-            v-if="s.conflict || s.dirty"
-            class="ge-st-dot"
-            :class="s.conflict ? 'is-conflict' : 'is-dirty'"
-            :title="s.statusTitle || undefined"
-            aria-hidden="true"
-          />
-        </span>
-        <span class="ge-st-mobile-right">
-          <span v-if="s.summary" class="ge-st-mobile-sum">{{ s.summary }}</span>
-          <span class="ms sm ge-st-mobile-arrow" aria-hidden="true">chevron_right</span>
-        </span>
-      </button>
+      <template v-for="(grp, gIdx) in groupedSections" :key="`mg-${grp.key}`">
+        <div v-if="grp.label" class="ge-st-mobile-group-label" :class="{ 'is-first': gIdx === 0 }">
+          {{ grp.label }}
+        </div>
+        <button
+          v-for="s in grp.items"
+          :key="`m-${s.id}`"
+          type="button"
+          role="listitem"
+          class="ge-st-mobile-row"
+          :class="{ 'is-danger': Boolean(s.danger) }"
+          @click="chooseMobile(s.id)"
+        >
+          <span class="ge-st-mobile-left">
+            <span class="ge-st-mobile-label">{{ s.label }}</span>
+            <span v-if="s.tag" class="ge-st-tag" :class="resolveBadgeClass(s)">{{ s.tag }}</span>
+            <span v-if="hasCount(s)" class="ge-st-count" :class="resolveBadgeClass(s)">{{ s.count }}</span>
+            <span
+              v-if="resolveDotClass(s)"
+              class="ge-st-dot"
+              :class="resolveDotClass(s)"
+              :title="s.statusTitle || undefined"
+              aria-hidden="true"
+            />
+          </span>
+          <span class="ge-st-mobile-right">
+            <span v-if="s.summary" class="ge-st-mobile-sum">{{ s.summary }}</span>
+            <span class="ms sm ge-st-mobile-arrow" aria-hidden="true">chevron_right</span>
+          </span>
+        </button>
+      </template>
     </div>
 
     <!-- Full-width right content pane (left divider on desktop, drill-in on mobile) -->
@@ -127,6 +186,25 @@ function backToMobileList() {
   position: sticky;
   top: 72px;
   min-width: 0;
+}
+
+.ge-st-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ge-st-nav-group.has-label:not(.is-first) {
+  margin-top: 14px;
+}
+
+.ge-st-nav-group-label {
+  padding: 2px 12px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ge-fg-faint);
+  user-select: none;
 }
 
 .ge-st-nav-item {
@@ -177,6 +255,60 @@ function backToMobileList() {
   white-space: nowrap;
 }
 
+.ge-st-nav-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.ge-st-tag,
+.ge-st-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ge-surface-high);
+  color: var(--ge-fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ge-st-nav-item.active .ge-st-tag:not(.is-error):not(.is-warning):not(.is-info):not(.is-success),
+.ge-st-nav-item.active .ge-st-count:not(.is-error):not(.is-warning):not(.is-info):not(.is-success) {
+  background: var(--ge-surface);
+  color: var(--ge-fg);
+}
+
+.ge-st-tag.is-error,
+.ge-st-count.is-error {
+  background: var(--ge-error-soft);
+  color: var(--ge-error);
+}
+
+.ge-st-tag.is-warning,
+.ge-st-count.is-warning {
+  background: var(--ge-warning-soft);
+  color: var(--ge-warning);
+}
+
+.ge-st-tag.is-info,
+.ge-st-count.is-info {
+  background: var(--ge-info-soft);
+  color: var(--ge-info);
+}
+
+.ge-st-tag.is-success,
+.ge-st-count.is-success {
+  background: var(--ge-success-soft);
+  color: var(--ge-success);
+}
+
 .ge-st-dot {
   width: 7px;
   height: 7px;
@@ -184,12 +316,22 @@ function backToMobileList() {
   flex: none;
 }
 
-.ge-st-dot.is-dirty {
+.ge-st-dot.is-dirty,
+.ge-st-dot.is-warning {
   background: var(--ge-warning);
 }
 
-.ge-st-dot.is-conflict {
+.ge-st-dot.is-conflict,
+.ge-st-dot.is-error {
   background: var(--ge-error);
+}
+
+.ge-st-dot.is-success {
+  background: var(--ge-success);
+}
+
+.ge-st-dot.is-info {
+  background: var(--ge-info);
 }
 
 .ge-st-pane {
@@ -217,6 +359,19 @@ function backToMobileList() {
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--ge-border);
+  }
+
+  .ge-st-mobile-group-label {
+    padding: 14px 2px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--ge-fg-faint);
+    border-bottom: 1px solid var(--ge-border);
+  }
+
+  .ge-st-mobile-group-label.is-first {
+    padding-top: 8px;
   }
 
   .ge-st-layout.is-mobile-detail .ge-st-mobile-list {

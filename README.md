@@ -186,7 +186,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 | `SegmentedTabs` | 分段选项卡（WAI-ARIA 方向键导航） | `modelValue`, `items`, `label`, `size` (`md\|sm`), `scrollable` |
 | `UnderlineTabs` | 下划线详情页签（WAI-ARIA 方向键导航） | `modelValue`, `items`, `variant` (`default\|prominent`), `hideIcons`; Slot: `#actions` |
 | `TwoColumnLayout` | 主内容 + 右侧栏响应式双栏布局 | `sidebarWidth`, `singleColumn`, `asideLabel`; Slots: `#main` / `default`, `#aside` |
-| `SettingsLayout` | 全宽左分割线设置布局（含移动端钻入） | `sections`（支持 `dirty` / `conflict` / `danger`）, `v-model`, `v-model:mobileDetail`, `navWidth` |
+| `SettingsLayout` | 全宽左分割线设置布局（含移动端钻入） | `sections`（支持 `group` / `tag` / `count` / `badgeTone` / `dotTone` / `dirty` / `conflict` / `danger`）, `v-model`, `v-model:mobileDetail`, `navWidth` |
 | `CollapsePanel` | CSS Grid 0fr→1fr 平滑折叠容器 | `v-model:open`; Slot: `#default="{ open, toggle, setOpen }"`（折叠态自动注入 `inert`） |
 | `PageTransition` | 零闪烁仅入场切页动效 | Slot: `default`（自动响应 `prefers-reduced-motion`） |
 | `BootScreen` | 全屏冷启动加载页 | `logo` (`grid\|pass\|flask\|egg`), `label`, `size` (`48`), `animated` (`true`); Slot: `#logo` |

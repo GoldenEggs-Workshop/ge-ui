@@ -7,6 +7,7 @@ import {
   SearchInput,
   SegmentedTabs,
   Select,
+  SettingsLayout,
   TimePicker,
   UnderlineTabs,
   closeActivePopover,
@@ -393,5 +394,43 @@ describe('FilterChips & SearchInput', () => {
     await wrapper.find('.ge-search-in').trigger('keydown', { key: 'Escape' })
     expect(wrapper.emitted('update:modelValue')?.[2]).toEqual([''])
     expect(wrapper.emitted('clear')).toHaveLength(2)
+  })
+})
+
+describe('SettingsLayout', () => {
+  it('renders optional group headers, count/tag badges, and semantic dots while preserving flat compatibility', async () => {
+    const flat = mount(SettingsLayout, {
+      props: {
+        modelValue: 'general',
+        sections: [
+          { id: 'general', label: 'General', dirty: true },
+          { id: 'danger', label: 'Danger', danger: true, conflict: true },
+        ],
+      },
+    })
+    expect(flat.findAll('.ge-st-nav-group-label')).toHaveLength(0)
+    expect(flat.find('.ge-st-dot.is-dirty').exists()).toBe(true)
+    expect(flat.find('.ge-st-dot.is-conflict').exists()).toBe(true)
+
+    const grouped = mount(SettingsLayout, {
+      props: {
+        modelValue: 'overview',
+        sections: [
+          { id: 'overview', label: 'Overview', group: 'Runtime', count: 2, badgeTone: 'info' },
+          { id: 'rules', label: 'Rules', group: 'Governance', tag: 'Draft', badgeTone: 'warning' },
+          { id: 'alerts', label: 'Alerts', group: 'Governance', dotTone: 'error', statusTitle: 'Attention needed' },
+        ],
+      },
+    })
+    const groupLabels = grouped.findAll('.ge-st-nav-group-label').map((el) => el.text())
+    expect(groupLabels).toEqual(['Runtime', 'Governance'])
+    expect(grouped.findAll('.ge-st-mobile-group-label').map((el) => el.text())).toEqual(['Runtime', 'Governance'])
+    expect(grouped.find('.ge-st-count.is-info').text()).toBe('2')
+    expect(grouped.find('.ge-st-tag.is-warning').text()).toBe('Draft')
+    expect(grouped.find('.ge-st-dot.is-error').exists()).toBe(true)
+
+    await grouped.findAll('.ge-st-nav-item')[1].trigger('click')
+    expect(grouped.emitted('update:modelValue')?.[0]).toEqual(['rules'])
+    expect(grouped.emitted('select')?.[0]).toEqual(['rules'])
   })
 })
