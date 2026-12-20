@@ -77,7 +77,7 @@ export { backdropClose } from './utils/backdropClose.js'
 export { pushModal, activeModalCount, getFocusableElements, focusFirstInContainer } from './utils/modalStack.js'
 export { filterCommandItems, groupCommandItems } from './utils/commandPalette.js'
 export { formatRelativeTime, useNotificationCenter } from './utils/notifications.js'
-export { buildActivityHeatmapGrid, formatElapsedDuration } from './utils/activityHeatmap.js'
+export { buildActivityHeatmapGrid, computeAutoHeatmapWeeks, formatElapsedDuration } from './utils/activityHeatmap.js'
 export { paginateItems, buildPageNumbers } from './utils/pagination.js'
 export {
   setCachePrefix,

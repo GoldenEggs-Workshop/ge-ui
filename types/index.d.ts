@@ -1098,6 +1098,10 @@ export const ActivityHeatmap: GeComp<
     activeDates?: string[]
     endDate?: string
     weeks?: number
+    autoWeeks?: boolean
+    minWeeks?: number
+    maxWeeks?: number
+    fluid?: boolean
     selectedDate?: string
     clickable?: boolean
     title?: string
@@ -1420,6 +1424,13 @@ export declare function buildActivityHeatmapGrid(options?: {
   weeks?: number
   monthNames?: string[] | null
 }): ActivityHeatmapGrid
+export declare function computeAutoHeatmapWeeks(options?: {
+  containerWidth?: number
+  compact?: boolean
+  minWeeks?: number
+  maxWeeks?: number
+  fallbackWeeks?: number
+}): number
 export declare function formatElapsedDuration(seconds: number, localeCode?: string): string
 
 export declare const GeUI: Plugin

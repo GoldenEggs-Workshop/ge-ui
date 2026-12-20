@@ -76,14 +76,18 @@ export function buildActivityHeatmapGrid({
           const candidateLabel = Array.isArray(monthNames) && monthNames[mIdx]
             ? monthNames[mIdx]
             : `${mIdx + 1}月`
-          // Prevent adjacent or near-adjacent month labels from overlapping
-          // (3-char labels like "10月"/"11月"/"12月" span ~2.5 columns in compact mode).
-          if (w - lastLabelWeek < MIN_MONTH_LABEL_GAP && lastLabelWeek >= 0 && columns[lastLabelWeek]?.monthLabel) {
-            columns[lastLabelWeek].monthLabel = ''
+          // Suppress month label on the very last column so multi-char labels ("12月"/"Dec")
+          // never overflow past the right edge of edge-aligned grids.
+          if (w < safeWeeks - 1) {
+            // Prevent adjacent or near-adjacent month labels from overlapping
+            // (3-char labels like "10月"/"11月"/"12月" span ~2.5 columns in compact mode).
+            if (w - lastLabelWeek < MIN_MONTH_LABEL_GAP && lastLabelWeek >= 0 && columns[lastLabelWeek]?.monthLabel) {
+              columns[lastLabelWeek].monthLabel = ''
+            }
+            monthLabel = candidateLabel
+            lastLabelWeek = w
           }
-          monthLabel = candidateLabel
           prevMonthKey = monthKey
-          lastLabelWeek = w
         }
       }
       days.push({
@@ -109,6 +113,32 @@ export function buildActivityHeatmapGrid({
     activeCount,
     totalDays,
   }
+}
+
+/**
+ * Compute how many week columns fit cleanly across a given container width
+ * so the grid stretches flush edge-to-edge without trailing whitespace.
+ */
+export function computeAutoHeatmapWeeks({
+  containerWidth = 0,
+  compact = false,
+  minWeeks = 12,
+  maxWeeks = 52,
+  fallbackWeeks = 16,
+} = {}) {
+  const safeMin = Math.max(4, Math.min(52, Math.round(Number(minWeeks) || 12)))
+  const safeMax = Math.max(safeMin, Math.min(53, Math.round(Number(maxWeeks) || 52)))
+  const width = Number(containerWidth)
+  if (!Number.isFinite(width) || width <= 0) {
+    return Math.max(safeMin, Math.min(safeMax, Math.round(Number(fallbackWeeks) || 16)))
+  }
+  const weekdayTrack = 20
+  const gap = compact ? 2.5 : 3
+  const pitch = compact ? 13 : 15
+  const available = width - weekdayTrack
+  if (available <= 0) return safeMin
+  const raw = Math.floor((available + gap) / pitch)
+  return Math.max(safeMin, Math.min(safeMax, raw))
 }
 
 export function formatElapsedDuration(seconds, localeCode = 'zh-CN') {

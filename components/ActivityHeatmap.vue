@@ -1,12 +1,16 @@
 <script setup>
-import { computed } from 'vue'
-import { buildActivityHeatmapGrid } from '../utils/activityHeatmap.js'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { buildActivityHeatmapGrid, computeAutoHeatmapWeeks } from '../utils/activityHeatmap.js'
 import { useLocale } from '../utils/locale.js'
 
 const props = defineProps({
   activeDates: { type: Array, default: () => [] },
   endDate: { type: String, default: '' },
   weeks: { type: Number, default: 16 },
+  autoWeeks: { type: Boolean, default: false },
+  minWeeks: { type: Number, default: 12 },
+  maxWeeks: { type: Number, default: 52 },
+  fluid: { type: Boolean, default: false },
   selectedDate: { type: String, default: '' },
   clickable: { type: Boolean, default: true },
   title: { type: String, default: '' },
@@ -21,6 +25,56 @@ const props = defineProps({
 const emit = defineEmits(['select'])
 const locale = useLocale()
 
+const scrollRef = ref(null)
+const measuredWidth = ref(0)
+let resizeObserver = null
+
+function updateWidth(el) {
+  if (!el) return
+  const w = Math.floor(el.clientWidth || el.getBoundingClientRect?.().width || 0)
+  if (w > 0 && w !== measuredWidth.value) {
+    measuredWidth.value = w
+  }
+}
+
+function attachObserver() {
+  detachObserver()
+  if (!props.autoWeeks || !scrollRef.value) return
+  updateWidth(scrollRef.value)
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      const w = Math.floor(entry?.contentRect?.width || scrollRef.value?.clientWidth || 0)
+      if (w > 0 && w !== measuredWidth.value) measuredWidth.value = w
+    })
+    resizeObserver.observe(scrollRef.value)
+  }
+}
+
+function detachObserver() {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+}
+
+onMounted(() => attachObserver())
+onBeforeUnmount(() => detachObserver())
+watch(() => props.autoWeeks, () => attachObserver())
+
+const isFluid = computed(() => props.fluid || props.autoWeeks)
+
+const resolvedWeeks = computed(() => {
+  if (!props.autoWeeks) return props.weeks
+  return computeAutoHeatmapWeeks({
+    containerWidth: measuredWidth.value,
+    compact: props.compact,
+    minWeeks: props.minWeeks,
+    maxWeeks: props.maxWeeks,
+    fallbackWeeks: props.weeks,
+  })
+})
+
 const resolvedActiveLabel = computed(() => props.activeLabel || locale.value.heatmap.activeLabel)
 const resolvedInactiveLabel = computed(() => props.inactiveLabel || locale.value.heatmap.inactiveLabel)
 const weekdayLabels = computed(() => locale.value.heatmap.weekdays)
@@ -29,7 +83,7 @@ const grid = computed(() =>
   buildActivityHeatmapGrid({
     activeDates: props.activeDates,
     endDate: props.endDate,
-    weeks: props.weeks,
+    weeks: resolvedWeeks.value,
     monthNames: locale.value.heatmap.months,
   }),
 )
@@ -37,6 +91,10 @@ const grid = computed(() =>
 const summaryText = computed(() =>
   locale.value.heatmap.summary(grid.value.activeCount, grid.value.weeks),
 )
+
+const matrixStyle = computed(() => ({
+  '--ge-hm-weeks': String(grid.value.weeks),
+}))
 
 function cellLabel(day) {
   const stateText = day.active ? resolvedActiveLabel.value : resolvedInactiveLabel.value
@@ -52,7 +110,7 @@ function onSelectDay(day) {
 <template>
   <div
     class="ge-hm"
-    :class="{ 'is-compact': compact }"
+    :class="{ 'is-compact': compact, 'is-fluid': isFluid }"
     role="region"
     :aria-label="ariaLabel || title || locale.heatmap.ariaLabel"
   >
@@ -73,8 +131,8 @@ function onSelectDay(day) {
       </div>
     </div>
 
-    <div class="ge-hm-scroll">
-      <div class="ge-hm-matrix">
+    <div ref="scrollRef" class="ge-hm-scroll">
+      <div class="ge-hm-matrix" :style="matrixStyle">
         <div class="ge-hm-weekdays" aria-hidden="true">
           <span class="ge-hm-month-spacer" />
           <span
@@ -190,19 +248,28 @@ function onSelectDay(day) {
 }
 .ge-hm-scroll {
   overflow-x: auto;
-  padding: 3px 3px 4px;
+  padding: 2px 0 3px;
+}
+.ge-hm.is-fluid .ge-hm-scroll {
+  overflow-x: hidden;
+  padding: 2px 0 3px;
 }
 .ge-hm-matrix {
   display: inline-flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 6px;
-  padding-right: 22px;
+}
+.ge-hm.is-fluid .ge-hm-matrix {
+  display: flex;
+  width: 100%;
+  padding-right: 0;
 }
 .ge-hm-weekdays {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: 15px repeat(7, 1fr);
   gap: var(--ge-hm-gap);
   flex: none;
+  width: 14px;
 }
 .ge-hm-month-spacer,
 .ge-hm-month {
@@ -213,15 +280,22 @@ function onSelectDay(day) {
   white-space: nowrap;
 }
 .ge-hm-wd {
-  height: var(--ge-hm-cell);
-  line-height: var(--ge-hm-cell);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
   font-size: 10px;
+  line-height: 1;
   color: var(--ge-fg-faint);
-  text-align: right;
-  min-width: 14px;
 }
 .ge-hm-cols {
   display: flex;
+  gap: var(--ge-hm-gap);
+}
+.ge-hm.is-fluid .ge-hm-cols {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(var(--ge-hm-weeks, 16), minmax(0, 1fr));
   gap: var(--ge-hm-gap);
 }
 .ge-hm-col {
@@ -230,6 +304,10 @@ function onSelectDay(day) {
   gap: var(--ge-hm-gap);
   width: var(--ge-hm-cell);
   flex: none;
+}
+.ge-hm.is-fluid .ge-hm-col {
+  width: auto;
+  min-width: 0;
 }
 .ge-hm-month {
   overflow: visible;
@@ -244,6 +322,11 @@ function onSelectDay(day) {
   flex: none;
   box-sizing: border-box;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.ge-hm.is-fluid .ge-hm-cell {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .ge-hm-cell.is-empty {
   background: var(--ge-surface-high);
@@ -260,7 +343,7 @@ function onSelectDay(day) {
   cursor: pointer;
 }
 .ge-hm-cell.is-clickable:hover {
-  transform: scale(1.18);
+  transform: scale(1.14);
   box-shadow: 0 0 0 1.5px var(--ge-border-strong);
 }
 .ge-hm-cell.is-clickable:focus-visible {
@@ -269,6 +352,6 @@ function onSelectDay(day) {
 }
 .ge-hm-cell.is-selected,
 .ge-hm-cell.is-clickable.is-selected:hover {
-  box-shadow: 0 0 0 1.5px var(--ge-surface-lowest), 0 0 0 3px var(--ge-fg);
+  box-shadow: 0 0 0 1.5px var(--ge-surface-lowest), 0 0 0 2.5px var(--ge-fg);
 }
 </style>
