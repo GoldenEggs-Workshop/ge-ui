@@ -435,6 +435,10 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   background: var(--ge-warning-soft);
   color: var(--ge-warning);
 }
+.ge-notif-tag.resolved {
+  background: var(--ge-surface-high);
+  color: var(--ge-fg-muted);
+}
 .ge-notif-tag.source {
   border: 1px solid var(--ge-border-strong);
   color: var(--ge-fg-muted);

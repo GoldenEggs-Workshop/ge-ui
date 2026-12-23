@@ -39,6 +39,10 @@ function isPriorityNotification(n) {
   return n?.level === 'action' || n?.level === 'warning'
 }
 
+function isActivePriorityNotification(n) {
+  return !n?.read_at && !n?.resolved_at && isPriorityNotification(n)
+}
+
 /**
  * Shared notification center state + browser push + optimistic read composable.
  * Zero business-domain hardcoding: callers supply `sources`, `currentSource`, and API callbacks.
@@ -144,7 +148,7 @@ export function useNotificationCenter(options = {}) {
       const list = res?.items || res?.notifications || []
       items.value = list
       unreadBySource.value = res?.unreadBySource || {}
-      const derivedActionUnread = list.filter((n) => !n.read_at && isPriorityNotification(n)).length
+      const derivedActionUnread = list.filter(isActivePriorityNotification).length
       const derivedInfoUnread = list.filter((n) => !n.read_at && !isPriorityNotification(n)).length
       actionUnread.value = res?.actionUnread ?? derivedActionUnread
       infoUnread.value = res?.infoUnread ?? derivedInfoUnread
@@ -193,26 +197,41 @@ export function useNotificationCenter(options = {}) {
   const filteredItems = computed(() => {
     if (splitByLevel) {
       return tab.value === 'info'
-        ? items.value.filter((n) => !isPriorityNotification(n))
-        : items.value.filter(isPriorityNotification)
+        ? items.value.filter((n) => !isActivePriorityNotification(n))
+        : items.value.filter(isActivePriorityNotification)
     }
     return tab.value === 'all' ? items.value : items.value.filter((n) => n.source === tab.value)
   })
 
   const displayItems = computed(() =>
-    filteredItems.value.map((n) => ({
-      key: n.id,
-      title: n.title,
-      body: n.body,
-      timeLabel: formatRelativeTime(n.created_at, Date.now(), locale),
-      unread: !n.read_at,
-      actionTag: n.level === 'action' ? loc.actionTag : n.level === 'warning' ? (loc.warningTag || loc.actionTag) : '',
-      actionTone: n.level === 'warning' ? 'warning' : 'action',
-      sourceTag: splitByLevel || tab.value === 'all' ? (labelMap.value[n.source] || '') : '',
-      sourceTone: toneMap.value[n.source] || '',
-      external: Boolean(currentSource && n.source && n.source !== currentSource),
-      raw: n,
-    })),
+    filteredItems.value.map((n) => {
+      const isUnread = !n.read_at
+      const isResolved = Boolean(n.resolved_at)
+      let actionTag = ''
+      let actionTone = 'action'
+      if (isPriorityNotification(n)) {
+        if (isUnread && !isResolved) {
+          actionTag = n.level === 'warning' ? (loc.warningTag || loc.actionTag) : loc.actionTag
+          actionTone = n.level === 'warning' ? 'warning' : 'action'
+        } else if (isResolved) {
+          actionTag = loc.resolvedTag || '已处理'
+          actionTone = 'resolved'
+        }
+      }
+      return {
+        key: n.id,
+        title: n.title,
+        body: n.body,
+        timeLabel: formatRelativeTime(n.created_at, Date.now(), locale),
+        unread: isUnread,
+        actionTag,
+        actionTone,
+        sourceTag: splitByLevel || tab.value === 'all' ? (labelMap.value[n.source] || '') : '',
+        sourceTone: toneMap.value[n.source] || '',
+        external: Boolean(currentSource && n.source && n.source !== currentSource),
+        raw: n,
+      }
+    }),
   )
 
   const hasUnread = computed(() => {

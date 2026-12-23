@@ -408,15 +408,18 @@ test('useNotificationCenter handles tabs, optimistic read, markAll, and locale s
   ncEn.tab.value = 'core'
   assert.equal(ncEn.emptyText.value, 'No Core Workspace notifications')
 
-  // splitByLevel mode: red badge counts only action/warning; info stays quiet in second tab
+  // splitByLevel mode: action tab shows ONLY active (unread & unresolved) action/warning items;
+  // read/resolved historical actions move to info tab without screaming red action tags.
   let markedLevelGroup = ''
   const ncSplit = useNotificationCenter({
     splitByLevel: true,
     fetchList: async () => ({
       items: [
-        { id: 'a1', source: 'rd', title: '待审核版本', body: '', level: 'action', created_at: new Date(now - 60_000).toISOString(), read_at: null },
-        { id: 'w1', source: 'mini', title: '同步告警', body: '', level: 'warning', created_at: new Date(now - 60_000).toISOString(), read_at: null },
-        { id: 'i1', source: 'mini', title: '审核已通过', body: '', level: 'info', created_at: new Date(now - 60_000).toISOString(), read_at: null },
+        { id: 'a1', source: 'rd', title: '待审核版本', body: '', level: 'action', created_at: new Date(now - 60_000).toISOString(), read_at: null, resolved_at: null },
+        { id: 'w1', source: 'mini', title: '同步告警', body: '', level: 'warning', created_at: new Date(now - 60_000).toISOString(), read_at: null, resolved_at: null },
+        { id: 'a_done', source: 'mini', title: '已审核历史提审', body: '', level: 'action', created_at: new Date(now - 120_000).toISOString(), read_at: new Date(now - 90_000).toISOString(), resolved_at: new Date(now - 90_000).toISOString() },
+        { id: 'a_read', source: 'mini', title: '已读历史审批', body: '', level: 'action', created_at: new Date(now - 180_000).toISOString(), read_at: new Date(now - 120_000).toISOString(), resolved_at: null },
+        { id: 'i1', source: 'mini', title: '审核已通过', body: '', level: 'info', created_at: new Date(now - 60_000).toISOString(), read_at: null, resolved_at: null },
       ],
       actionUnread: 2,
       infoUnread: 1,
@@ -435,17 +438,30 @@ test('useNotificationCenter handles tabs, optimistic read, markAll, and locale s
   assert.equal(ncSplit.unread.value, 2)
   assert.equal(ncSplit.tabs.value[0].label, '待处理')
   assert.equal(ncSplit.tabs.value[0].count, 2)
-  assert.equal(ncSplit.tabs.value[1].label, '动态知会')
+  assert.equal(ncSplit.tabs.value[1].label, '动态与历史')
   assert.equal(ncSplit.tabs.value[1].count, 0)
   assert.equal(ncSplit.tabs.value[1].quietCount, 1)
+  // Only the 2 active unread/unresolved priority items appear in 待处理
   assert.equal(ncSplit.displayItems.value.length, 2)
+  assert.equal(ncSplit.displayItems.value[0].actionTag, '需处理')
   assert.equal(ncSplit.displayItems.value[1].actionTone, 'warning')
 
-  ncSplit.tab.value = 'info'
-  assert.equal(ncSplit.displayItems.value.length, 1)
+  // Marking an active action read moves it immediately out of 待处理 -> 动态与历史
   await ncSplit.markRead(ncSplit.displayItems.value[0])
+  assert.equal(ncSplit.displayItems.value.length, 1)
+  assert.equal(ncSplit.unread.value, 1)
+
+  ncSplit.tab.value = 'info'
+  assert.equal(ncSplit.displayItems.value.length, 4)
+  const resolvedEntry = ncSplit.displayItems.value.find((x) => x.key === 'a_done')
+  const readHistEntry = ncSplit.displayItems.value.find((x) => x.key === 'a_read')
+  assert.equal(resolvedEntry.actionTag, '已处理')
+  assert.equal(resolvedEntry.actionTone, 'resolved')
+  assert.equal(readHistEntry.actionTag, '')
+  const infoEntry = ncSplit.displayItems.value.find((x) => x.key === 'i1')
+  await ncSplit.markRead(infoEntry)
   assert.equal(ncSplit.infoUnread.value, 0)
-  assert.equal(ncSplit.unread.value, 2)
+  assert.equal(ncSplit.unread.value, 1)
   await ncSplit.markAll()
   assert.equal(markedLevelGroup, 'info')
 })
