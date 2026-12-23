@@ -29,6 +29,7 @@ const props = defineProps({
       planned: '计划中',
       discussed: '讨论中',
       blocked: '阻塞',
+      dropped: '已放弃',
     }),
   },
   versionLabels: {
@@ -534,6 +535,9 @@ const versionMetaLine = computed(() => {
                 <StatusBadge v-else-if="item.status === 'discussed'" tone="neutral" size="sm">
                   {{ statusLabel('discussed') }}
                 </StatusBadge>
+                <StatusBadge v-else-if="item.status === 'dropped'" tone="neutral" size="sm">
+                  {{ statusLabel('dropped') }}
+                </StatusBadge>
                 <StatusBadge v-if="item.confidence === 'low'" tone="warning" size="sm">
                   {{ isEn ? 'Unverified' : '待核实' }}
                 </StatusBadge>
@@ -786,7 +790,8 @@ const versionMetaLine = computed(() => {
   background: var(--ge-error);
 }
 .ge-dg-dot.st-planned,
-.ge-dg-dot.st-discussed {
+.ge-dg-dot.st-discussed,
+.ge-dg-dot.st-dropped {
   background: var(--ge-fg-faint);
 }
 .ge-dg-gaps {

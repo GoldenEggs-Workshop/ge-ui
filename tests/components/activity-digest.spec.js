@@ -319,4 +319,34 @@ describe('ContextNotesCard collapsible read-only notes & zero-free-text flag dia
       globalThis.ResizeObserver = OrigRO
     }
   })
+
+  it('DigestCard renders neutral gray badge for dropped status without red error tone', () => {
+    const wrapper = mount(DigestCard, {
+      props: {
+        report: {
+          id: 'rep-drop-1',
+          reportDate: '2026-12-22',
+          currentVersion: 1,
+          latest: {
+            version: 1,
+            source: 'auto',
+            headline: '筹备决策定案',
+            summary: '明确取消嘉宾邀请',
+            items: [
+              { id: 'i1', status: 'dropped', title: '放弃嘉宾邀请', detail: '经讨论决定取消外部嘉宾环节' },
+              { id: 'i2', status: 'blocked', title: '审批材料待盖章', detail: '等待合作方回传' },
+            ],
+          },
+        },
+      },
+    })
+    const items = wrapper.findAll('.ge-dg-item')
+    expect(items.length).toBe(2)
+    expect(items[0].find('.ge-dg-dot.st-dropped').exists()).toBe(true)
+    expect(items[0].text()).toContain('已放弃')
+    expect(items[0].find('.ge-badge.tone-error').exists()).toBe(false)
+    expect(items[0].find('.ge-badge.tone-neutral').exists()).toBe(true)
+    expect(items[1].find('.ge-badge.tone-error').exists()).toBe(true)
+    wrapper.unmount()
+  })
 })
