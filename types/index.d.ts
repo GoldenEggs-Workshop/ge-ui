@@ -284,6 +284,7 @@ export interface NotificationTabItem {
   key: string
   label: string
   count?: number
+  quietCount?: number
 }
 
 export interface NotificationEntry {
@@ -293,6 +294,7 @@ export interface NotificationEntry {
   timeLabel?: string
   unread?: boolean
   actionTag?: string
+  actionTone?: 'action' | 'warning'
   sourceTag?: string
   sourceTone?: string
   external?: boolean
@@ -1345,12 +1347,20 @@ export interface NotificationSourceSpec {
 }
 
 export interface NotificationCenterOptions {
-  fetchList: () => Promise<{ items?: any[]; notifications?: any[]; unread?: number; unreadBySource?: Record<string, number> }>
+  fetchList: () => Promise<{
+    items?: any[]
+    notifications?: any[]
+    unread?: number
+    actionUnread?: number
+    infoUnread?: number
+    unreadBySource?: Record<string, number>
+  }>
   markOne?: (item: any) => Promise<void>
-  markAll?: (source?: string) => Promise<void>
+  markAll?: (scope?: string) => Promise<void>
   sources?: NotificationSourceSpec[]
   sourceLabels?: Record<string, string>
   currentSource?: string
+  splitByLevel?: boolean
   defaultTab?: string
   allLabel?: string
   locale?: 'zh-CN' | 'en-US' | Partial<LocaleConfig>
@@ -1366,6 +1376,8 @@ export interface NotificationCenterOptions {
 export declare function useNotificationCenter(options?: NotificationCenterOptions): {
   items: Ref<any[]>
   unread: Ref<number>
+  actionUnread: Ref<number>
+  infoUnread: Ref<number>
   unreadBySource: Ref<Record<string, number>>
   tab: Ref<string>
   tabs: Ref<NotificationTabItem[]>

@@ -35,9 +35,14 @@ function persistSeenSet(storageKey, set) {
   } catch {}
 }
 
+function isPriorityNotification(n) {
+  return n?.level === 'action' || n?.level === 'warning'
+}
+
 /**
  * Shared notification center state + browser push + optimistic read composable.
  * Zero business-domain hardcoding: callers supply `sources`, `currentSource`, and API callbacks.
+ * Set `splitByLevel: true` to separate actionable/warning alerts from quiet informational updates.
  */
 export function useNotificationCenter(options = {}) {
   const {
@@ -47,7 +52,8 @@ export function useNotificationCenter(options = {}) {
     sources = [],
     sourceLabels = {},
     currentSource = '',
-    defaultTab = 'all',
+    splitByLevel = false,
+    defaultTab = splitByLevel ? 'action' : 'all',
     allLabel,
     locale = zhCN,
     storageKey = 'ge-ui-notified-v1',
@@ -64,6 +70,8 @@ export function useNotificationCenter(options = {}) {
 
   const items = ref([])
   const unread = ref(0)
+  const actionUnread = ref(0)
+  const infoUnread = ref(0)
   const unreadBySource = ref({})
   const tab = ref(defaultTab)
   const busy = ref(false)
@@ -136,10 +144,17 @@ export function useNotificationCenter(options = {}) {
       const list = res?.items || res?.notifications || []
       items.value = list
       unreadBySource.value = res?.unreadBySource || {}
-      unread.value = res?.unread ?? list.filter((n) => !n.read_at).length
+      const derivedActionUnread = list.filter((n) => !n.read_at && isPriorityNotification(n)).length
+      const derivedInfoUnread = list.filter((n) => !n.read_at && !isPriorityNotification(n)).length
+      actionUnread.value = res?.actionUnread ?? derivedActionUnread
+      infoUnread.value = res?.infoUnread ?? derivedInfoUnread
+      unread.value = splitByLevel
+        ? actionUnread.value
+        : (res?.unread ?? list.filter((n) => !n.read_at).length)
       if (enableDesktopPush) {
         const fresh = list.filter((n) => !n.read_at && !seen.has(n.id))
-        if (!firstLoad) fresh.slice(0, 3).forEach(notifyIncoming)
+        const pushable = splitByLevel ? fresh.filter(isPriorityNotification) : fresh
+        if (!firstLoad) pushable.slice(0, 3).forEach(notifyIncoming)
         fresh.forEach((n) => seen.add(n.id))
         if (fresh.length) persistSeenSet(storageKey, seen)
       }
@@ -157,6 +172,12 @@ export function useNotificationCenter(options = {}) {
   }
 
   const tabs = computed(() => {
+    if (splitByLevel) {
+      return [
+        { key: 'action', label: loc.actionTab || '待处理', count: actionUnread.value || 0 },
+        { key: 'info', label: loc.infoTab || '动态知会', count: 0, quietCount: infoUnread.value || 0 },
+      ]
+    }
     const list = [{ key: 'all', label: effectiveAllLabel, count: unread.value || 0 }]
     for (const s of sources) {
       if (!s?.key) continue
@@ -169,9 +190,14 @@ export function useNotificationCenter(options = {}) {
     return list
   })
 
-  const filteredItems = computed(() =>
-    tab.value === 'all' ? items.value : items.value.filter((n) => n.source === tab.value),
-  )
+  const filteredItems = computed(() => {
+    if (splitByLevel) {
+      return tab.value === 'info'
+        ? items.value.filter((n) => !isPriorityNotification(n))
+        : items.value.filter(isPriorityNotification)
+    }
+    return tab.value === 'all' ? items.value : items.value.filter((n) => n.source === tab.value)
+  })
 
   const displayItems = computed(() =>
     filteredItems.value.map((n) => ({
@@ -180,8 +206,9 @@ export function useNotificationCenter(options = {}) {
       body: n.body,
       timeLabel: formatRelativeTime(n.created_at, Date.now(), locale),
       unread: !n.read_at,
-      actionTag: n.level === 'action' ? loc.actionTag : '',
-      sourceTag: tab.value === 'all' ? (labelMap.value[n.source] || '') : '',
+      actionTag: n.level === 'action' ? loc.actionTag : n.level === 'warning' ? (loc.warningTag || loc.actionTag) : '',
+      actionTone: n.level === 'warning' ? 'warning' : 'action',
+      sourceTag: splitByLevel || tab.value === 'all' ? (labelMap.value[n.source] || '') : '',
       sourceTone: toneMap.value[n.source] || '',
       external: Boolean(currentSource && n.source && n.source !== currentSource),
       raw: n,
@@ -189,11 +216,18 @@ export function useNotificationCenter(options = {}) {
   )
 
   const hasUnread = computed(() => {
+    if (splitByLevel) {
+      const count = tab.value === 'info' ? infoUnread.value : actionUnread.value
+      return count > 0 || filteredItems.value.some((n) => !n.read_at)
+    }
     const count = tab.value === 'all' ? unread.value : Number(unreadBySource.value?.[tab.value] || 0)
     return count > 0 || filteredItems.value.some((n) => !n.read_at)
   })
 
   const emptyText = computed(() => {
+    if (splitByLevel) {
+      return tab.value === 'info' ? (loc.emptyInfo || loc.empty) : (loc.emptyAction || loc.empty)
+    }
     if (tab.value === 'all') return loc.empty
     const src = sources.find((s) => s.key === tab.value)
     return src ? loc.emptyBySource(src.fullLabel || src.label) : loc.empty
@@ -204,8 +238,13 @@ export function useNotificationCenter(options = {}) {
     if (!n || n.read_at || !markOne) return
     busy.value = true
     n.read_at = new Date().toISOString()
-    unread.value = Math.max(0, unread.value - 1)
-    if (n.source && Object.hasOwn(unreadBySource.value, n.source)) {
+    const priority = isPriorityNotification(n)
+    if (priority) actionUnread.value = Math.max(0, actionUnread.value - 1)
+    else infoUnread.value = Math.max(0, infoUnread.value - 1)
+    if (!splitByLevel || priority) {
+      unread.value = Math.max(0, unread.value - 1)
+    }
+    if (n.source && Object.hasOwn(unreadBySource.value, n.source) && (!splitByLevel || priority)) {
       unreadBySource.value = {
         ...unreadBySource.value,
         [n.source]: Math.max(0, Number(unreadBySource.value[n.source] || 0) - 1),
@@ -224,9 +263,9 @@ export function useNotificationCenter(options = {}) {
   async function markAll() {
     if (busy.value || !markAllApi) return
     busy.value = true
-    const src = tab.value === 'all' ? undefined : tab.value
+    const scope = splitByLevel ? tab.value : (tab.value === 'all' ? undefined : tab.value)
     try {
-      await markAllApi(src)
+      await markAllApi(scope)
       await load()
     } catch (err) {
       handleError(err, loc.markAllFailed)
@@ -245,6 +284,8 @@ export function useNotificationCenter(options = {}) {
   return {
     items,
     unread,
+    actionUnread,
+    infoUnread,
     unreadBySource,
     tab,
     tabs,

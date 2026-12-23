@@ -407,6 +407,47 @@ test('useNotificationCenter handles tabs, optimistic read, markAll, and locale s
   assert.equal(ncEn.emptyText.value, 'No notifications')
   ncEn.tab.value = 'core'
   assert.equal(ncEn.emptyText.value, 'No Core Workspace notifications')
+
+  // splitByLevel mode: red badge counts only action/warning; info stays quiet in second tab
+  let markedLevelGroup = ''
+  const ncSplit = useNotificationCenter({
+    splitByLevel: true,
+    fetchList: async () => ({
+      items: [
+        { id: 'a1', source: 'rd', title: '待审核版本', body: '', level: 'action', created_at: new Date(now - 60_000).toISOString(), read_at: null },
+        { id: 'w1', source: 'mini', title: '同步告警', body: '', level: 'warning', created_at: new Date(now - 60_000).toISOString(), read_at: null },
+        { id: 'i1', source: 'mini', title: '审核已通过', body: '', level: 'info', created_at: new Date(now - 60_000).toISOString(), read_at: null },
+      ],
+      actionUnread: 2,
+      infoUnread: 1,
+    }),
+    markOne: async () => {},
+    markAll: async (group) => { markedLevelGroup = group },
+    sources: [
+      { key: 'rd', label: '科研', tone: 'info' },
+      { key: 'mini', label: '小游戏' },
+    ],
+    currentSource: 'oa',
+    enableDesktopPush: false,
+  })
+  await ncSplit.load()
+  assert.equal(ncSplit.tab.value, 'action')
+  assert.equal(ncSplit.unread.value, 2)
+  assert.equal(ncSplit.tabs.value[0].label, '待处理')
+  assert.equal(ncSplit.tabs.value[0].count, 2)
+  assert.equal(ncSplit.tabs.value[1].label, '动态知会')
+  assert.equal(ncSplit.tabs.value[1].count, 0)
+  assert.equal(ncSplit.tabs.value[1].quietCount, 1)
+  assert.equal(ncSplit.displayItems.value.length, 2)
+  assert.equal(ncSplit.displayItems.value[1].actionTone, 'warning')
+
+  ncSplit.tab.value = 'info'
+  assert.equal(ncSplit.displayItems.value.length, 1)
+  await ncSplit.markRead(ncSplit.displayItems.value[0])
+  assert.equal(ncSplit.infoUnread.value, 0)
+  assert.equal(ncSplit.unread.value, 2)
+  await ncSplit.markAll()
+  assert.equal(markedLevelGroup, 'info')
 })
 
 test('paginateItems and buildPageNumbers handle bounds, empty lists, and ellipsis cleanly', () => {

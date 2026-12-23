@@ -164,6 +164,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
             >
               <span>{{ t.label }}</span>
               <span v-if="t.count > 0" class="ge-notif-tab-n ge-mono-num">{{ t.count > 99 ? '99+' : t.count }}</span>
+              <span v-else-if="t.quietCount > 0" class="ge-notif-tab-q ge-mono-num">{{ t.quietCount > 99 ? '99+' : t.quietCount }}</span>
             </button>
           </div>
 
@@ -187,7 +188,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
               <button type="button" class="ge-notif-item" @click="onSelectItem(item)">
                 <div class="ge-notif-item-head">
                   <span v-if="item.unread" class="ge-notif-dot" aria-hidden="true" />
-                  <span v-if="item.actionTag" class="ge-notif-tag action">{{ item.actionTag }}</span>
+                  <span v-if="item.actionTag" class="ge-notif-tag" :class="item.actionTone || 'action'">{{ item.actionTag }}</span>
                   <span v-if="item.sourceTag" class="ge-notif-tag source" :class="item.sourceTone || ''">
                     {{ item.sourceTag }}
                   </span>
@@ -349,6 +350,19 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
   align-items: center;
   justify-content: center;
 }
+.ge-notif-tab-q {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--ge-radius-pill);
+  background: var(--ge-surface-high);
+  color: var(--ge-fg-muted);
+  font-size: 10px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .ge-notif-browser {
   display: flex;
   align-items: center;
@@ -416,6 +430,10 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
 .ge-notif-tag.action {
   background: var(--ge-error-soft);
   color: var(--ge-error);
+}
+.ge-notif-tag.warning {
+  background: var(--ge-warning-soft);
+  color: var(--ge-warning);
 }
 .ge-notif-tag.source {
   border: 1px solid var(--ge-border-strong);
