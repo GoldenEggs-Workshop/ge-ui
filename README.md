@@ -1,8 +1,10 @@
 # @goldeneggs/ui
 
-轻量、克制的 **Material Design 3 Monochrome × Stageshow** Vue 3 组件库（**`v1.0.0`**），覆盖 **53 个领域无关组件**、CSS `@layer` 样式分层、单命名空间 `--ge-*` Token、`ConfigProvider` 双语国际化与离线自托管图标工具链。
+> **关于本库**：`@goldeneggs/ui` 是 **GoldenEggs** 为自有应用体系维护的内部共享 Vue 3 组件库（因多项目构建分发需要公开发布至 npm）。组件形态与 API 会优先随内部需求演进，不承诺面向外部的长期向后兼容；同时代码以 **MIT 协议**完全开源，**欢迎直接使用、参考实现、直接把代码拿去改造，也欢迎提 Issue 或建议一起交流**。
 
-> **在线交互式组件文档与 Demo**：[`https://goldeneggs-workshop.github.io/ge-ui/`](https://goldeneggs-workshop.github.io/ge-ui/)（覆盖全部 53 个组件实时交互预览、中/英文即时切换、品牌色换肤、Token 色板、可折叠源码、API 参考与离线图标检索）
+轻量、克制的 **Material Design 3 Monochrome × Stageshow** Vue 3 组件库，覆盖 **55 个领域无关组件**、CSS `@layer` 样式分层、单命名空间 `--ge-*` Token、`ConfigProvider` 双语国际化与离线自托管图标工具链。
+
+> **在线交互式组件文档与 Demo**：[`https://goldeneggs-workshop.github.io/ge-ui/`](https://goldeneggs-workshop.github.io/ge-ui/)（覆盖全部组件实时交互预览、中/英文即时切换、品牌色换肤、Token 色板、可折叠源码、API 参考与离线图标检索）
 
 - **零运行时第三方依赖**（仅需 `vue ^3.5`），纯 ESM 源码直出，由业务侧 Vite 直接编译与 Tree-Shake；
 - **CSS `@layer` 样式分层架构**：内置 `@layer ge.tokens, ge.reset, ge.base, ge.patterns`，宿主未分层样式天然可覆写；存量或 Tailwind 项目可跳过 `reset.css` 按需引入；
@@ -314,6 +316,6 @@ npm run build:playground # 构建静态文档站至 dist-playground/
 npm test                 # 运行单元测试与组件测试套件
 ```
 
-## 公开仓安全红线
+## License
 
-本仓库为公开 UI 基座，**严禁提交任何业务代码、密钥、内部接口路径或内部域名**；所有业务路由、平台地址与文案均由消费项目通过 Props / `ConfigProvider` 注入。
+[MIT](./LICENSE)
