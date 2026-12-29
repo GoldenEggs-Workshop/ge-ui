@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { backdropClose } from '../utils/backdropClose.js'
 import { confirmState, settleConfirm } from '../utils/confirm.js'
 import { closeActivePopover, hasActivePopover } from '../utils/floatingPopover.js'
@@ -49,6 +49,10 @@ watch(
     }
   },
 )
+
+onBeforeUnmount(() => {
+  if (confirmState.open) settleConfirm(false)
+})
 
 function onInputKeydown(e) {
   if (e.key === 'Enter' && !confirmState.multiline && !e.isComposing) {

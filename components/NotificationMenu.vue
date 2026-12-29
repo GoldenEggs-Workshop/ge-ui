@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { registerActivePopover, unregisterActivePopover } from '../utils/floatingPopover.js'
 import { useLocale } from '../utils/locale.js'
 
 const props = defineProps({
@@ -62,8 +63,17 @@ function updatePanelPosition() {
   }
 }
 
+function close() {
+  setOpen(false)
+}
+
 function setOpen(next) {
   if (open.value === next) return
+  if (next) {
+    registerActivePopover(close, () => panelRef.value)
+  } else {
+    unregisterActivePopover(close)
+  }
   open.value = next
   emit('open-change', next)
   if (next) nextTick(updatePanelPosition)
@@ -86,6 +96,7 @@ function onDocClick(e) {
 
 function onKey(e) {
   if (e.key === 'Escape' && open.value) {
+    e.stopPropagation()
     setOpen(false)
   }
 }
@@ -98,13 +109,14 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  unregisterActivePopover(close)
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKey)
   window.removeEventListener('resize', updatePanelPosition)
   window.removeEventListener('scroll', updatePanelPosition, true)
 })
 
-defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
+defineExpose({ close, open: () => setOpen(true) })
 </script>
 
 <template>

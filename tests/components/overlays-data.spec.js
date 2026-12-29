@@ -11,6 +11,7 @@ import {
   DigestPanel,
   DropdownMenu,
   MemberTable,
+  NotificationMenu,
   Pagination,
   Popover,
   SideSheet,
@@ -21,6 +22,7 @@ import {
   closeActivePopover,
   confirmDialog,
   confirmState,
+  hasActivePopover,
   promptDialog,
   settleConfirm,
   toast,
@@ -168,6 +170,49 @@ describe('ConfirmDialog & ToastStack', () => {
     expect(submitBtn.attributes('disabled')).toBeUndefined()
     await submitBtn.trigger('click')
     expect(await pPrompt).toBe('Fixed typo')
+  })
+
+  it('ConfirmDialog settles pending confirm promise to false when unmounted while open', async () => {
+    const wrapper = mountAttached(ConfirmDialog)
+    const dialogEl = wrapper.find('dialog').element
+    if (typeof dialogEl.showModal !== 'function') {
+      dialogEl.showModal = () => dialogEl.setAttribute('open', '')
+    }
+    if (typeof dialogEl.close !== 'function') {
+      dialogEl.close = () => dialogEl.removeAttribute('open')
+    }
+
+    const pending = confirmDialog({ title: 'Pending', message: 'Unmount while open' })
+    await nextTick()
+    expect(confirmState.open).toBe(true)
+
+    wrapper.unmount()
+    expect(await pending).toBe(false)
+    expect(confirmState.open).toBe(false)
+  })
+
+  it('NotificationMenu registers with floatingPopover and closes via closeActivePopover or unmount', async () => {
+    const wrapper = mountAttached(NotificationMenu, {
+      props: { items: [], unread: 0 },
+    })
+    expect(hasActivePopover()).toBe(false)
+
+    await wrapper.find('.ge-notif-trigger').trigger('click')
+    await nextTick()
+    expect(hasActivePopover()).toBe(true)
+    expect(document.body.querySelector('.ge-notif-panel')).not.toBeNull()
+
+    closeActivePopover()
+    await nextTick()
+    expect(hasActivePopover()).toBe(false)
+    expect(document.body.querySelector('.ge-notif-panel')).toBeNull()
+    expect(wrapper.emitted('open-change')).toEqual([[true], [false]])
+
+    await wrapper.find('.ge-notif-trigger').trigger('click')
+    await nextTick()
+    expect(hasActivePopover()).toBe(true)
+    wrapper.unmount()
+    expect(hasActivePopover()).toBe(false)
   })
 
   it('ToastStack renders warning toast styling and triggers & dismisses action button', async () => {

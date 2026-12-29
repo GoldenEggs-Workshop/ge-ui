@@ -82,6 +82,7 @@ export interface PlatformItem {
   icon?: string
   logo?: LogoVariant
   external?: boolean
+  appendReturnTo?: boolean
   disabled?: boolean
   statusLabel?: string
 }
@@ -294,7 +295,7 @@ export interface NotificationEntry {
   timeLabel?: string
   unread?: boolean
   actionTag?: string
-  actionTone?: 'action' | 'warning'
+  actionTone?: 'action' | 'warning' | 'resolved'
   sourceTag?: string
   sourceTone?: string
   external?: boolean
@@ -686,6 +687,7 @@ export const AppShell: GeComp<
     'switch-platform': () => void
     'primary-action': () => void
     'toggle-theme': () => void
+    'user-click': () => void
     'user-menu-select': (item: UserMenuItem) => void
     logout: () => void
     'update:collapsed': (collapsed: boolean) => void
@@ -870,7 +872,10 @@ export const CommandPalette: GeComp<
   {
     'update:open': (open: boolean) => void
     select: (item: CommandItem) => void
-  }
+    close: () => void
+  },
+  Record<string, never>,
+  { open: () => void; close: () => void }
 >
 
 export const PlatformSwitcherDialog: GeComp<
@@ -890,7 +895,10 @@ export const PlatformSwitcherDialog: GeComp<
     close: () => void
     select: (item: PlatformItem) => void
   },
-  { icon?: (scope: { item: PlatformItem }) => any; meta?: (scope: { item: PlatformItem }) => any }
+  {
+    icon?: (scope: { item: PlatformItem; active: boolean }) => any
+    meta?: (scope: { item: PlatformItem; active: boolean }) => any
+  }
 >
 
 export const InlineBanner: GeComp<
@@ -1015,7 +1023,7 @@ export const MemberTable: GeComp<
 >
 
 export const CompactMemberList: GeComp<
-  { items?: CompactMemberItem[]; maxVisible?: number; emptyText?: string },
+  { items?: CompactMemberItem[]; maxVisible?: number; emptyText?: string; moreLabel?: string },
   { select: (item: CompactMemberItem) => void; more: () => void }
 >
 
@@ -1232,10 +1240,11 @@ export const AccessDeniedScreen: GeComp<
     platforms?: PlatformItem[]
     accountUrl?: string
     accountLabel?: string
+    logoutLabel?: string
     showLogout?: boolean
   },
-  { select: (item: PlatformItem) => void; logout: () => void },
-  { logo?: () => any }
+  { 'select-platform': (item: PlatformItem) => void; logout: () => void },
+  { logo?: (scope: { size: number }) => any; default?: () => any }
 >
 
 export const UserMenu: GeComp<
@@ -1250,9 +1259,9 @@ export const UserMenu: GeComp<
     logoutLabel?: string
     compact?: boolean
   },
-  { select: (item: UserMenuItem) => void; logout: () => void },
+  { select: (item: UserMenuItem) => void; logout: () => void; 'open-change': (open: boolean) => void },
   Record<string, never>,
-  { close: () => void }
+  { close: () => void; open: () => void }
 >
 
 export const NotificationMenu: GeComp<
@@ -1278,7 +1287,10 @@ export const NotificationMenu: GeComp<
     'mark-read': (item: NotificationEntry) => void
     'mark-all': () => void
     'enable-browser': () => void
-  }
+    'open-change': (open: boolean) => void
+  },
+  Record<string, never>,
+  { close: () => void; open: () => void }
 >
 
 // --- Client Utilities ---
