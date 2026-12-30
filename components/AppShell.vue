@@ -5,6 +5,7 @@ import BrandLogo from './BrandLogo.vue'
 import UserMenu from './UserMenu.vue'
 import { readSharedPref, writeSharedPref } from '../utils/prefs.js'
 import { useLocale } from '../utils/locale.js'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   appName: { type: String, required: true },
@@ -100,15 +101,19 @@ function isItemActive(item) {
   return Boolean(props.activeKey && item.key === props.activeKey)
 }
 
+function safeItemHref(item) {
+  return item?.href ? sanitizeHref(String(item.href)) : ''
+}
+
 function onSelectNav(item, event) {
-  if (!item.href) {
+  if (!safeItemHref(item)) {
     event?.preventDefault?.()
   }
   emit('navigate', item)
 }
 
 function onSelectFooter(item, event) {
-  if (!item.href) {
+  if (!safeItemHref(item)) {
     event?.preventDefault?.()
   }
   emit('footer-click', item)
@@ -132,7 +137,7 @@ const crumbItems = computed(() => {
   return []
 })
 
-const resolvedHomeHref = computed(() => props.homeHref || primaryNav.value[0]?.href || '')
+const resolvedHomeHref = computed(() => sanitizeHref(props.homeHref || '') || safeItemHref(primaryNav.value[0]))
 const homeInteractive = computed(() =>
   Boolean(resolvedHomeHref.value || hasListener('onGoHome', 'onGo-home') || primaryNav.value.length),
 )
@@ -153,11 +158,12 @@ function onGoHome(event) {
 
 function isCrumbClickable(item, idx) {
   if (idx >= crumbItems.value.length - 1) return false
-  return Boolean(item.href || item.key || typeof item.onClick === 'function')
+  return Boolean(safeItemHref(item) || item.key || typeof item.onClick === 'function')
 }
 
 function onSelectCrumb(item, event) {
-  if (item.href && isModifiedClick(event)) return
+  const href = safeItemHref(item)
+  if (href && isModifiedClick(event)) return
   if (typeof item.onClick === 'function') {
     event?.preventDefault?.()
     item.onClick(item)
@@ -169,7 +175,7 @@ function onSelectCrumb(item, event) {
     emit('breadcrumb-click', item)
     return
   }
-  if (!item.href) {
+  if (!href) {
     event?.preventDefault?.()
     emit('breadcrumb-click', item)
   }
@@ -224,11 +230,11 @@ defineExpose({ stageEl: contentEl, contentEl })
 
       <nav class="ge-side-nav">
         <component
-          :is="item.href ? 'a' : 'button'"
+          :is="safeItemHref(item) ? 'a' : 'button'"
           v-for="item in primaryNav"
           :key="item.key"
-          :href="item.href || undefined"
-          :type="item.href ? undefined : 'button'"
+          :href="safeItemHref(item) || undefined"
+          :type="safeItemHref(item) ? undefined : 'button'"
           class="ge-nav-item"
           :class="{ active: isItemActive(item) }"
           :aria-current="isItemActive(item) ? 'page' : undefined"
@@ -246,11 +252,11 @@ defineExpose({ stageEl: contentEl, contentEl })
         <template v-if="secondaryNav.length">
           <div class="ge-side-divider" role="separator" />
           <component
-            :is="item.href ? 'a' : 'button'"
+            :is="safeItemHref(item) ? 'a' : 'button'"
             v-for="item in secondaryNav"
             :key="item.key"
-            :href="item.href || undefined"
-            :type="item.href ? undefined : 'button'"
+            :href="safeItemHref(item) || undefined"
+            :type="safeItemHref(item) ? undefined : 'button'"
             class="ge-nav-item"
             :class="{ active: isItemActive(item) }"
             :aria-current="isItemActive(item) ? 'page' : undefined"
@@ -271,11 +277,11 @@ defineExpose({ stageEl: contentEl, contentEl })
 
       <div class="ge-side-foot">
         <component
-          :is="item.href ? 'a' : 'button'"
+          :is="safeItemHref(item) ? 'a' : 'button'"
           v-for="item in footerItems"
           :key="item.key"
-          :href="item.href || undefined"
-          :type="item.href ? undefined : 'button'"
+          :href="safeItemHref(item) || undefined"
+          :type="safeItemHref(item) ? undefined : 'button'"
           class="ge-collapse-btn"
           :title="item.title || item.label"
           :aria-label="item.label"
@@ -330,10 +336,10 @@ defineExpose({ stageEl: contentEl, contentEl })
               <template v-for="(crumb, idx) in crumbItems" :key="crumb.key || `${idx}:${crumb.label}`">
                 <span class="ge-tb-sep" aria-hidden="true">/</span>
                 <component
-                  :is="crumb.href ? 'a' : 'button'"
+                  :is="safeItemHref(crumb) ? 'a' : 'button'"
                   v-if="isCrumbClickable(crumb, idx)"
-                  :href="crumb.href || undefined"
-                  :type="crumb.href ? undefined : 'button'"
+                  :href="safeItemHref(crumb) || undefined"
+                  :type="safeItemHref(crumb) ? undefined : 'button'"
                   class="ge-tb-crumb"
                   :title="crumb.label"
                   @click="onSelectCrumb(crumb, $event)"
@@ -414,11 +420,11 @@ defineExpose({ stageEl: contentEl, contentEl })
     <!-- Mobile Bottom Navigation Bar -->
     <nav v-if="mobileNav.length" class="ge-mobile-nav" :aria-label="appName">
       <component
-        :is="item.href ? 'a' : 'button'"
+        :is="safeItemHref(item) ? 'a' : 'button'"
         v-for="item in mobileNav"
         :key="item.key"
-        :href="item.href || undefined"
-        :type="item.href ? undefined : 'button'"
+        :href="safeItemHref(item) || undefined"
+        :type="safeItemHref(item) ? undefined : 'button'"
         class="ge-mob-item"
         :class="{ active: isItemActive(item) }"
         :aria-current="isItemActive(item) ? 'page' : undefined"

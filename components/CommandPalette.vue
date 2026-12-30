@@ -93,6 +93,7 @@ function onInputKeydown(e) {
 function onGlobalKeydown(e) {
   if (!props.shortcut) return
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key || '').toLowerCase() === 'k') {
+    if (typeof document !== 'undefined' && document.querySelector?.('dialog[open]')) return
     e.preventDefault()
     isOpen.value = !isOpen.value
   }

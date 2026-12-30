@@ -149,7 +149,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 
 ---
 
-## 全量 53 个组件速查表
+## 全量 55 个组件速查表
 
 ### 基础原语（11）
 
@@ -209,7 +209,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 | `InlineBanner` | 语义内联横幅 | `tone` (`info\|success\|warning\|error`), `icon`, `title`, `description`, `compact`, `role`; Slot: `#actions` |
 | `ConflictResolver` | 乐观并发字段冲突决策面板 | `items`, `title`, `serverLabel`, `draftLabel`, `mono`; `@resolve(key, 'server' \| 'local')` |
 
-### 数据、表格、流程与摘要（11）
+### 数据、表格、流程与摘要（13）
 
 | 组件 | 用途 | 核心 Props / 特性 |
 |---|---|---|
@@ -217,13 +217,15 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 | `Pagination` | 独立分页器 | `v-model:page`, `v-model:pageSize`, `total`, `pageSizeOptions`, `showTotal`, `showSizeChanger`, `compact`; `@change` |
 | `MetricStrip` | 单条细线分隔 KPI 指标带 | `items`, `columns`, `compact`, `borderless`; `@select` |
 | `EmptyState` | 标准/紧凑空状态占位 | `icon`, `title`, `description`, `compact`; Slots: `#icon`, `#action` |
-| `MemberTable` | 基于 `DataTable` 的统一成员列表 | `items`, `columns`, `v-model:search`, `v-model:selectedKeys`, `selectable`, `refreshable`; Slots: `#filters`, `#bulk-actions`, `#member-badges`, `#cell-*` |
+| `MemberTable` | 基于 `DataTable` 的统一成员列表 | `items`, `columns`, `v-model:search`, `v-model:selectedKeys`, `selectable`, `refreshable`; Slots: `#filters`, `#toolbar-right`, `#bulk-actions`, `#member-badges`, `#cell-*` |
 | `CompactMemberList` | 面向窄侧栏的紧凑成员列表 | `items`, `maxVisible`, `emptyText`, `moreLabel`; `@more` |
 | `DetailHero` | 详情页统一头部（`flat` / `card`） | `title`, `subtitle`, `variant`, `steps`, `currentStep` (0-based), `activeStep` (0-based), `interactiveSteps`, `progress`; `@select-step` |
 | `StageRail` | 0-based 离散阶段进度轨 | `items`, `currentStep` (0-based), `activeStep` (0-based), `activeKey`, `dashedFuture`; `@select({ item, index, key })` |
 | `PriorityCard` | 重点行动 / 信息 / 阻塞告警卡片 | `tone` (`neutral\|info\|error`), `kicker`, `title`, `description`, `icon`, `thumbnail`, `alertBadge`, `actionLabel`, `actionTone`; `@action` |
-| `DigestCard` | 领域无关结构化摘要卡片 | `report`, `fallbackMeta`, `sourceLabels`, `statusLabels`, `versionLabels`, `sourcesSummary`, `canOpen`, `canEdit`, `ready`, `busy`, `loadVersions` |
-| `DigestPanel` | 摘要列表与版本修订面板（草稿保护） | `reports`, `loading`, `canEdit`, `ready`, `busy`, `today`, `initialVisible`, `loadVersions`, `sourceLabels`, `sourcesSummary`; `@generate`, `@revise`, `@refresh` |
+| `ActivityHeatmap` | 纯二元日历活跃热力图（自适应周数与防月标重叠） | `activeDates`, `endDate`, `weeks`, `autoWeeks`, `minWeeks`, `maxWeeks`, `fluid`, `selectedDate`, `clickable`, `showLegend`, `showSummary`, `compact`; `@select` |
+| `ContextNotesCard` | 默认折叠只读参考背景卡片（含零自由输入预设单选反馈弹窗） | `title`, `subtitle`, `items`, `loading`, `defaultOpen`, `flagOptions`, `submittingId`, `compact`; `@flag`, `@toggle`; Slot: `#item-actions` |
+| `DigestCard` | 领域无关结构化摘要卡片 | `report`, `fallbackMeta`, `sourceLabels`, `statusLabels`, `versionLabels`, `sourcesSummary`, `canOpen`, `canEdit`, `allowGenerate`, `ready`, `busy`, `activeRun`, `loadVersions` |
+| `DigestPanel` | 摘要列表与版本修订面板（草稿保护） | `reports`, `loading`, `canEdit`, `allowGenerate`, `ready`, `busy`, `activeRun`, `activeRuns`, `today`, `initialVisible`, `loadVersions`, `sourceLabels`, `sourcesSummary`; `@generate`, `@revise`, `@cancel-pending`, `@refresh` |
 
 ### 认证、账号与通知（4）
 
@@ -250,6 +252,7 @@ const { theme, isDark, setTheme, toggleTheme } = useTheme({
 | `paginateItems` / `buildPageNumbers` / `filterCommandItems` / `groupCommandItems` | 纯函数前端分页计算、紧凑页码折叠与速搜前缀评分排序 |
 | `formatRelativeTime(iso, now?, locale?)` / `useNotificationCenter(options?)` | 双语相对时间格式化与零业务耦合通知中心状态机 |
 | `floatingPopover` 工具集 | Popover Top-Layer 定位翻转与全局单活浮层注册表 |
+| `sanitizeHref(raw)` | 链接协议白名单净化（仅放行安全相对路径与 `http:`/`https:`/`mailto:`，拦截 `javascript:`/`data:`/`vbscript:`/`//` 及控制字符） |
 
 ---
 

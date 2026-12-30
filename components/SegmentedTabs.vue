@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { useLocale } from '../utils/locale.js'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   modelValue: { type: [String, Number], default: '' },
@@ -77,16 +78,16 @@ function onKeyDown(e) {
   >
     <span v-if="label" class="ge-seg-label">{{ label }}</span>
     <component
-      :is="item.href ? 'a' : 'button'"
+      :is="sanitizeHref(item.href) ? 'a' : 'button'"
       v-for="(item, idx) in items"
       :key="String(item.value)"
-      :href="item.href || undefined"
-      :type="item.href ? undefined : 'button'"
+      :href="sanitizeHref(item.href) || undefined"
+      :type="sanitizeHref(item.href) ? undefined : 'button'"
       role="tab"
       class="ge-seg-btn"
       :class="{ active: item.value === modelValue, disabled: Boolean(item.disabled) }"
       :data-tab-idx="idx"
-      :disabled="!item.href && Boolean(item.disabled)"
+      :disabled="!sanitizeHref(item.href) && Boolean(item.disabled)"
       :aria-disabled="item.disabled ? 'true' : undefined"
       :aria-selected="item.value === modelValue"
       :tabindex="!item.disabled && item.value === activeTabValue ? 0 : -1"

@@ -512,7 +512,18 @@ describe('StageRail & DetailHero (0-based indexing)', () => {
     expect(roSteps[2].classes()).toContain('is-future')
   })
 
-  it('DetailHero emits 0-based @select-step in both flat and card variants', async () => {
+  it('DetailHero emits 0-based @select-step in both flat and card variants and respects interactiveSteps=false', async () => {
+    const readonlyFlatHero = mount(DetailHero, {
+      props: {
+        title: 'Project Readonly',
+        variant: 'flat',
+        steps: ['Init', 'Dev', 'Release'],
+        currentStep: 1,
+        activeStep: 1,
+      },
+    })
+    expect(readonlyFlatHero.findAll('button.ge-sr-step')).toHaveLength(0)
+
     const flatHero = mount(DetailHero, {
       props: {
         title: 'Project Alpha',
@@ -520,6 +531,7 @@ describe('StageRail & DetailHero (0-based indexing)', () => {
         steps: ['Init', 'Dev', 'Release'],
         currentStep: 1,
         activeStep: 1,
+        interactiveSteps: true,
       },
     })
 

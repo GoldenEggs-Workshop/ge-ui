@@ -36,7 +36,7 @@ const pixelSize = computed(() => {
     return props.size
   }
   if (typeof props.size === 'string') {
-    if (props.size in SIZE_MAP) return SIZE_MAP[props.size]
+    if (Object.hasOwn(SIZE_MAP, props.size)) return SIZE_MAP[props.size]
     const parsed = Number(props.size)
     if (Number.isFinite(parsed) && parsed > 0) return parsed
   }

@@ -6,6 +6,7 @@ import StatusBadge from './StatusBadge.vue'
 import { formatElapsedDuration } from '../utils/activityHeatmap.js'
 import { useLocale } from '../utils/locale.js'
 import { toast } from '../utils/toast.js'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   report: { type: Object, default: null },
@@ -171,7 +172,8 @@ const rawItems = computed(() => {
   return []
 })
 
-const canJump = computed(() => Boolean((props.href || props.canOpen) && resolvedMeta.value.title))
+const safeHref = computed(() => sanitizeHref(props.href))
+const canJump = computed(() => Boolean((safeHref.value || props.canOpen) && resolvedMeta.value.title))
 
 const activeCreatedAt = computed(() => activeVersion.value?.createdAt || activeVersion.value?.created_at || '')
 const activeRevisionNote = computed(
@@ -323,8 +325,8 @@ const versionMetaLine = computed(() => {
           <div class="ge-dg-title-row">
             <h3 v-if="resolvedMeta.title">
               <a
-                v-if="href && canJump"
-                :href="href"
+                v-if="safeHref && canJump"
+                :href="safeHref"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="ge-dg-link"
@@ -589,8 +591,8 @@ const versionMetaLine = computed(() => {
       <div v-for="(it, idx) in rawItems" :key="it.id ?? idx" class="ge-dg-raw-row">
         <span v-if="it.source" class="ge-dg-raw-src">{{ sourceLabels[it.source] || it.source }}</span>
         <a
-          v-if="it.url"
-          :href="it.url"
+          v-if="sanitizeHref(it.url)"
+          :href="sanitizeHref(it.url)"
           target="_blank"
           rel="noopener noreferrer"
           class="ge-dg-raw-link"

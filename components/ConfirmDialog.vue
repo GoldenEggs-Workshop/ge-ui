@@ -48,6 +48,7 @@ watch(
       }
     }
   },
+  { immediate: true },
 )
 
 onBeforeUnmount(() => {

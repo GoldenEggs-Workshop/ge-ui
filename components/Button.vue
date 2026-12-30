@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   variant: {
@@ -27,7 +28,8 @@ const props = defineProps({
 
 const emit = defineEmits(['click'])
 
-const isLink = computed(() => Boolean(props.href))
+const safeHref = computed(() => sanitizeHref(props.href))
+const isLink = computed(() => Boolean(safeHref.value))
 const isDisabled = computed(() => props.disabled || props.loading)
 const sizeClass = computed(() => (props.size && props.size !== 'md' ? props.size : null))
 
@@ -81,7 +83,7 @@ function onClick(e) {
 <template>
   <a
     v-if="isLink"
-    :href="isDisabled ? undefined : href"
+    :href="isDisabled ? undefined : safeHref"
     :target="target || undefined"
     :rel="linkRel"
     :class="rootClasses"

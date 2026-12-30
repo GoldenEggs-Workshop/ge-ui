@@ -469,7 +469,8 @@ export const Checkbox: GeComp<
     'update:modelValue': (value: boolean | Array<string | number | boolean>) => void
     change: (value: boolean | Array<string | number | boolean>) => void
   },
-  { default?: () => any }
+  { default?: () => any },
+  { focus: () => void; inputEl: Ref<HTMLInputElement | null> }
 >
 
 export const FormField: GeComp<
@@ -640,9 +641,10 @@ export const SearchInput: GeComp<
   },
   {
     'update:modelValue': (value: string) => void
-    change: (value: string) => void
     clear: () => void
-  }
+  },
+  Record<string, never>,
+  { focus: () => void }
 >
 
 // --- Navigation & Layout ---
@@ -679,10 +681,10 @@ export const AppShell: GeComp<
     padded?: boolean
   },
   {
-    navigate: (key: string, item?: ShellNavItem) => void
-    'go-home': () => void
-    'breadcrumb-click': (item: ShellBreadcrumbItem, index: number) => void
-    'footer-click': (key: string, item?: ShellNavItem) => void
+    navigate: (item: ShellNavItem) => void
+    'go-home': (payload: { href: string }) => void
+    'breadcrumb-click': (item: ShellBreadcrumbItem) => void
+    'footer-click': (item: ShellNavItem) => void
     search: () => void
     'switch-platform': () => void
     'primary-action': () => void
@@ -694,10 +696,18 @@ export const AppShell: GeComp<
   },
   {
     default?: () => any
-    logo?: () => any
+    logo?: (scope: { size: number }) => any
+    'sidebar-action'?: (scope: { collapsed: boolean }) => any
+    'sidebar-extra'?: (scope: { collapsed: boolean }) => any
+    'sidebar-footer'?: (scope: { collapsed: boolean }) => any
     'topbar-left'?: () => any
-    'topbar-right'?: () => any
-    'sidebar-footer'?: () => any
+    'topbar-actions'?: () => any
+    'before-content'?: () => any
+    overlay?: () => any
+  },
+  {
+    stageEl: Ref<HTMLElement | null>
+    contentEl: Ref<HTMLElement | null>
   }
 >
 
@@ -710,13 +720,13 @@ export const PageHeader: GeComp<
 export const BackBar: GeComp<
   { label?: string; href?: string },
   { back: () => void },
-  { default?: () => any; right?: () => any }
+  { extra?: () => any }
 >
 
 export const TwoColumnLayout: GeComp<
   { sidebarWidth?: string; singleColumn?: boolean; asideLabel?: string },
   Record<string, never>,
-  { default?: () => any; aside?: () => any }
+  { default?: () => any; main?: () => any; aside?: () => any }
 >
 
 export const SettingsLayout: GeComp<
@@ -731,9 +741,9 @@ export const SettingsLayout: GeComp<
   {
     'update:modelValue': (id: string) => void
     'update:mobileDetail': (open: boolean) => void
-    select: (section: SettingsLayoutSection) => void
+    select: (id: string) => void
   },
-  { default?: () => any; 'nav-foot'?: () => any }
+  { default?: () => any }
 >
 
 export const SegmentedTabs: GeComp<
@@ -769,7 +779,8 @@ export const UnderlineTabs: GeComp<
 export const CollapsePanel: GeComp<
   { open?: boolean },
   { 'update:open': (open: boolean) => void },
-  { default?: (scope: { open: boolean; toggle: () => void }) => any }
+  { default?: (scope: { open: boolean; toggle: () => void; setOpen: (open: boolean) => void }) => any },
+  { setOpen: (open: boolean) => void; toggle: () => void }
 >
 
 export const PageTransition: GeComp<Record<string, never>, Record<string, never>, { default?: () => any }>
@@ -841,7 +852,8 @@ export const Popover: GeComp<
     open: () => void
     close: () => void
   },
-  { trigger?: (scope: { open: boolean; toggle: () => void }) => any; default?: (scope: { close: () => void }) => any }
+  { trigger?: (scope: { open: boolean; toggle: () => void }) => any; default?: (scope: { close: () => void }) => any },
+  { open: () => void; close: () => void; toggle: () => void; updatePosition: () => void }
 >
 
 export const DropdownMenu: GeComp<
@@ -856,9 +868,10 @@ export const DropdownMenu: GeComp<
   { select: (item: DropdownMenuItem) => void },
   {
     trigger?: (scope: { open: boolean; toggle: () => void }) => any
-    header?: () => any
-    footer?: () => any
-  }
+    header?: (scope: { close: () => void }) => any
+    footer?: (scope: { close: () => void }) => any
+  },
+  { open: (initialDirection?: number) => void; close: () => void; toggle: () => void }
 >
 
 export const CommandPalette: GeComp<
@@ -973,7 +986,8 @@ export const DataTable: GeComp<
     empty?: () => any
     footer?: () => any
     [key: `cell-${string}`]: ((scope: { item: any; index: number }) => any) | undefined
-  }
+  },
+  { resetPage: () => void }
 >
 
 export const MemberTable: GeComp<
@@ -1013,7 +1027,8 @@ export const MemberTable: GeComp<
   },
   {
     filters?: () => any
-    'bulk-actions'?: (scope: { count: number; selectedKeys: Array<string | number>; clear: () => void }) => any
+    'toolbar-right'?: () => any
+    'bulk-actions'?: (scope: { selected: Array<Record<string, any>>; keys: Array<string | number>; clear: () => void }) => any
     'member-badges'?: (scope: { item: any }) => any
     'member-sub'?: (scope: { item: any }) => any
     empty?: () => any
@@ -1024,7 +1039,7 @@ export const MemberTable: GeComp<
 
 export const CompactMemberList: GeComp<
   { items?: CompactMemberItem[]; maxVisible?: number; emptyText?: string; moreLabel?: string },
-  { select: (item: CompactMemberItem) => void; more: () => void }
+  { more: () => void }
 >
 
 export const MetricStrip: GeComp<
@@ -1075,13 +1090,14 @@ export const DetailHero: GeComp<
     progress?: number | null
     ariaLabel?: string
   },
-  { 'select-step': (index: number, step: DetailHeroStep) => void },
+  { 'select-step': (index: number) => void },
   {
-    icon?: () => any
-    meta?: () => any
+    kicker?: () => any
+    badges?: () => any
     actions?: () => any
+    alert?: () => any
+    meta?: () => any
     rail?: () => any
-    default?: () => any
   }
 >
 
@@ -1100,7 +1116,7 @@ export const PriorityCard: GeComp<
     role?: string
   },
   { action: () => void },
-  { default?: () => any; actions?: () => any }
+  { leading?: () => any; meta?: () => any; action?: () => any }
 >
 
 export const ActivityHeatmap: GeComp<
@@ -1178,7 +1194,11 @@ export const DigestCard: GeComp<
     revise: (report: Record<string, any>) => void
     'cancel-pending': (report: Record<string, any>) => void
   },
-  { 'header-extra'?: () => any; meta?: () => any; 'empty-actions'?: () => any }
+  {
+    'header-extra'?: (scope: { report: Record<string, any> | null; version: Record<string, any> | null }) => any
+    meta?: (scope: { report: Record<string, any> | null; version: Record<string, any> | null }) => any
+    'empty-actions'?: (scope: { date: string; busy: boolean; ready: boolean }) => any
+  }
 >
 
 export const DigestPanel: GeComp<
@@ -1420,6 +1440,7 @@ export declare function paginateItems<T = any>(
   slice: T[]
 }
 export declare function buildPageNumbers(page: number, totalPages: number): Array<number | '…'>
+export declare function sanitizeHref(raw: unknown): string
 
 export declare function setCachePrefix(prefix: string): void
 export declare function setCacheScope(userId: string): void

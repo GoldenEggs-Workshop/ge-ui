@@ -46,16 +46,17 @@ const viewYear = ref(2026)
 const viewMonth = ref(0) // 0..11
 const focusedYmd = ref('')
 
-function beijingToday() {
-  return new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)
-}
-
 function pad2(n) {
   return String(n).padStart(2, '0')
 }
 
 function formatYmd(y, m0, d) {
   return `${y}-${pad2(m0 + 1)}-${pad2(d)}`
+}
+
+function localToday() {
+  const now = new Date()
+  return formatYmd(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
 function parseYmd(str) {
@@ -71,7 +72,31 @@ function addDaysYmd(ymd, delta) {
   return formatYmd(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate())
 }
 
-const todayYmd = computed(() => beijingToday())
+const todayYmd = ref(localToday())
+let midnightTimer = null
+
+function refreshToday() {
+  const next = localToday()
+  if (todayYmd.value !== next) todayYmd.value = next
+}
+
+function clearMidnightTimer() {
+  if (midnightTimer) {
+    clearTimeout(midnightTimer)
+    midnightTimer = null
+  }
+}
+
+function scheduleMidnightRefresh() {
+  clearMidnightTimer()
+  const now = new Date()
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1)
+  const delay = Math.max(1000, nextMidnight.getTime() - now.getTime())
+  midnightTimer = setTimeout(() => {
+    refreshToday()
+    if (open.value) scheduleMidnightRefresh()
+  }, delay)
+}
 
 function isDisabledDay(ymd) {
   if (props.min && ymd < props.min) return true
@@ -254,6 +279,8 @@ function resolveInitialYmd() {
 
 function openPicker() {
   if (props.disabled || open.value) return
+  refreshToday()
+  scheduleMidnightRefresh()
   const initialYmd = resolveInitialYmd()
   const base = parseYmd(initialYmd) || parseYmd(todayYmd.value)
   if (base) {
@@ -274,6 +301,7 @@ function openPicker() {
 
 function close() {
   if (!open.value) return
+  clearMidnightTimer()
   closeTopLayer(panelRef.value)
   open.value = false
   detachListeners()
@@ -318,6 +346,7 @@ watch(() => props.disabled, (d) => {
 })
 
 onBeforeUnmount(() => {
+  clearMidnightTimer()
   detachListeners()
   unregisterActivePopover(close)
 })

@@ -109,3 +109,233 @@ test('package.json declares explicit files allowlist, types, v1.0.0 layer styles
   assert.ok(fs.existsSync(path.join(ROOT, 'types', 'index.d.ts')))
   assert.ok(fs.existsSync(path.join(ROOT, 'styles', 'index.css')))
 })
+
+function parseBraceBlock(src, startIdx) {
+  let depth = 0
+  let i = startIdx
+  while (i < src.length && src[i] !== '{') i += 1
+  if (i >= src.length) return ''
+  const begin = i
+  let inStr = null
+  for (; i < src.length; i += 1) {
+    const ch = src[i]
+    if (inStr) {
+      if (ch === '\\' && i + 1 < src.length) {
+        i += 1
+        continue
+      }
+      if (ch === inStr) inStr = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      inStr = ch
+      continue
+    }
+    if (ch === '/' && src[i + 1] === '/') {
+      while (i < src.length && src[i] !== '\n') i += 1
+      continue
+    }
+    if (ch === '{') depth += 1
+    else if (ch === '}') {
+      depth -= 1
+      if (depth === 0) return src.slice(begin + 1, i)
+    }
+  }
+  return ''
+}
+
+function extractTsObjectKeys(block) {
+  const keys = []
+  let depth = 0
+  let inStr = null
+  let start = 0
+  const chunks = []
+  for (let i = 0; i < block.length; i += 1) {
+    const ch = block[i]
+    if (inStr) {
+      if (ch === '\\' && i + 1 < block.length) {
+        i += 1
+        continue
+      }
+      if (ch === inStr) inStr = null
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      inStr = ch
+      continue
+    }
+    if (ch === '/' && block[i + 1] === '/') {
+      while (i < block.length && block[i] !== '\n') i += 1
+      continue
+    }
+    if (ch === '{' || ch === '(' || ch === '[' || ch === '<') depth += 1
+    else if (ch === '}' || ch === ')' || ch === ']') depth -= 1
+    else if (ch === '>' && block[i - 1] !== '=') depth -= 1
+    else if ((ch === ';' || ch === '\n') && depth === 0) {
+      chunks.push(block.slice(start, i))
+      start = i + 1
+    }
+  }
+  chunks.push(block.slice(start))
+  for (const c of chunks) {
+    const t = c.replace(/\/\/.*$/gm, '').trim()
+    if (!t || t.startsWith('[')) continue
+    const m = t.match(/^(?:["']([^"']+)["']|([A-Za-z_$][A-Za-z0-9_$-]*))\s*\??\s*:/)
+    if (m) keys.push(m[1] || m[2])
+  }
+  return keys
+}
+
+function extractJsObjectKeys(block) {
+  const keys = []
+  let depth = 0
+  let inStr = null
+  let start = 0
+  const chunks = []
+  for (let i = 0; i < block.length; i += 1) {
+    const ch = block[i]
+    if (inStr) {
+      if (ch === '\\' && i + 1 < block.length) {
+        i += 1
+        continue
+      }
+      if (ch === inStr) inStr = null
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      inStr = ch
+      continue
+    }
+    if (ch === '/' && block[i + 1] === '/') {
+      while (i < block.length && block[i] !== '\n') i += 1
+      continue
+    }
+    if (ch === '{' || ch === '(' || ch === '[') depth += 1
+    else if (ch === '}' || ch === ')' || ch === ']') depth -= 1
+    else if (ch === ',' && depth === 0) {
+      chunks.push(block.slice(start, i))
+      start = i + 1
+    }
+  }
+  chunks.push(block.slice(start))
+  for (const c of chunks) {
+    const t = c.replace(/\/\/.*$/gm, '').trim()
+    if (!t) continue
+    const m = t.match(/^(?:["']([^"']+)["']|([A-Za-z_$][A-Za-z0-9_$]*))\s*(?::|,|$)/)
+    if (m) keys.push(m[1] || m[2])
+  }
+  return keys
+}
+
+function extractDtsComponentContract(dts, name) {
+  const startRe = new RegExp(`export\\s+const\\s+${name}\\s*:\\s*GeComp\\b`)
+  const m = startRe.exec(dts)
+  if (!m) return null
+  let i = m.index + m[0].length
+  while (i < dts.length && /\s/.test(dts[i])) i += 1
+  if (dts[i] !== '<') return { props: [], emits: [], slots: [], exposed: [] }
+  let depth = 0
+  const begin = i + 1
+  let inStr = null
+  for (; i < dts.length; i += 1) {
+    const ch = dts[i]
+    if (inStr) {
+      if (ch === '\\' && i + 1 < dts.length) {
+        i += 1
+        continue
+      }
+      if (ch === inStr) inStr = null
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      inStr = ch
+      continue
+    }
+    if (ch === '<') depth += 1
+    else if (ch === '>' && dts[i - 1] !== '=') {
+      depth -= 1
+      if (depth === 0) break
+    }
+  }
+  const inner = dts.slice(begin, i)
+  const args = []
+  depth = 0
+  let start = 0
+  for (let j = 0; j < inner.length; j += 1) {
+    const ch = inner[j]
+    if (ch === '{' || ch === '<' || ch === '(' || ch === '[') depth += 1
+    else if (ch === '}' || ch === ')' || ch === ']') depth -= 1
+    else if (ch === '>' && inner[j - 1] !== '=') depth -= 1
+    else if (ch === ',' && depth === 0) {
+      args.push(inner.slice(start, j).trim())
+      start = j + 1
+    }
+  }
+  args.push(inner.slice(start).trim())
+  const parseArg = (arg) => {
+    if (!arg || arg.startsWith('Record<')) return []
+    const body = arg.startsWith('{') ? arg.slice(1, -1) : ''
+    return extractTsObjectKeys(body)
+  }
+  return {
+    props: parseArg(args[0]),
+    emits: parseArg(args[1]),
+    slots: parseArg(args[2]),
+    exposed: parseArg(args[3]),
+  }
+}
+
+test('types/index.d.ts matches all 55 Vue SFC props, emits, slots, and defineExpose bidirectionally', () => {
+  const dts = fs.readFileSync(path.join(ROOT, 'types', 'index.d.ts'), 'utf8')
+  const compFiles = fs
+    .readdirSync(path.join(ROOT, 'components'))
+    .filter((f) => f.endsWith('.vue'))
+    .sort()
+
+  for (const file of compFiles) {
+    const name = file.replace(/\.vue$/, '')
+    const src = fs.readFileSync(path.join(ROOT, 'components', file), 'utf8')
+    const script = (src.match(/<script[^>]*>([\s\S]*?)<\/script>/) || [])[1] || ''
+    const tStart = src.indexOf('<template>')
+    const tEnd = src.lastIndexOf('</template>')
+    const tmpl = tStart >= 0 && tEnd > tStart ? src.slice(tStart + 10, tEnd) : ''
+
+    const propIdx = script.indexOf('defineProps(')
+    const sfcProps = propIdx >= 0 ? extractJsObjectKeys(parseBraceBlock(script, propIdx)) : []
+
+    const emitMatch = script.match(/defineEmits\(\s*\[([\s\S]*?)\]\s*\)/)
+    const sfcEmits = emitMatch ? [...emitMatch[1].matchAll(/["']([^"']+)["']/g)].map((m) => m[1]) : []
+
+    const slotSet = new Set()
+    for (const m of tmpl.matchAll(/<slot\b([^>]*)/g)) {
+      const attrs = m[1]
+      if (/:name=/.test(attrs)) continue
+      const named = attrs.match(/(?:^|\s)name=["']([^"']+)["']/)
+      slotSet.add(named ? named[1] : 'default')
+    }
+    const sfcSlots = [...slotSet]
+
+    const expIdx = script.indexOf('defineExpose(')
+    const sfcExposed = expIdx >= 0 ? extractJsObjectKeys(parseBraceBlock(script, expIdx)) : []
+
+    const dtsContract = extractDtsComponentContract(dts, name)
+    assert.ok(dtsContract, `${name} must have a GeComp declaration in types/index.d.ts`)
+
+    assert.deepEqual([...dtsContract.props].sort(), [...sfcProps].sort(), `${name} props mismatch vs types/index.d.ts`)
+    assert.deepEqual([...dtsContract.emits].sort(), [...sfcEmits].sort(), `${name} emits mismatch vs types/index.d.ts`)
+    assert.deepEqual([...dtsContract.slots].sort(), [...sfcSlots].sort(), `${name} slots mismatch vs types/index.d.ts`)
+    assert.deepEqual(
+      [...dtsContract.exposed].sort(),
+      [...sfcExposed].sort(),
+      `${name} defineExpose mismatch vs types/index.d.ts`,
+    )
+  }
+})
+
+test('README.md quick-reference table lists all 55 exported Vue components', () => {
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')
+  assert.match(readme, /全量 55 个组件速查表/)
+  const exportedComponents = getExportedComponents()
+  const missing = exportedComponents.filter((name) => !readme.includes(`| \`${name}\` |`))
+  assert.deepEqual(missing, [], `README.md quick-reference table is missing: ${missing.join(', ')}`)
+})

@@ -48,7 +48,9 @@ const normalizedSteps = computed(() =>
       label: obj.label,
       title: obj.title,
       state: obj.state,
-      selectable: typeof obj.selectable === 'boolean' ? obj.selectable : defaultSelectable,
+      selectable: props.interactiveSteps
+        ? (typeof obj.selectable === 'boolean' ? obj.selectable : defaultSelectable)
+        : false,
     }
   }),
 )

@@ -348,12 +348,23 @@ export const enUS = {
   },
 }
 
+const FORBIDDEN_MERGE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
 function mergeLocale(base, override) {
-  if (!override || typeof override !== 'object') return base
+  if (!override || typeof override !== 'object' || Array.isArray(override)) return base
   const out = { ...base }
   for (const [k, v] of Object.entries(override)) {
-    if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object') {
-      out[k] = { ...base[k], ...v }
+    if (FORBIDDEN_MERGE_KEYS.has(k)) continue
+    if (
+      v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      Object.hasOwn(base, k) &&
+      base[k] &&
+      typeof base[k] === 'object' &&
+      !Array.isArray(base[k])
+    ) {
+      out[k] = mergeLocale(base[k], v)
     } else if (v !== undefined) {
       out[k] = v
     }

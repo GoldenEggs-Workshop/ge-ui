@@ -79,6 +79,7 @@ export { filterCommandItems, groupCommandItems } from './utils/commandPalette.js
 export { formatRelativeTime, useNotificationCenter } from './utils/notifications.js'
 export { buildActivityHeatmapGrid, computeAutoHeatmapWeeks, formatElapsedDuration } from './utils/activityHeatmap.js'
 export { paginateItems, buildPageNumbers } from './utils/pagination.js'
+export { sanitizeHref } from './utils/url.js'
 export {
   setCachePrefix,
   setCacheScope,

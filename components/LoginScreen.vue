@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BrandLogo from './BrandLogo.vue'
 import { useLocale } from '../utils/locale.js'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   logo: { type: String, default: 'grid' },
@@ -16,6 +17,7 @@ const props = defineProps({
 const emit = defineEmits(['action'])
 const locale = useLocale()
 const resolvedActionLabel = computed(() => props.actionLabel || locale.value.login.actionLabel)
+const safeActionHref = computed(() => sanitizeHref(props.actionHref))
 </script>
 
 <template>
@@ -39,9 +41,9 @@ const resolvedActionLabel = computed(() => props.actionLabel || locale.value.log
       </p>
 
       <a
-        v-if="actionHref"
+        v-if="safeActionHref"
         class="ge-btn filled ge-login-btn"
-        :href="actionHref"
+        :href="safeActionHref"
         @click="emit('action')"
       >
         <span v-if="actionIcon" class="ms" aria-hidden="true">{{ actionIcon || 'login' }}</span>

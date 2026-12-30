@@ -116,12 +116,16 @@ export function collectIconNames({
     for (const m of text.matchAll(/\bicon:\s*'([a-z0-9_]+)'/g)) addName(names, m[1])
     for (const m of text.matchAll(/\bicon:\s*"([a-z0-9_]+)"/g)) addName(names, m[1])
 
-    // 3c. Vue template component props: icon="foo" / action-icon="bar" / empty-icon="baz" / :icon="..."
+    // 3c. Vue template component props: icon / action-icon / empty-icon / prefix-icon / suffix-icon / icon-right (kebab & camelCase) + dynamic : bindings
     if (file.endsWith('.vue')) {
-      for (const m of text.matchAll(/(?:^|\s)(?:action-|empty-)?icon=["']([a-z][a-z0-9_]*)["']/g)) {
+      for (const m of text.matchAll(
+        /(?:^|\s)(?:(?:action-|empty-|prefix-|suffix-)?icon|icon-right|(?:action|empty|prefix|suffix)Icon|iconRight)=["']([a-z][a-z0-9_]*)["']/g,
+      )) {
         addName(names, m[1])
       }
-      for (const m of text.matchAll(/(?:^|\s):(?:action-|empty-)?icon=(?:"([^"]+)"|'([^']+)')/g)) {
+      for (const m of text.matchAll(
+        /(?:^|\s):(?:(?:action-|empty-|prefix-|suffix-)?icon|icon-right|(?:action|empty|prefix|suffix)Icon|iconRight)=(?:"([^"]+)"|'([^']+)')/g,
+      )) {
         const rawExpr = m[1] ?? m[2] ?? ''
         const expr = rawExpr.replace(/[=!]==?\s*(['"])[^'"]*\1/g, '')
         addQuoted(names, expr)

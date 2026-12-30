@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import Avatar from './Avatar.vue'
 import BrandLogo from './BrandLogo.vue'
 import { useLocale } from '../utils/locale.js'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   logo: { type: String, default: 'grid' },
@@ -25,6 +26,13 @@ const resolvedMessage = computed(() =>
 )
 const resolvedAccountLabel = computed(() => props.accountLabel || locale.value.accessDenied.accountLabel)
 const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.accessDenied.logoutLabel)
+const safeAccountUrl = computed(() => sanitizeHref(props.accountUrl))
+const normalizedPlatforms = computed(() =>
+  (props.platforms || []).map((item) => ({
+    item,
+    safeUrl: sanitizeHref(item?.url || ''),
+  })),
+)
 </script>
 
 <template>
@@ -45,30 +53,32 @@ const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.acc
         <span class="ge-deny-uname">{{ user.name }}</span>
       </div>
 
-      <div v-if="platforms.length" class="ge-deny-list">
-        <a
-          v-for="item in platforms"
-          :key="item.key"
-          :href="item.url"
+      <div v-if="normalizedPlatforms.length" class="ge-deny-list">
+        <component
+          :is="entry.safeUrl ? 'a' : 'button'"
+          v-for="entry in normalizedPlatforms"
+          :key="entry.item.key"
+          :href="entry.safeUrl || undefined"
+          :type="entry.safeUrl ? undefined : 'button'"
           class="ge-deny-plat"
-          @click="emit('select-platform', item)"
+          @click="emit('select-platform', entry.item)"
         >
           <span class="ge-deny-plat-ico">
-            <BrandLogo v-if="item.logo" :variant="item.logo" :size="22" />
-            <span v-else class="ms">{{ item.icon || 'workspaces' }}</span>
+            <BrandLogo v-if="entry.item.logo" :variant="entry.item.logo" :size="22" />
+            <span v-else class="ms">{{ entry.item.icon || 'workspaces' }}</span>
           </span>
           <span class="ge-deny-plat-meta">
-            <span class="ge-deny-plat-name">{{ item.name }}</span>
-            <span v-if="item.desc" class="ge-deny-plat-desc">{{ item.desc }}</span>
+            <span class="ge-deny-plat-name">{{ entry.item.name }}</span>
+            <span v-if="entry.item.desc" class="ge-deny-plat-desc">{{ entry.item.desc }}</span>
           </span>
           <span class="ms ge-deny-plat-go" aria-hidden="true">arrow_outward</span>
-        </a>
+        </component>
       </div>
 
       <slot />
 
       <div class="ge-deny-actions">
-        <a v-if="accountUrl" :href="accountUrl" class="ge-btn filled ge-deny-btn">
+        <a v-if="safeAccountUrl" :href="safeAccountUrl" class="ge-btn filled ge-deny-btn">
           <span class="ms sm" aria-hidden="true">manage_accounts</span>
           <span>{{ resolvedAccountLabel }}</span>
         </a>
@@ -160,6 +170,7 @@ const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.acc
   gap: 8px;
 }
 .ge-deny-plat {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -168,7 +179,10 @@ const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.acc
   border: 1px solid var(--ge-border);
   background: var(--ge-surface-lowest);
   color: var(--ge-fg);
+  font: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 .ge-deny-plat:hover {

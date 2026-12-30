@@ -4,6 +4,7 @@ import { backdropClose } from '../utils/backdropClose.js'
 import { closeActivePopover } from '../utils/floatingPopover.js'
 import { useLocale } from '../utils/locale.js'
 import { focusFirstInContainer, pushModal } from '../utils/modalStack.js'
+import { sanitizeHref } from '../utils/url.js'
 import BrandLogo from './BrandLogo.vue'
 
 const props = defineProps({
@@ -31,7 +32,7 @@ function requestClose() {
 }
 
 function resolveTargetUrl(item, defaultReturnTo = false) {
-  const raw = item?.url || ''
+  const raw = sanitizeHref(item?.url || '')
   if (!raw) return ''
   const wantReturn = item.appendReturnTo ?? defaultReturnTo
   if (!wantReturn || typeof window === 'undefined') return raw
@@ -40,7 +41,7 @@ function resolveTargetUrl(item, defaultReturnTo = false) {
     if (!u.searchParams.has('return_to')) {
       u.searchParams.set('return_to', window.location.href)
     }
-    return u.toString()
+    return sanitizeHref(u.toString())
   } catch {
     return raw
   }
@@ -55,6 +56,10 @@ function onPick(item, defaultExternal = null) {
   }
   const external = item.external ?? (defaultExternal !== null ? defaultExternal : props.openInNewTab)
   const targetUrl = resolveTargetUrl(item, false)
+  if (!targetUrl) {
+    requestClose()
+    return
+  }
   if (external) {
     window.open(targetUrl, '_blank', 'noopener,noreferrer')
   } else {
@@ -167,7 +172,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div v-if="accountItem && accountItem.url" class="ge-ps-account-wrap">
+        <div v-if="accountItem && sanitizeHref(accountItem.url)" class="ge-ps-account-wrap">
           <button
             type="button"
             class="ge-ps-card ge-ps-account-card"

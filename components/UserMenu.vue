@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Avatar from './Avatar.vue'
+import { registerActivePopover, unregisterActivePopover } from '../utils/floatingPopover.js'
 import { useLocale } from '../utils/locale.js'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   user: { type: Object, required: true },
@@ -20,13 +22,14 @@ const locale = useLocale()
 
 const open = ref(false)
 const root = ref(null)
+const panelRef = ref(null)
 const currentHref = ref('')
 
 const resolvedAccountLabel = computed(() => props.accountLabel || locale.value.shell.accountCenter)
 const resolvedLogoutLabel = computed(() => props.logoutLabel || locale.value.shell.logout)
 
 const resolvedAccountHref = computed(() => {
-  const base = String(props.accountUrl || '').trim()
+  const base = sanitizeHref(String(props.accountUrl || ''))
   if (!base) return ''
   if (!props.appendReturnTo || !currentHref.value) return base
   try {
@@ -34,19 +37,35 @@ const resolvedAccountHref = computed(() => {
     if (!u.searchParams.has('return_to')) {
       u.searchParams.set('return_to', currentHref.value)
     }
-    return u.toString()
+    return sanitizeHref(u.toString())
   } catch {
     return base
   }
 })
 
-const hasPrimaryItems = computed(() => Boolean(resolvedAccountHref.value) || props.items.length > 0)
+const normalizedItems = computed(() =>
+  (props.items || []).map((item) => ({
+    raw: item,
+    safeHref: item?.href ? sanitizeHref(String(item.href)) : '',
+  })),
+)
+
+const hasPrimaryItems = computed(() => Boolean(resolvedAccountHref.value) || normalizedItems.value.length > 0)
+
+function close() {
+  setOpen(false)
+}
 
 function setOpen(next) {
   if (next && typeof window !== 'undefined') {
     currentHref.value = window.location.href
   }
   if (open.value === next) return
+  if (next) {
+    registerActivePopover(close, () => panelRef.value)
+  } else {
+    unregisterActivePopover(close)
+  }
   open.value = next
   emit('open-change', next)
 }
@@ -73,6 +92,8 @@ function onDocClick(e) {
 
 function onKey(e) {
   if (e.key === 'Escape' && open.value) {
+    e.preventDefault()
+    e.stopPropagation()
     setOpen(false)
   }
 }
@@ -84,11 +105,12 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  unregisterActivePopover(close)
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKey)
 })
 
-defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
+defineExpose({ close, open: () => setOpen(true) })
 </script>
 
 <template>
@@ -112,7 +134,7 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
     </button>
 
     <Transition name="ge-um-pop">
-      <div v-if="open" class="ge-um-panel" role="menu" :aria-label="resolvedAccountLabel">
+      <div v-if="open" ref="panelRef" class="ge-um-panel" role="menu" :aria-label="resolvedAccountLabel">
         <div class="ge-um-head">
           <Avatar :src="user.avatar" :name="user.name" :size="32" />
           <div class="ge-um-head-text">
@@ -139,21 +161,21 @@ defineExpose({ close: () => setOpen(false), open: () => setOpen(true) })
           </a>
 
           <component
-            :is="item.href ? 'a' : 'button'"
-            v-for="item in items"
-            :key="item.key || item.label"
-            :href="item.href || undefined"
-            :target="item.href && item.external ? '_blank' : undefined"
-            :rel="item.href && item.external ? 'noopener noreferrer' : undefined"
-            :type="item.href ? undefined : 'button'"
+            :is="entry.safeHref ? 'a' : 'button'"
+            v-for="entry in normalizedItems"
+            :key="entry.raw.key || entry.raw.label"
+            :href="entry.safeHref || undefined"
+            :target="entry.safeHref && entry.raw.external ? '_blank' : undefined"
+            :rel="entry.safeHref && entry.raw.external ? 'noopener noreferrer' : undefined"
+            :type="entry.safeHref ? undefined : 'button'"
             class="ge-um-item"
-            :class="{ danger: Boolean(item.danger) }"
+            :class="{ danger: Boolean(entry.raw.danger) }"
             role="menuitem"
-            @click="onPickItem(item)"
+            @click="onPickItem(entry.raw)"
           >
-            <span v-if="item.icon" class="ms sm ge-um-ico" aria-hidden="true">{{ item.icon }}</span>
-            <span class="ge-um-lbl">{{ item.label }}</span>
-            <span v-if="item.href && item.external" class="ms sm ge-um-ext" aria-hidden="true">arrow_outward</span>
+            <span v-if="entry.raw.icon" class="ms sm ge-um-ico" aria-hidden="true">{{ entry.raw.icon }}</span>
+            <span class="ge-um-lbl">{{ entry.raw.label }}</span>
+            <span v-if="entry.safeHref && entry.raw.external" class="ms sm ge-um-ext" aria-hidden="true">arrow_outward</span>
           </component>
         </div>
 

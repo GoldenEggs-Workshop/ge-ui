@@ -9,6 +9,7 @@ import {
   unregisterActivePopover,
 } from '../utils/floatingPopover.js'
 import { useLocale } from '../utils/locale.js'
+import { sanitizeHref } from '../utils/url.js'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -41,7 +42,7 @@ const normalizedItems = computed(() =>
     danger: Boolean(raw?.danger),
     disabled: Boolean(raw?.disabled),
     divider: Boolean(raw?.divider),
-    href: raw?.href ? String(raw.href) : '',
+    href: raw?.href ? sanitizeHref(String(raw.href)) : '',
     external: Boolean(raw?.external),
   })),
 )
