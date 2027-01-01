@@ -310,6 +310,112 @@
     }
   }
 
+  /* Generic Card-Hosted Row List (for .ge-card containers; unlike .ge-st-row-item which is borderless) */
+  .ge-row-list {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .ge-row-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--ge-border);
+    transition: background-color 0.14s ease;
+  }
+  .ge-row-item:last-child {
+    border-bottom: none;
+  }
+  .ge-row-item.is-compact {
+    padding: 10px 16px;
+  }
+  .ge-row-item.is-clickable {
+    cursor: pointer;
+  }
+  .ge-row-item.is-clickable:hover {
+    background: var(--ge-surface-low);
+  }
+  .ge-row-group {
+    border-bottom: 1px solid var(--ge-border);
+  }
+  .ge-row-group:last-child {
+    border-bottom: none;
+  }
+  .ge-row-group > .ge-row-item {
+    border-bottom: none;
+  }
+  .ge-row-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ge-row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+    color: var(--ge-fg);
+  }
+  .ge-row-sub {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ge-fg-muted);
+  }
+  .ge-row-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+  .ge-row-expand {
+    border-top: 1px solid var(--ge-border);
+    background: var(--ge-surface-low);
+    padding: 12px 16px;
+  }
+
+  /* Compact Entity Detail Header Bar */
+  .ge-detail-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .ge-detail-bar-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .ge-detail-bar-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .ge-detail-bar-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ge-detail-bar-title h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ge-fg);
+  }
+  .ge-detail-bar-sub {
+    font-size: 12px;
+    color: var(--ge-fg-muted);
+  }
+
   /* SettingsLayout Content Typography, Form & Action Rows */
   .ge-st-panel {
     display: flex;

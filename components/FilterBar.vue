@@ -67,6 +67,25 @@ defineProps({
   flex-wrap: wrap;
   min-height: 32px;
 }
+.ge-fbar-left > :deep(.ge-select-trigger),
+.ge-fbar-right > :deep(.ge-select-trigger),
+.ge-fbar-sub > :deep(.ge-select-trigger) {
+  width: auto;
+  min-width: 112px;
+  max-width: 240px;
+}
+.ge-fbar-left > :deep(.ge-inp-wrap),
+.ge-fbar-right > :deep(.ge-inp-wrap),
+.ge-fbar-sub > :deep(.ge-inp-wrap) {
+  width: auto;
+  min-width: 140px;
+  max-width: 220px;
+}
+.ge-fbar-left > :deep(.ge-dp-trigger),
+.ge-fbar-right > :deep(.ge-dp-trigger),
+.ge-fbar-sub > :deep(.ge-dp-trigger) {
+  width: auto;
+}
 @media (max-width: 640px) {
   .ge-fbar-right {
     width: 100%;

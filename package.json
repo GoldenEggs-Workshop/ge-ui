@@ -1,6 +1,6 @@
 {
   "name": "@goldeneggs/ui",
-  "version": "1.4.15",
+  "version": "1.4.16",
   "description": "Vue 3 Material Design 3 monochrome UI library maintained by GoldenEggs for its internal apps (MIT-licensed; free to use, adapt, or share feedback, though APIs evolve with internal needs).",
   "license": "MIT",
   "homepage": "https://goldeneggs-workshop.github.io/ge-ui/",
@@ -26,6 +26,7 @@
     "utils/",
     "scripts/",
     "types/",
+    "CATALOG.md",
     "README.md",
     "LICENSE"
   ],
@@ -45,11 +46,14 @@
     "./scripts/icon-utils": "./scripts/icon-utils.mjs",
     "./scripts/icon-utils.mjs": "./scripts/icon-utils.mjs",
     "./scripts/build-iconfont.mjs": "./scripts/build-iconfont.mjs",
-    "./scripts/check-icons.mjs": "./scripts/check-icons.mjs"
+    "./scripts/check-icons.mjs": "./scripts/check-icons.mjs",
+    "./scripts/check-style.mjs": "./scripts/check-style.mjs",
+    "./CATALOG.md": "./CATALOG.md"
   },
   "bin": {
     "ge-icons-build": "scripts/build-iconfont.mjs",
-    "ge-icons-check": "scripts/check-icons.mjs"
+    "ge-icons-check": "scripts/check-icons.mjs",
+    "ge-style-check": "scripts/check-style.mjs"
   },
   "scripts": {
     "dev": "vite",

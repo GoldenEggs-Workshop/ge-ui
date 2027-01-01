@@ -700,6 +700,8 @@ defineExpose({ stageEl: contentEl, contentEl })
   padding: 0 12px 4px;
   margin-top: 8px;
   overflow: hidden;
+  transition: height 0.16s var(--ge-ease), margin-top 0.16s var(--ge-ease),
+    margin-bottom 0.16s var(--ge-ease), padding 0.16s var(--ge-ease);
 }
 .ge-nav-group-hd.is-first {
   margin-top: 0;
@@ -716,8 +718,8 @@ defineExpose({ stageEl: contentEl, contentEl })
 }
 .ge-nav-group-rule {
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: 6px;
+  right: 6px;
   top: 50%;
   height: 1px;
   background: var(--ge-border);
@@ -736,6 +738,17 @@ defineExpose({ stageEl: contentEl, contentEl })
 .ge-shell.is-collapsed .ge-collapse-label {
   opacity: 0;
   pointer-events: none;
+}
+.ge-shell.is-collapsed .ge-nav-group-hd.is-first {
+  height: 0;
+  margin-top: 0;
+  margin-bottom: -4px;
+  padding: 0;
+}
+.ge-shell.is-collapsed .ge-nav-group-hd:not(.is-first) {
+  height: 13px;
+  margin-top: 2px;
+  padding: 0;
 }
 .ge-shell.is-collapsed .ge-nav-group-rule {
   opacity: 1;
