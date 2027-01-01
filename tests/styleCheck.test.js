@@ -32,6 +32,9 @@ test('ge-style-check accepts compliant ge-ui Vue components with zero violations
 test('ge-style-check catches raw table, st-row in card, missing inline select, hardcoded radius, and pseudo-card', () => {
   const bad = `
 <template>
+  <PageHeader title="Test">
+    <template #actions><Button>Refresh</Button></template>
+  </PageHeader>
   <FilterBar>
     <Select v-model="x" :options="opts" size="sm" />
   </FilterBar>

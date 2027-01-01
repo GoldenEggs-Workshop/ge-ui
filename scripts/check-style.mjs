@@ -41,6 +41,13 @@ function isSuppressed(text, index, ruleId) {
 }
 
 function extractBlock(source, tag) {
+  if (tag === 'template') {
+    const openMatch = /<template\b[^>]*>/i.exec(source)
+    const closeIdx = source.lastIndexOf('</template>')
+    if (!openMatch || closeIdx === -1 || closeIdx <= openMatch.index) return []
+    const start = openMatch.index + openMatch[0].length
+    return [{ content: source.slice(start, closeIdx), offset: start }]
+  }
   const re = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi')
   const blocks = []
   let m
