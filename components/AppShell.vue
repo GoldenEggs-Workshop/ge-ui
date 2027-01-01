@@ -92,6 +92,19 @@ function toggleCollapsed() {
 
 const primaryNav = computed(() => props.navItems.filter((item) => item && item.section !== 'secondary'))
 const secondaryNav = computed(() => props.navItems.filter((item) => item && item.section === 'secondary'))
+
+function buildNavEntries(items) {
+  let lastGroup = ''
+  return items.map((item, idx) => {
+    const grp = typeof item.group === 'string' ? item.group.trim() : ''
+    const showGroup = Boolean(grp) && grp !== lastGroup
+    if (grp) lastGroup = grp
+    return { item, group: showGroup ? grp : '', isFirst: idx === 0 }
+  })
+}
+
+const primaryNavEntries = computed(() => buildNavEntries(primaryNav.value))
+const secondaryNavEntries = computed(() => buildNavEntries(secondaryNav.value))
 const mobileNav = computed(() =>
   Array.isArray(props.mobileNavItems) ? props.mobileNavItems : primaryNav.value,
 )
@@ -229,47 +242,65 @@ defineExpose({ stageEl: contentEl, contentEl })
       </div>
 
       <nav class="ge-side-nav">
-        <component
-          :is="safeItemHref(item) ? 'a' : 'button'"
-          v-for="item in primaryNav"
-          :key="item.key"
-          :href="safeItemHref(item) || undefined"
-          :type="safeItemHref(item) ? undefined : 'button'"
-          class="ge-nav-item"
-          :class="{ active: isItemActive(item) }"
-          :aria-current="isItemActive(item) ? 'page' : undefined"
-          :title="isCollapsed ? item.label : undefined"
-          @click="onSelectNav(item, $event)"
-        >
-          <span class="ge-slot-ico ge-nav-ico-wrap">
-            <span class="ms ge-nav-ico" aria-hidden="true">{{ item.icon }}</span>
-            <span v-if="isCollapsed && formatBadge(item.badge)" class="ge-nav-dot" />
-          </span>
-          <span class="ge-nav-label">{{ item.label }}</span>
-          <span v-if="formatBadge(item.badge)" class="ge-nav-badge ge-mono-num">{{ formatBadge(item.badge) }}</span>
-        </component>
-
-        <template v-if="secondaryNav.length">
-          <div class="ge-side-divider" role="separator" />
+        <template v-for="entry in primaryNavEntries" :key="entry.item.key">
+          <div
+            v-if="entry.group"
+            class="ge-nav-group-hd"
+            :class="{ 'is-first': entry.isFirst }"
+            role="presentation"
+          >
+            <span class="ge-nav-group-lbl">{{ entry.group }}</span>
+            <span v-if="!entry.isFirst" class="ge-nav-group-rule" aria-hidden="true" />
+          </div>
           <component
-            :is="safeItemHref(item) ? 'a' : 'button'"
-            v-for="item in secondaryNav"
-            :key="item.key"
-            :href="safeItemHref(item) || undefined"
-            :type="safeItemHref(item) ? undefined : 'button'"
+            :is="safeItemHref(entry.item) ? 'a' : 'button'"
+            :href="safeItemHref(entry.item) || undefined"
+            :type="safeItemHref(entry.item) ? undefined : 'button'"
             class="ge-nav-item"
-            :class="{ active: isItemActive(item) }"
-            :aria-current="isItemActive(item) ? 'page' : undefined"
-            :title="isCollapsed ? item.label : undefined"
-            @click="onSelectNav(item, $event)"
+            :class="{ active: isItemActive(entry.item) }"
+            :aria-current="isItemActive(entry.item) ? 'page' : undefined"
+            :title="isCollapsed ? entry.item.label : undefined"
+            @click="onSelectNav(entry.item, $event)"
           >
             <span class="ge-slot-ico ge-nav-ico-wrap">
-              <span class="ms ge-nav-ico" aria-hidden="true">{{ item.icon }}</span>
-              <span v-if="isCollapsed && formatBadge(item.badge)" class="ge-nav-dot" />
+              <span class="ms ge-nav-ico" aria-hidden="true">{{ entry.item.icon }}</span>
+              <span v-if="isCollapsed && formatBadge(entry.item.badge)" class="ge-nav-dot" />
             </span>
-            <span class="ge-nav-label">{{ item.label }}</span>
-            <span v-if="formatBadge(item.badge)" class="ge-nav-badge ge-mono-num">{{ formatBadge(item.badge) }}</span>
+            <span class="ge-nav-label">{{ entry.item.label }}</span>
+            <span v-if="formatBadge(entry.item.badge)" class="ge-nav-badge ge-mono-num">{{ formatBadge(entry.item.badge) }}</span>
           </component>
+        </template>
+
+        <template v-if="secondaryNavEntries.length">
+          <div class="ge-side-divider" role="separator" />
+          <template v-for="entry in secondaryNavEntries" :key="entry.item.key">
+            <div
+              v-if="entry.group"
+              class="ge-nav-group-hd"
+              :class="{ 'is-first': entry.isFirst }"
+              role="presentation"
+            >
+              <span class="ge-nav-group-lbl">{{ entry.group }}</span>
+              <span v-if="!entry.isFirst" class="ge-nav-group-rule" aria-hidden="true" />
+            </div>
+            <component
+              :is="safeItemHref(entry.item) ? 'a' : 'button'"
+              :href="safeItemHref(entry.item) || undefined"
+              :type="safeItemHref(entry.item) ? undefined : 'button'"
+              class="ge-nav-item"
+              :class="{ active: isItemActive(entry.item) }"
+              :aria-current="isItemActive(entry.item) ? 'page' : undefined"
+              :title="isCollapsed ? entry.item.label : undefined"
+              @click="onSelectNav(entry.item, $event)"
+            >
+              <span class="ge-slot-ico ge-nav-ico-wrap">
+                <span class="ms ge-nav-ico" aria-hidden="true">{{ entry.item.icon }}</span>
+                <span v-if="isCollapsed && formatBadge(entry.item.badge)" class="ge-nav-dot" />
+              </span>
+              <span class="ge-nav-label">{{ entry.item.label }}</span>
+              <span v-if="formatBadge(entry.item.badge)" class="ge-nav-badge ge-mono-num">{{ formatBadge(entry.item.badge) }}</span>
+            </component>
+          </template>
         </template>
 
         <slot name="sidebar-extra" :collapsed="isCollapsed" />
@@ -660,6 +691,40 @@ defineExpose({ stageEl: contentEl, contentEl })
   background: var(--ge-border);
   margin: 6px 6px;
 }
+.ge-nav-group-hd {
+  position: relative;
+  height: 24px;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 12px 4px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.ge-nav-group-hd.is-first {
+  margin-top: 0;
+}
+.ge-nav-group-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ge-fg-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.14s ease;
+}
+.ge-nav-group-rule {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  height: 1px;
+  background: var(--ge-border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
 
 /* Collapsed rail state: only fade labels/badges while width glides smoothly */
 .ge-shell.is-collapsed .ge-brand-name,
@@ -667,9 +732,13 @@ defineExpose({ stageEl: contentEl, contentEl })
 .ge-shell.is-collapsed .ge-cta-label,
 .ge-shell.is-collapsed .ge-nav-label,
 .ge-shell.is-collapsed .ge-nav-badge,
+.ge-shell.is-collapsed .ge-nav-group-lbl,
 .ge-shell.is-collapsed .ge-collapse-label {
   opacity: 0;
   pointer-events: none;
+}
+.ge-shell.is-collapsed .ge-nav-group-rule {
+  opacity: 1;
 }
 .ge-shell.is-collapsed .ge-nav-item:hover {
   background: var(--ge-hover);

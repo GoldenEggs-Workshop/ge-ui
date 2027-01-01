@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import {
+  AppShell,
   Avatar,
   BootScreen,
   BrandLogo,
@@ -450,5 +451,37 @@ describe('BrandLogo & BootScreen', () => {
     const accountIco = document.body.querySelector('.ge-ps-account-ico')
     expect(accountIco?.querySelector('svg.ge-brand-mark')).not.toBeNull()
     w.unmount()
+  })
+
+  it('AppShell renders optional sidebar group headers without breaking ungrouped nav items', () => {
+    const grouped = mount(AppShell, {
+      props: {
+        appName: 'Console',
+        defaultCollapsed: false,
+        activeKey: 'acc',
+        navItems: [
+          { key: 'ov', label: 'Overview', icon: 'dashboard', group: 'Monitor' },
+          { key: 'host', label: 'Host', icon: 'dns', group: 'Monitor' },
+          { key: 'acc', label: 'Accounts', icon: 'key', group: 'Resources' },
+        ],
+      },
+    })
+    const headers = grouped.findAll('.ge-nav-group-hd .ge-nav-group-lbl').map((n) => n.text())
+    expect(headers).toEqual(['Monitor', 'Resources'])
+    expect(grouped.findAll('.ge-nav-item')).toHaveLength(3)
+    grouped.unmount()
+
+    const flat = mount(AppShell, {
+      props: {
+        appName: 'Console',
+        defaultCollapsed: false,
+        navItems: [
+          { key: 'a', label: 'Alpha', icon: 'home' },
+          { key: 'b', label: 'Beta', icon: 'settings' },
+        ],
+      },
+    })
+    expect(flat.findAll('.ge-nav-group-hd')).toHaveLength(0)
+    flat.unmount()
   })
 })

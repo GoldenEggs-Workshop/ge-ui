@@ -96,6 +96,7 @@ export interface ShellNavItem {
   badge?: string | number | null
   active?: boolean
   section?: 'primary' | 'secondary'
+  group?: string
 }
 
 export interface ShellBreadcrumbItem {
